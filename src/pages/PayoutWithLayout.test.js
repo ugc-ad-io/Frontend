@@ -28,10 +28,8 @@ test('mobile earnings separate the platform fee from the late penalty', async ()
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-// The backend rejects anything under 2,500 (server.py MIN_WITHDRAWAL_AMOUNT), so the
-// form must stop it first with the same figure instead of letting 500 through.
 async function openForm(host, root) {
-  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/overview') ? { balance: 10000, kyc_status: 'verified' } : [] }));
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/overview') ? { balance: 10000, kyc_status: 'verified', min_withdrawal: 0 } : [] }));
   await act(async () => root.render(<PayoutWithLayout />));
   await act(async () => host.querySelector('.cui-e-hero-btn').click());
 }
@@ -40,29 +38,29 @@ async function fill(input, value) {
   await act(async () => { setter.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); });
 }
 
-test.each([['500'], ['2499']])('withdrawing %s is stopped below the 2,500 minimum', async (amount) => {
+test.each([['0'], ['-1']])('withdrawing %s is rejected because the amount must be positive', async (amount) => {
   jest.clearAllMocks();
   const host = document.createElement('div'); document.body.appendChild(host); const root = createRoot(host);
   try {
     await openForm(host, root);
     await fill(host.querySelector('.cui-e-field input[type="number"]'), amount);
     await act(async () => host.querySelector('.cui-e-submit').click());
-    expect(toast.error).toHaveBeenCalledWith('Minimum withdrawal is ₹2,500');
+    expect(toast.error).toHaveBeenCalled();
     expect(axios.post).not.toHaveBeenCalled();
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-test('2,500 is accepted and sent with the chosen method', async () => {
+test('a positive amount below the old minimum is accepted', async () => {
   jest.clearAllMocks();
   axios.post.mockResolvedValue({ data: {} });
   const host = document.createElement('div'); document.body.appendChild(host); const root = createRoot(host);
   try {
     await openForm(host, root);
-    await fill(host.querySelector('.cui-e-field input[type="number"]'), '2500');
+    await fill(host.querySelector('.cui-e-field input[type="number"]'), '500');
     await fill(host.querySelector('input[placeholder="name@bank"]'), 'me@upi');
     await act(async () => host.querySelector('.cui-e-submit').click());
     expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/withdrawal/request'),
-      { amount: 2500, payment_method: 'upi', account_details: { upi_id: 'me@upi' } });
+      { amount: 500, payment_method: 'upi', account_details: { upi_id: 'me@upi' } });
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 

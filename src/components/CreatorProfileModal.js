@@ -720,6 +720,8 @@ export default function CreatorProfileModal({ id, fallbackName, photo, onClose, 
     if (text === '' || text === null || text === undefined) return null;
     return <div className="cpm-f" key={label}><label>{label}</label><span>{String(text)}</span></div>;
   };
+  const skinColour = { fair: '#f2c6a5', brown: '#a86f4b', dark: '#563626' }[String(p.skinTone || '').toLowerCase()];
+  const skinRow = skinColour ? <div className="cpm-f" key="Skin Tone"><label>Skin Tone</label><span role="img" aria-label={p.skinTone} style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', backgroundColor: skinColour, border: '1px solid #d5d5e3' }} /></div> : Row('Skin Tone', p.skinTone);
   const Chips = (label, arr) => {
     const items = (Array.isArray(arr) ? arr : []).filter(Boolean);
     if (!items.length) return null;
@@ -748,7 +750,7 @@ export default function CreatorProfileModal({ id, fallbackName, photo, onClose, 
       rows: [
         canSeePrivate ? Row('Full Name', p.fullName) : null,
         Row('Age', p.age), Row('Gender', p.gender),
-        Row('Body Type', p.bodyType), Row('Skin Tone', p.skinTone), Row('Primary Category', categoryTxt),
+        Row('Body Type', p.bodyType), skinRow, Row('Primary Category', categoryTxt),
       ].filter(Boolean),
     },
     {

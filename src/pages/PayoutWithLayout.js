@@ -17,7 +17,7 @@ const API = `${BACKEND_URL}/api`;
 // Must match the backend: server.py MIN_WITHDRAWAL_AMOUNT = 2500. The server answers
 // "Minimum withdrawal amount is INR 2,500" below it, so a lower value here only
 // let people submit amounts that were guaranteed to fail.
-const DEFAULT_MIN_WITHDRAWAL = 2500;
+const DEFAULT_MIN_WITHDRAWAL = 0;
 
 const STATUS_MAP = { completed: 'Paid', processing: 'Processing', pending: 'Pending', rejected: 'Disputed' };
 const STATUS_TONE = { Paid: 'ok', Processing: 'info', Pending: 'warn', Disputed: 'bad' };
@@ -40,7 +40,7 @@ export default function PayoutWithLayout() {
   const [tab, setTab] = useState('earnings'); // 'earnings' | 'withdrawals'
   const [overview, setOverview] = useState({});
   // The server publishes its own minimum; the constant is only the fallback if the overview did not load.
-  const minWithdrawal = Number(overview.min_withdrawal) > 0 ? Number(overview.min_withdrawal) : DEFAULT_MIN_WITHDRAWAL;
+  const minWithdrawal = Number(overview.min_withdrawal) >= 0 ? Number(overview.min_withdrawal) : DEFAULT_MIN_WITHDRAWAL;
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -190,7 +190,7 @@ export default function PayoutWithLayout() {
             <span className="cui-e-hero-glow" aria-hidden="true" />
             <small>Available to withdraw</small>
             <b>{inr(overview.balance)}</b>
-            <em>Minimum withdrawal {inr(minWithdrawal)}</em>
+            <em>{minWithdrawal > 0 ? `Minimum withdrawal ${inr(minWithdrawal)}` : 'No minimum withdrawal'}</em>
             <button type="button" className="cui-e-hero-btn" onClick={openRequest} disabled={loading} data-testid="withdraw-btn">
               Withdraw
             </button>
@@ -350,7 +350,7 @@ export default function PayoutWithLayout() {
             <h2>Withdraw money</h2>
             <dl>
               <div><dt>Available</dt><dd>{inr(overview.balance)}</dd></div>
-              <div><dt>Minimum</dt><dd>{inr(minWithdrawal)}</dd></div>
+              <div><dt>Minimum</dt><dd>{minWithdrawal > 0 ? inr(minWithdrawal) : 'None'}</dd></div>
               <div><dt>Processing time</dt><dd>~7 business days</dd></div>
             </dl>
             <h3>Send to</h3>
@@ -378,7 +378,7 @@ export default function PayoutWithLayout() {
             <label className="cui-e-field">
               <span>Amount (₹)</span>
               <span className="cui-e-amtbox">
-                <input type="number" inputMode="decimal" min={minWithdrawal} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Minimum ${inr(minWithdrawal)}`} />
+                <input type="number" inputMode="decimal" min={minWithdrawal} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={minWithdrawal > 0 ? `Minimum ${inr(minWithdrawal)}` : 'Enter amount'} />
                 <button type="button" onClick={() => setAmount(String(Math.floor(Number(overview.balance || 0))))}>Max</button>
               </span>
             </label>
@@ -423,7 +423,7 @@ export default function PayoutWithLayout() {
                 {submitting ? 'Requesting…' : 'Request withdrawal'}
               </button>
             </div>
-            <p className="cui-e-note">Payouts are processed in ~7 business days. The platform fee and any TDS are already deducted from each payment, so you receive the full amount you request. Wallet credits are non-refundable.</p>
+            <p className="cui-e-note">Payouts are processed in ~7 business days. Wallet credits are non-refundable.</p>
           </div>
         </div>
       )}

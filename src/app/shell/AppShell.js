@@ -167,7 +167,7 @@ export default function AppShell({ title, subtitle, back, right, tone = 'light',
       >{children}</main>
 
       {tabs && (
-        <nav className="ap-tabs" aria-label="Main">
+        <nav className={`ap-tabs${isBrand ? '' : ' ap-tabs--creator'}`} aria-label="Main">
           {TABS.map((t) => (
             <button
               key={t.key}

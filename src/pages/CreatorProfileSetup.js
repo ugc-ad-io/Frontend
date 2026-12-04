@@ -60,7 +60,7 @@ export default function CreatorProfileSetup() {
   const [data, setData] = useState({
     photoPreview: '', profilePicture: '',
     bannerPreview: '', banner: '',
-    name: '',
+    name: '', phone: '', contactEmail: '',
     contentStyles: [], customStyle: '',
     contentCategories: [],
     videoName: '', videoPreview: '', videoUrl: '',
@@ -69,6 +69,10 @@ export default function CreatorProfileSetup() {
     portfolio: [], // saved video cards: { id, category, price, delivery, videoUrl }
     links: { youtube: '', linkedin: '', instagram: '', tiktok: '' },
   });
+  useEffect(() => {
+    if (!['google', 'apple'].includes(user?.auth_provider)) return;
+    setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
+  }, [user]);
   const pfIdRef = useRef(1);
   const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
   const toggleIn = (field, value) => setData((d) => ({
@@ -93,8 +97,8 @@ export default function CreatorProfileSetup() {
       name: pr.fullName || pr.full_name || pr.name || d.name,
       contentStyles: pickKnown(pr.content_styles || pr.content_style, styleVals),
       contentCategories: pickKnown(pr.content_categories || pr.niche || pr.primary_category, nicheVals),
-      videoUrl: pr.intro_video || d.videoUrl,
-      videoPreview: pr.intro_video || d.videoPreview,
+      videoUrl: '',
+      videoPreview: '',
       rawPayout: String(pr.rate_card?.raw_payout || pr.rate_card?.expected_payout || ''),
       editingPayout: String(pr.rate_card?.editing_payout || ''),
       portfolio: Array.isArray(pr.portfolio_items) && pr.portfolio_items.length
@@ -102,7 +106,7 @@ export default function CreatorProfileSetup() {
             id: i + 1, category: it.category || '', price: it.price || '', delivery: it.delivery || '',
             videoUrl: it.videoUrl || it.url || '',
           }))
-        : d.portfolio,
+        : (pr.intro_video ? [{ id: 'saved-intro', category: pr.category || '', price: pr.rate_card?.raw_payout || '', delivery: pr.delivery_days || '', videoUrl: pr.intro_video }] : d.portfolio),
       // Only the platforms the form has a rule for: a saved custom link (link_1, ...)
       // used to land here, and linkError() then threw on it, blanking the whole form
       // for exactly the creator who was asked for more info.
@@ -161,7 +165,7 @@ export default function CreatorProfileSetup() {
     if (file.size > MAX_UPLOAD_MB * 1048576) { toast.error(tooLargeMessage(file)); return; }
     setVideoUploading(true);
     setVideoProgress(0);
-    setData((d) => ({ ...d, videoName: file.name, videoPreview: URL.createObjectURL(file) }));
+    setData((d) => ({ ...d, videoName: file.name, videoPreview: URL.createObjectURL(file), videoUrl: '' }));
     try {
       const res = await uploadMedia(file, API, { onProgress: setVideoProgress });
       let url = res?.file_url || res?.url;
@@ -201,22 +205,29 @@ export default function CreatorProfileSetup() {
   const checks = {
     profilePicture: !!data.profilePicture,
     name: data.name.trim() !== '',
+    phone: !['google', 'apple'].includes(user?.auth_provider) || /^\d{10,15}$/.test(data.phone.replace(/\D/g, '')),
+    contactEmail: user?.auth_provider !== 'apple' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim()),
     contentStyles: data.contentStyles.length > 0,
     contentCategories: data.contentCategories.length > 0,
-    portfolio: data.portfolio.length > 0 || Boolean(draftReady),
+    portfolio: data.portfolio.length > 0,
     rawPayout: Number(data.rawPayout) > 0,
     links: linksFilled && linksValid,
   };
   const err = (k) => showErrors && !checks[k];
 
   // Which required fields belong to which wizard step (the final submit still checks all of them).
-  const STEP_KEYS = [['profilePicture', 'name', 'links'], ['contentStyles', 'contentCategories', 'portfolio'], ['rawPayout']];
+  const STEP_KEYS = [['profilePicture', 'name', 'links', 'phone', 'contactEmail'], ['contentStyles', 'contentCategories', 'portfolio'], ['rawPayout']];
   const stepOk = (i) => STEP_KEYS[i].every((k) => checks[k]);
   const scrollToError = () => setTimeout(() => {
     document.querySelector('.cui-s .is-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 60);
   const goStep = (i) => { setShowErrors(false); setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const goNext = () => {
+    if (photoUploading || bannerUploading || videoUploading) return;
+    if (step === 1 && (data.videoUrl || data.pfPrice || data.pfDelivery || data.pfCategory)) {
+      toast.error('Finish adding your video before continuing.');
+      return;
+    }
     if (!stepOk(step)) { setShowErrors(true); scrollToError(); return; }
     goStep(step + 1);
   };
@@ -244,6 +255,8 @@ export default function CreatorProfileSetup() {
         fullName: data.name.trim(),
         full_name: data.name.trim(),
         first_name: data.name.trim().split(/\s+/)[0] || '',
+        ...(['google', 'apple'].includes(user?.auth_provider) ? { phone: data.phone.trim() } : {}),
+        ...(user?.auth_provider === 'apple' ? { contact_email: data.contactEmail.trim() } : {}),
         content_styles: styles,
         content_style: styles[0] || '',
         content_categories: niches,
@@ -262,7 +275,6 @@ export default function CreatorProfileSetup() {
         },
         rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0 },
         receive_briefs: true,
-        terms_agreed: true,
       });
       setUser({ ...user, profile_completed: true, approval_status: 'pending' });
       setSubmitted(true);
@@ -291,7 +303,6 @@ export default function CreatorProfileSetup() {
         stage={1}
         actions={(
           <>
-            <button type="button" className="cui-s-btn cui-s-btn--ink" onClick={() => navigate('/kyc')}>Add payout details</button>
             <button type="button" className="cui-s-btn" onClick={() => { logout(); }}>
               Back to sign in <ArrowRight size={16} />
             </button>
@@ -377,6 +388,8 @@ export default function CreatorProfileSetup() {
                         {err('profilePicture') && <span className="cui-s-err">A profile photo is required</span>}
                       </div>
 
+                      {['google', 'apple'].includes(user?.auth_provider) && <div className="cui-s-field"><label htmlFor="social-phone">Mobile number</label><div className={`cui-s-inp${err('phone') ? ' is-error' : ''}`}><input id="social-phone" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Mobile number" /></div>{err('phone') && <span className="cui-s-err">Enter a valid mobile number</span>}</div>}
+                      {user?.auth_provider === 'apple' && <div className="cui-s-field"><label htmlFor="social-email">Contact email</label><div className={`cui-s-inp${err('contactEmail') ? ' is-error' : ''}`}><input id="social-email" type="email" value={data.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} placeholder="Email address" /></div>{err('contactEmail') && <span className="cui-s-err">Enter a valid email address</span>}</div>}
                       <div className="cui-s-field">
                         <label className="cui-s-pick">
                           <span className="cui-s-avatar is-wide">

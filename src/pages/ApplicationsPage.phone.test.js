@@ -43,11 +43,12 @@ test('renders creator cards with role line, status and an honest Overdue badge',
   await mount();
   const cards = container.querySelectorAll('.am-card');
   expect(cards).toHaveLength(2);
-  expect(cards[0].textContent).toContain('Chandan Rao');
-  expect(cards[0].textContent).toContain('Dance creator');
+  expect(cards[0].textContent).toContain('Asha Mehta');
+  expect(cards[1].textContent).toContain('Chandan Rao');
+  expect(cards[1].textContent).toContain('Dance creator');
   expect(cards[0].textContent).toContain('Pending');
-  expect(cards[0].textContent).toContain('Overdue');
-  expect(cards[1].textContent).not.toContain('Overdue');
+  expect(cards[1].textContent).toContain('Overdue');
+  expect(cards[0].textContent).not.toContain('Overdue');
   expect(byText(container, '.am-chip', 'Creators').textContent).toContain('2');
   expect(byText(container, '.am-chip', 'Brands').textContent).toContain('1');
 });
@@ -78,7 +79,7 @@ test('approve sends once, then closes the detail', async () => {
   await click(approve);
   await click(approve);
   expect(axios.post).toHaveBeenCalledTimes(1);
-  expect(axios.post.mock.calls[0][1]).toEqual({ item_id: 'c1', action: 'approve' });
+  expect(axios.post.mock.calls[0][1]).toEqual({ item_id: 'c2', action: 'approve' });
   await act(async () => resolvePost({ data: {} }));
   await flush();
   expect(container.querySelector('.am-detail')).toBeNull();

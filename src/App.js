@@ -122,7 +122,9 @@ function ThemeProvider({ children }) {
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
-      {children}
+      {user?.role === 'creator' && user?.banned ? (
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: 24, textAlign: 'center', background: '#f7f7ff', color: '#15163f' }}><h1>Account banned</h1><p>Your account has been banned. {user.ban_reason || ''}</p><div style={{ display: 'flex', gap: 16 }}><a href="mailto:support@ugcad.io">Contact support</a><button type="button" onClick={logout}>Sign out</button></div></div>
+      ) : <>{user?.role === 'creator' && user?.suspended && <div role="alert" style={{ position: 'sticky', top: 0, zIndex: 9999, padding: 12, textAlign: 'center', background: '#ffedc2', color: '#704300' }}>Your account is suspended. Actions are disabled. {user.suspended_reason || ''}</div>}{children}</>}
     </ThemeContext.Provider>
   );
 }
@@ -315,6 +317,16 @@ function AuthProvider({ children }) {
     axios.get(`${API}/auth/me`).then((res) => setUser(res.data)).catch(() => {});
   };
 
+  useEffect(() => {
+    if (!user || user.role !== 'creator') return undefined;
+    let active = true;
+    const refreshStanding = () => axios.get(`${API}/auth/me`).then((res) => {
+      if (active && localStorage.getItem('token')) setUser(res.data);
+    }).catch(() => {});
+    const timer = window.setInterval(refreshStanding, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user?.id, user?.role]);
+
   const startBrandSession = (token, brandUser) => {
     const adminToken = localStorage.getItem('token');
     if (!localStorage.getItem('ops_admin_token')) {
@@ -382,7 +394,7 @@ function AuthProvider({ children }) {
           signup or the profile form), and only until they accept the current version
           (tracked server-side, so accepting on the app clears it here too). The gate
           double-checks with the server, so it never shows for someone who already agreed. */}
-      {user &&
+      {false && user &&
         ['creator', 'business'].includes(user.role) &&
         user.approval_status === 'approved' &&
         pathname.startsWith('/dashboard') &&

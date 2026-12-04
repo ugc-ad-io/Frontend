@@ -53,4 +53,11 @@ describe('SelectSheet (custom dropdown in app mode)', () => {
     expect(document.querySelector('[role=dialog]')).toBeNull();
     await unmount();
   });
+
+  it('uses the label alone when the select is nested inside it', async () => {
+    const unmount = await mount(<><label>Skin tone<select id="tone" defaultValue=""><option value="">Select</option><option>Fair</option><option>Brown</option></select></label><SelectSheet /></>);
+    await click(document.getElementById('tone'));
+    expect(document.querySelector('[role=dialog]').getAttribute('aria-label')).toBe('Skin tone');
+    await unmount();
+  });
 });

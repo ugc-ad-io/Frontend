@@ -392,7 +392,7 @@ export default function CreatorProfile() {
   // Finish-profile nudge: open whatever the first missing item needs.
   const finish = () => {
     const todo = getProfileChecklist(data).find((i) => i.mandatory && !i.done);
-    const map = { avatar: () => photoRef.current?.click(), identity: () => openSheet('basic'), location: () => openSheet('location'), languages: () => openSheet('skills'), intro: openAdd };
+    const map = { avatar: () => photoRef.current?.click(), identity: () => openSheet('basic'), location: () => openSheet('location'), languages: () => openSheet('skills'), intro: openAdd, kyc: () => navigate('/kyc') };
     (map[todo?.key] || (() => openSheet('basic')))();
   };
 
@@ -401,8 +401,10 @@ export default function CreatorProfile() {
     if (text === '' || text == null) return null;
     return <div className="ap-prof-kv" key={label}><span>{label}</span><b>{String(text)}</b></div>;
   };
+  const skinColour = { fair: '#f2c6a5', brown: '#a86f4b', dark: '#563626' }[String(p.skinTone || '').toLowerCase()];
+  const skinRow = skinColour ? <div className="ap-prof-kv" key="Skin tone"><span>Skin tone</span><b role="img" aria-label={p.skinTone} style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', backgroundColor: skinColour, border: '1px solid #d5d5e3' }} /></div> : Row('Skin tone', p.skinTone);
   const cards = [
-    ['basic', 'Basic information', [Row('Full name', p.fullName), Row('Age', p.age), Row('Gender', p.gender), Row('Body type', p.bodyType), Row('Skin tone', p.skinTone)]],
+    ['basic', 'Basic information', [Row('Full name', p.fullName), Row('Age', p.age), Row('Gender', p.gender), Row('Body type', p.bodyType), skinRow]],
     ['location', 'Location & contact', [Row('Country', p.country), Row('State', p.state), Row('City', p.city), Row('Pincode', p.pincode), Row('Phone', [p.dialCode, p.phone].filter(Boolean).join(' ')), Row('Address', p.address)]],
     ['skills', 'Skills & languages', [Row('Skills', Array.isArray(p.skills) ? p.skills : data?.tags), Row('Languages', languages), ...Object.entries(social).filter(([, v]) => v).map(([k, v]) => (
       <div className="ap-prof-kv" key={k}><span>{k.charAt(0).toUpperCase() + k.slice(1)}</span><a href={href(v)} target="_blank" rel="noreferrer noopener">{v}</a></div>

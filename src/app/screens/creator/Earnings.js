@@ -11,7 +11,7 @@ import './earnings.css';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 // Must match the backend (server.py MIN_WITHDRAWAL_AMOUNT = 2500); the server publishes its own on /payout/overview.
-const DEFAULT_MIN_WITHDRAWAL = 2500;
+const DEFAULT_MIN_WITHDRAWAL = 0;
 
 const STATUS_MAP = { completed: 'Paid', processing: 'Processing', pending: 'Pending', rejected: 'Disputed' };
 const STATUS_PILL = { Paid: 'ap-pill--ok', Processing: '', Pending: 'ap-pill--warn', Disputed: 'ap-pill--bad' };
@@ -48,7 +48,7 @@ export default function CreatorEarnings() {
   const [changeBank, setChangeBank] = useState(false);
   const [sent, setSent] = useState(0);
 
-  const minWithdrawal = Number(overview.min_withdrawal) > 0 ? Number(overview.min_withdrawal) : DEFAULT_MIN_WITHDRAWAL;
+  const minWithdrawal = Number(overview.min_withdrawal) >= 0 ? Number(overview.min_withdrawal) : DEFAULT_MIN_WITHDRAWAL;
   const balance = Number(overview.balance || 0);
 
   const fetchData = async () => {
@@ -205,7 +205,7 @@ export default function CreatorEarnings() {
             <span className="ap-earn-glow" aria-hidden="true" />
             <small>Available to withdraw</small>
             <b>{inr(balance)}</b>
-            <em>Minimum withdrawal {inr(minWithdrawal)} · ~7 business days</em>
+            <em>{minWithdrawal > 0 ? `Minimum withdrawal ${inr(minWithdrawal)}` : 'No minimum withdrawal'} · ~7 business days</em>
             <button type="button" className="ap-btn ap-btn--light ap-btn--block" onClick={openWithdraw} data-testid="withdraw-btn">Withdraw</button>
           </section>
 
@@ -393,7 +393,7 @@ export default function CreatorEarnings() {
                 </label>
               </>
             )}
-            <p className="ap-earn-note">Payouts are processed in ~7 business days. The platform fee and any TDS are already deducted from each payment, so you receive the full amount you request. Wallet credits are non-refundable.</p>
+            <p className="ap-earn-note">Payouts are processed in ~7 business days. Wallet credits are non-refundable.</p>
           </div>
         )}
 
@@ -405,7 +405,7 @@ export default function CreatorEarnings() {
               <p><span>Processing time</span><strong>~7 business days</strong></p>
               <p className="is-total"><span>You receive</span><strong>{inr(Number(amount))}</strong></p>
             </div>
-            <p className="ap-earn-note">Platform fee and any TDS were already taken from each payment. Check the account above is in your name.</p>
+            <p className="ap-earn-note">Check the account above is in your name.</p>
           </div>
         )}
 

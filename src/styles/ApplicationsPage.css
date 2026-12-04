@@ -1596,6 +1596,7 @@
 .apps-avatar {
   width: 42px;
   height: 42px;
+  object-fit: cover;
   border-radius: 50%;
   display: flex;
   align-items: center;

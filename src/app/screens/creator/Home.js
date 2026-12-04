@@ -8,7 +8,7 @@ import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { creatorFirstName } from '../../../utils/displayName';
-import { getProfilePct, getProfileNudge } from '../../../utils/creatorProfileCompletion';
+import { getProfilePct, getProfileNudge, getProfileChecklist } from '../../../utils/creatorProfileCompletion';
 import { isSelectedCreator, isOpenForBids } from '../../../utils/campaignCreators';
 import { toggleSavedBrief, getSavedIds, hydrateSavedFromServer } from '../../../utils/savedBriefs';
 import normalizeBrief from '../../../utils/normalizeBrief';
@@ -216,6 +216,9 @@ export default function CreatorAppHome() {
       </section>
 
       <div className="ap-hm-pad">
+        {user?.suspended && <div className="ap-card" role="alert"><strong>Account suspended</strong><p>Your account is suspended and actions are disabled. {user.suspended_reason || ''}</p><a href="mailto:support@ugcad.io">Contact support</a></div>}
+        {user?.latest_warning && <div className="ap-card" role="alert"><strong>Account warning</strong><p>{user.latest_warning}</p></div>}
+        {!loading && user?.approval_status === 'approved' && profilePct < 100 && <div className="ap-card"><strong>Complete your profile · {profilePct}%</strong><p>Finish your profile and KYC to complete your setup.</p><button type="button" className="ap-btn" onClick={() => navigate(getProfileChecklist(user).find(item => item.mandatory && !item.done)?.to || '/profile')}>Complete profile</button></div>}
         {loadError && (
           <div className="ap-hm-bannerr" role="alert"><span>{loadError}</span><button type="button" onClick={retry}>Retry</button></div>
         )}

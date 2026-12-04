@@ -65,10 +65,8 @@ test('sign up as brand: needs a valid mobile, posts role + phone, goes to brand 
   expect(container.textContent).toContain('Enter a valid 10-digit mobile number.');
   await act(async () => { setVal(container.querySelector('#phone'), '9876543210'); });
   await click(container.querySelector('[data-testid="submit-btn"]'));
-  expect(axios.post).not.toHaveBeenCalled(); // the Terms/Privacy tick is mandatory
-  await click(container.querySelector('[data-testid="terms-checkbox"]'));
-  await click(container.querySelector('[data-testid="submit-btn"]'));
-  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/signup'), { email: 'b@c.co', password: 'abcdef', role: 'business', phone: '9876543210', dial_code: '+91', terms_accepted: true });
+  expect(container.querySelector('[data-testid="terms-checkbox"]')).toBeNull();
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/signup'), { email: 'b@c.co', password: 'abcdef', role: 'business', phone: '9876543210', dial_code: '+91' });
   expect(mockNavigate).toHaveBeenCalledWith('/profile-setup/business');
   await unmount();
 });
@@ -163,12 +161,11 @@ describe('mobile shell sign-in', () => {
     await unmount();
   });
 
-  test('Apple cancel is silent (no request); sign-up social buttons need the Terms tick', async () => {
+  test('Apple signup is available without a consent prompt and cancel is silent', async () => {
     window.__UGCAD_PLATFORM__ = 'ios';
     const { container, unmount } = await mount(<Auth />, '?mode=signup');
-    await click(container.querySelector('.ugc-consent-cover'));
-    expect(window.__posted).toHaveLength(0);
-    await click(container.querySelector('[data-testid="terms-checkbox"]'));
+    expect(container.querySelector('.ugc-consent-cover')).toBeNull();
+    expect(container.querySelector('[data-testid="terms-checkbox"]')).toBeNull();
     await click(container.querySelector('[data-testid="apple-signin-btn"]'));
     await act(async () => reply('auth:apple', { ok: false, error: 'cancelled' }));
     expect(axios.post).not.toHaveBeenCalled();

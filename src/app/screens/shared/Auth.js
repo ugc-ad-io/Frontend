@@ -136,6 +136,7 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   // Sign-up needs an explicit tick for the Terms + Privacy Policy (sent to the backend as terms_accepted).
   const [agree, setAgree] = useState(false);
+  const showConsent = false; // Temporarily hidden; do not record consent implicitly.
   const [tried, setTried] = useState(false);
   const [view, setView] = useState(searchParams.get('view') === 'reset' ? 'reset' : 'auth'); // auth | forgot | reset | newpass | 2fa
   const [resetCode, setResetCode] = useState('');
@@ -187,7 +188,7 @@ export default function Auth() {
 
   // Sign-up: every social button first needs the Terms/Privacy tick.
   const consentOk = () => {
-    if (isLogin || agree) return true;
+    if (!showConsent || isLogin || agree) return true;
     toast.error('Please tick "I agree to the Terms and Privacy Policy" first');
     return false;
   };
@@ -243,7 +244,7 @@ export default function Auth() {
       toast.error(errors.phone || errors.email || errors.password);
       return;
     }
-    if (!isLogin && !agree) {
+    if (showConsent && !isLogin && !agree) {
       toast.error('Please tick "I agree to the Terms and Privacy Policy" to create your account');
       return;
     }
@@ -252,7 +253,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, terms_accepted: true };
+        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
       const { data } = await axios.post(`${API}${endpoint}`, payload);
       if (isLogin && data.requires_2fa) {
         socialRef.current = null;
@@ -461,7 +462,7 @@ export default function Auth() {
       </>
     );
   } else {
-    const locked = !isLogin && !agree;
+    const locked = showConsent && !isLogin && !agree;
     const google = (GOOGLE_CLIENT_ID || inShell) ? (
       <>
         <div className={`ap-auth-social${locked ? ' ugc-consent-lock' : ''}`}>
@@ -554,14 +555,14 @@ export default function Auth() {
             </div>
             {passwordField}
           </div>
-          <label className="ap-auth-legal ugc-consent" data-testid="terms-consent">
+          {showConsent && <label className="ap-auth-legal ugc-consent" data-testid="terms-consent">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="terms-checkbox" />
             <span>
               I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and{' '}
               <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>, and the{' '}
               <a href="/community-guidelines" target="_blank" rel="noreferrer">Community Guidelines</a>.
             </span>
-          </label>
+          </label>}
           <div className="ap-auth-foot">
             Already have an account? <button type="button" onClick={backToLogin} data-testid="toggle-auth-btn">Log in</button>
           </div>

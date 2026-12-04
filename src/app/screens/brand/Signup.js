@@ -386,7 +386,7 @@ export default function BrandSignup() {
                   />
                 </span>
                 {err('instagram') && <span className="ap-auth-err" role="alert">{err('instagram')}</span>}
-                <Check c={igCheck} />
+                <Check c={igCheck?.status === 'uncertain' ? null : igCheck} />
               </div>
               <div className="ap-bsu-f">
                 <label htmlFor="bp-gstin">GSTIN <em>Optional</em></label>

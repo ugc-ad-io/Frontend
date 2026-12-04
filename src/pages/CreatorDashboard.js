@@ -11,7 +11,7 @@ import { digitsOnly, blockNonDigitKey } from '../utils/inputValidators';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
 import { creatorFirstName } from '../utils/displayName';
-import { getProfilePct, getProfileNudge } from '../utils/creatorProfileCompletion';
+import { getProfilePct, getProfileNudge, getProfileChecklist } from '../utils/creatorProfileCompletion';
 import RejectedGate from '../components/RejectedGate';
 import MoreInfoGate from '../components/MoreInfoGate';
 import CreatorPendingGate from '../components/CreatorPendingGate';
@@ -408,6 +408,9 @@ export default function CreatorDashboard() {
           </button>
         ) : null}
       />
+      {user?.suspended && <div className="cui-d-card" role="alert" style={{ padding: 20, marginBottom: 16 }}><strong>Account suspended</strong><p>Your account is suspended and actions are disabled. {user.suspended_reason || ''}</p><a href="mailto:support@ugcad.io">Contact support</a></div>}
+      {user?.latest_warning && <div className="cui-d-card" role="alert" style={{ padding: 20, marginBottom: 16 }}><strong>Account warning</strong><p>{user.latest_warning}</p></div>}
+      {!loading && user?.approval_status === 'approved' && profilePct < 100 && <div className="cui-d-card" style={{ padding: 20, marginBottom: 16 }}><strong>Complete your profile · {profilePct}%</strong><p>Finish your profile and KYC to complete your setup.</p><button type="button" className="cui-btn" onClick={() => navigate(getProfileChecklist(user).find(item => item.mandatory && !item.done)?.to || '/profile')}>Complete profile</button></div>}
 
       {loadError && (
         <div className="pcd-load-error" role="alert">

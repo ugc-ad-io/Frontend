@@ -303,7 +303,7 @@ export default function BusinessProfileSetup() {
               onBlur={checkInstagramLive}
             />
             <Err f="instagram" />
-            <CheckNote c={igCheck} />
+            <CheckNote c={igCheck?.status === 'uncertain' ? null : igCheck} />
           </div>
 
           <div className="su-row su-row--3">

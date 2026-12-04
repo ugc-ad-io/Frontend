@@ -20,6 +20,7 @@ export function getProfileChecklist(user) {
     { key: 'equipment', label: 'Add your recording setup', to: '/settings', mandatory: false, done: Array.isArray(p.coreSetup) && p.coreSetup.length > 0 },
     { key: 'delivery', label: 'Set your typical delivery time', to: '/settings', mandatory: false, done: Boolean(p.deliveryDays || p.delivery_days) },
     { key: 'intro', label: 'Record a 30-60 second intro video', to: '/settings', mandatory: true, done: Boolean(user?.intro_video || p.intro_video || (Array.isArray(user?.portfolio) && user.portfolio.length > 0)) },  // onboarding saves the first portfolio video as the intro
+    { key: 'kyc', label: 'Complete KYC verification', to: '/kyc', mandatory: true, done: user?.kyc_verified === true || user?.kyc?.status === 'verified' },
   ];
 }
 

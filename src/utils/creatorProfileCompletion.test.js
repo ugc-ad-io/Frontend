@@ -1,4 +1,10 @@
-import { getProfileNudge } from './creatorProfileCompletion';
+import { getProfileNudge, getProfilePct } from './creatorProfileCompletion';
+
+test('KYC must be verified to reach complete', () => {
+  const user = { profile_photo: 'photo', intro_video: 'video', profile: { age: 22, gender: 'other', bodyType: 'x', skinTone: 'x', city: 'x', state: 'x', pincode: '1', languages: ['English'] } };
+  expect(getProfilePct(user)).toBeLessThan(100);
+  expect(getProfilePct({ ...user, kyc: { status: 'verified' } })).toBe(100);
+});
 
 test('lists only the asked-for items that are still empty, and clears as they are filled', () => {
   const user = { profile_nudge: { items: ['photo', 'banner', 'kyc'] }, profile: {} };

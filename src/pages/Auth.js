@@ -114,6 +114,7 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   // Sign-up needs an explicit tick for the Terms + Privacy Policy (sent to the backend as terms_accepted).
   const [agree, setAgree] = useState(false);
+  const showConsent = false; // Temporarily hidden; do not record consent implicitly.
   const navigate = useNavigate();
   const { login, user } = useAuth();
   const nextPath = safeNext(searchParams.get('next'));
@@ -179,7 +180,7 @@ export default function Auth() {
 
   // Sign-up: every social button first needs the Terms/Privacy tick.
   const consentOk = () => {
-    if (isLogin || agree) return true;
+    if (!showConsent || isLogin || agree) return true;
     toast.error('Please tick "I agree to the Terms and Privacy Policy" first');
     return false;
   };
@@ -247,7 +248,7 @@ export default function Auth() {
       toast.error('Password must be at least 6 characters');
       return;
     }
-    if (!isLogin && !agree) {
+    if (showConsent && !isLogin && !agree) {
       toast.error('Please tick "I agree to the Terms and Privacy Policy" to create your account');
       return;
     }
@@ -258,7 +259,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, terms_accepted: true };
+        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
 
       const { data } = await axios.post(`${API}${endpoint}`, payload);
 
@@ -490,11 +491,11 @@ export default function Auth() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.4 }}
           >
-            <div className={!isLogin && !agree ? 'ugc-consent-lock' : undefined}>
+            <div className={showConsent && !isLogin && !agree ? 'ugc-consent-lock' : undefined}>
               {inShell
                 ? <NativeSocialButtons onGoogle={handleNativeGoogle} onApple={handleNativeApple} busy={loading} />
                 : <div ref={googleBtnRef} className="ap-google" />}
-              {!isLogin && !agree && <div className="ugc-consent-cover" onClick={consentOk} role="presentation" />}
+              {showConsent && !isLogin && !agree && <div className="ugc-consent-cover" onClick={consentOk} role="presentation" />}
             </div>
             <div className="ap-divider"><span>or</span></div>
           </motion.div>
@@ -684,7 +685,7 @@ export default function Auth() {
             {isLogin ? 'Sign up' : 'Log in'}
           </button>
         </motion.div>
-        {!isLogin && (
+        {showConsent && !isLogin && (
           <label className="ap-legal ugc-consent" data-testid="terms-consent">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="terms-checkbox" />
             <span>

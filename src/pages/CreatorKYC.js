@@ -160,6 +160,7 @@ export default function CreatorKYC() {
 
     // Identity
     if (!form.full_legal_name.trim()) return toast.error('Enter your full legal name.');
+    if (/\d/.test(form.full_legal_name)) return toast.error('Your full legal name cannot contain numbers.');
     if (!form.date_of_birth) return toast.error('Enter your date of birth.');
     if (ageFrom(form.date_of_birth) < 18) return toast.error('You must be at least 18 to receive payouts.');
     if (!form.gender) return toast.error('Select your gender.');
@@ -305,7 +306,7 @@ export default function CreatorKYC() {
                           <input
                             className="cui-s-k-in"
                             value={form.full_legal_name}
-                            onChange={(e) => set('full_legal_name')(e.target.value)}
+                            onChange={(e) => set('full_legal_name')(e.target.value.replace(/\d/g, ''))}
                             placeholder="As printed on your PAN"
                           />
                         ))}

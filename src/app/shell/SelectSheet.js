@@ -32,7 +32,9 @@ function titleFor(select) {
   if (aria) return aria;
   const byFor = select.id && Array.from(document.querySelectorAll('label')).find((l) => l.htmlFor === select.id);
   const label = byFor || select.closest('label') || select.closest('div')?.querySelector('label');
-  const text = label ? label.textContent.replace(/\*/g, '').trim() : '';
+  const copy = label?.cloneNode(true);
+  copy?.querySelectorAll('select,option').forEach((node) => node.remove());
+  const text = copy ? copy.textContent.replace(/\*/g, '').trim() : '';
   return text.slice(0, 60) || 'Choose an option';
 }
 

@@ -242,6 +242,7 @@ const appCategory = (a) => {
 const appSubmitted = (a) => a.submitted_at || a.created_at || a.createdAt || (a.profile || {}).created_at;
 
 function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const p = profile.profile || {};
   const brand = isBrandRole(profile.role);
   const displayName = appName(profile);
@@ -276,9 +277,13 @@ function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
   return (
     <div className="apps-row apps-row--request" onClick={() => onOpen(profile)}>
       <div className="apps-row-identity">
-        <div className="apps-avatar" style={{ background: avatarColor(displayName) }}>
-          {displayName.replace(/^@/, '').slice(0, 2).toUpperCase()}
-        </div>
+        {photoOf(profile) && !imageFailed ? (
+          <img className="apps-avatar" src={resolveUrl(photoOf(profile))} alt="" onError={() => setImageFailed(true)} />
+        ) : (
+          <div className="apps-avatar" style={{ background: avatarColor(displayName) }}>
+            {displayName.replace(/^@/, '').slice(0, 2).toUpperCase()}
+          </div>
+        )}
         <div className="apps-name-block">
           <h4 title={flagName ? 'Handle looks like a real name - verify' : undefined}>
             {displayName}
@@ -663,7 +668,7 @@ function ProfileDetail({ profile, onBack, onDecide }) {
 // ===========================================================================
 // Phone (PWA) view — rendered only when useIsPhone() is true
 // ===========================================================================
-const PHONE_FILTER_DEFAULTS = { stateFilter: 'pending', categoryFilter: 'all', dateFrom: '', dateTo: '', gstFilter: 'all', flaggedOnly: false, sortOrder: 'oldest' };
+const PHONE_FILTER_DEFAULTS = { stateFilter: 'pending', categoryFilter: 'all', dateFrom: '', dateTo: '', gstFilter: 'all', flaggedOnly: false, sortOrder: 'newest' };
 const STATUS_TONE = { pending: 'wait', more_info: 'info', approved: 'ok', rejected: 'bad' };
 const GST_TONE = { green: 'ok', yellow: 'wait', red: 'bad' };
 const ABOUT_KEY = /^(bio|about|headline|business_description|description)$/;
@@ -672,7 +677,12 @@ const PAYMENT_KEY = /(^|_)rate|payout|payment|bank|upi|ifsc|account_?(no|number|
 const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const photoOf = (a) => {
   const p = a.profile || {};
-  return collectUrls(a.profile_photo || p.profile_picture || p.profile_photo || p.logo || p.logo_url || p.avatar)[0] || '';
+  const direct = [a.profile_photo, a.profile_picture, a.avatar, p.profile_picture, p.profile_photo, p.logo, p.logo_url, p.avatar];
+  const candidates = direct.flatMap(collectUrls);
+  if (candidates.length) return candidates[0];
+  const fields = { ...p, ...a };
+  return Object.entries(fields).filter(([key]) => KEY_IS_IMAGE.test(key) && !KEY_IS_KYC.test(key))
+    .flatMap(([, value]) => collectUrls(value)).find((url) => !VIDEO_EXT.test(url) && !/\/video\/upload\//i.test(url)) || '';
 };
 const roleLine = (a) => {
   const kind = isBrandRole(a.role) ? 'brand' : 'creator';
@@ -1127,7 +1137,7 @@ function ApplicationsPage() {
   const [dateTo, setDateTo] = useState('');
   const [gstFilter, setGstFilter] = useState('all');           // brand: all|green|yellow|red
   const [flaggedOnly, setFlaggedOnly] = useState(false);       // brand
-  const [sortOrder, setSortOrder] = useState('oldest');        // oldest first by default
+  const [sortOrder, setSortOrder] = useState('newest');
   const isPhone = useIsPhone();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false); // phone only
   // Recompute "now" whenever the list reloads so SLA labels stay fresh.
@@ -1210,8 +1220,8 @@ function ApplicationsPage() {
       return true;
     });
     rows = rows.sort((a, b) => {
-      const am = new Date(a.submitted_at || a.created_at || a.createdAt || 0).getTime();
-      const bm = new Date(b.submitted_at || b.created_at || b.createdAt || 0).getTime();
+      const am = new Date(appSubmitted(a) || 0).getTime() || 0;
+      const bm = new Date(appSubmitted(b) || 0).getTime() || 0;
       return sortOrder === 'oldest' ? am - bm : bm - am;
     });
     return rows;
@@ -1229,7 +1239,7 @@ function ApplicationsPage() {
       setGstFilter(f.gstFilter); setFlaggedOnly(f.flaggedOnly); setSortOrder(f.sortOrder);
     };
     // Advanced (sheet-only) filters that differ from their defaults. Status has its own chips.
-    const activeFilters = [categoryFilter !== 'all', dateFrom, dateTo, isBrands && gstFilter !== 'all', isBrands && flaggedOnly, sortOrder !== 'oldest'].filter(Boolean).length;
+    const activeFilters = [categoryFilter !== 'all', dateFrom, dateTo, isBrands && gstFilter !== 'all', isBrands && flaggedOnly, sortOrder !== 'newest'].filter(Boolean).length;
     const narrowed = searchQuery.trim() || activeFilters > 0;
     const typeWord = isBrands ? 'brand' : 'creator';
     return (

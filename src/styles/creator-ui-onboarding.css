@@ -291,7 +291,8 @@
   .cui-s-draft{padding:12px}
   .cui-s-draft-f{min-width:0;width:100%}
   .cui-s-aside{display:none}
-  .cui-s-foot{position:sticky;bottom:0;z-index:5;margin:24px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--s-bg);box-shadow:0 -1px 0 #dee0f5}
+  .cui-s-wrap{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+  .cui-s-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--s-bg);box-shadow:0 -1px 0 #dee0f5}
   .cui-s-foot .cui-s-btn{flex:1;padding:0 12px}
   .cui-s-foot>span{display:none}
   .cui-s-rate{flex-wrap:wrap}

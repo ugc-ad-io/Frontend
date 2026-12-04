@@ -21,6 +21,6 @@ export function mediaUrl(value) {
 // of the photo (creator dashboard, app header). Returns a ready-to-use URL or ''.
 export function userPhoto(user) {
   const pr = (user && user.profile) || {};
-  const raw = user?.profile_photo || user?.profile_picture || user?.avatar || pr.profile_photo || pr.profile_picture || '';
+  const raw = pr.profile_picture || pr.profile_photo || user?.profile_photo || user?.profile_picture || user?.avatar || '';
   return raw ? mediaUrl(raw) : '';
 }

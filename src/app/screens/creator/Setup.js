@@ -29,7 +29,7 @@ const linkError = (key, value) => {
 };
 
 const STEP_NAMES = ['About you', 'Your videos', 'Your rates'];
-const STEP_KEYS = [['profilePicture', 'name', 'links'], ['contentStyles', 'contentCategories', 'portfolio'], ['rawPayout']];
+const STEP_KEYS = [['profilePicture', 'name', 'links', 'phone', 'contactEmail'], ['contentStyles', 'contentCategories', 'portfolio'], ['rawPayout']];
 const money = (v) => `₹${Number(v || 0).toLocaleString('en-IN')}`;
 const toUrl = (res) => { const u = res?.file_url || res?.url; return u && u.startsWith('/') ? `${BACKEND_URL}${u}` : u; };
 
@@ -51,13 +51,17 @@ export default function CreatorSetup() {
   const pfIdRef = useRef(1);
   const topRef = useRef(null);
   const [data, setData] = useState({
-    photoPreview: '', profilePicture: '', bannerPreview: '', banner: '', name: '',
+    photoPreview: '', profilePicture: '', bannerPreview: '', banner: '', name: '', phone: '', contactEmail: '',
     contentStyles: [], customStyle: '', contentCategories: [],
     videoName: '', videoPreview: '', videoUrl: '', pfCategory: '', pfPrice: '', pfDelivery: '',
     rawPayout: '', editingPayout: '',
     portfolio: [],
     links: { youtube: '', linkedin: '', instagram: '', tiktok: '' },
   });
+  useEffect(() => {
+    if (!['google', 'apple'].includes(user?.auth_provider)) return;
+    setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
+  }, [user]);
   const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
   const toggleIn = (field, value) => setData((d) => ({ ...d, [field]: d[field].includes(value) ? d[field].filter((v) => v !== value) : [...d[field], value] }));
 
@@ -78,13 +82,13 @@ export default function CreatorSetup() {
       name: pr.fullName || pr.full_name || pr.name || d.name,
       contentStyles: pickKnown(pr.content_styles || pr.content_style, styleVals),
       contentCategories: pickKnown(pr.content_categories || pr.niche || pr.primary_category, nicheVals),
-      videoUrl: pr.intro_video || d.videoUrl,
-      videoPreview: pr.intro_video || d.videoPreview,
+      videoUrl: '',
+      videoPreview: '',
       rawPayout: String(pr.rate_card?.raw_payout || pr.rate_card?.expected_payout || ''),
       editingPayout: String(pr.rate_card?.editing_payout || ''),
       portfolio: Array.isArray(pr.portfolio_items) && pr.portfolio_items.length
         ? pr.portfolio_items.map((it, i) => ({ id: i + 1, category: it.category || '', price: it.price || '', delivery: it.delivery || '', videoUrl: it.videoUrl || it.url || '' }))
-        : d.portfolio,
+        : (pr.intro_video ? [{ id: 'saved-intro', category: pr.category || '', price: pr.rate_card?.raw_payout || '', delivery: pr.delivery_days || '', videoUrl: pr.intro_video }] : d.portfolio),
       links: { ...d.links, ...Object.fromEntries(Object.entries(pr.social_links || {}).filter(([k]) => k in LINK_RE)) },
     }));
     setExtraLinks(Object.entries(pr.social_links || {}).filter(([k, v]) => /^link_\d+$/.test(k) && v).map(([, v], i) => ({ id: i + 1, url: String(v) })));
@@ -119,7 +123,7 @@ export default function CreatorSetup() {
     if (file.size > MAX_UPLOAD_MB * 1048576) { toast.error(tooLargeMessage(file)); return; }
     setVideoUploading(true);
     setVideoProgress(0);
-    setData((d) => ({ ...d, videoName: file.name, videoPreview: URL.createObjectURL(file) }));
+    setData((d) => ({ ...d, videoName: file.name, videoPreview: URL.createObjectURL(file), videoUrl: '' }));
     try {
       const url = toUrl(await uploadMedia(file, API, { onProgress: setVideoProgress }));
       if (url) setData((d) => ({ ...d, videoUrl: url }));
@@ -147,9 +151,11 @@ export default function CreatorSetup() {
   const checks = {
     profilePicture: !!data.profilePicture,
     name: data.name.trim() !== '',
+    phone: !['google', 'apple'].includes(user?.auth_provider) || /^\d{10,15}$/.test(data.phone.replace(/\D/g, '')),
+    contactEmail: user?.auth_provider !== 'apple' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim()),
     contentStyles: data.contentStyles.length > 0,
     contentCategories: data.contentCategories.length > 0,
-    portfolio: data.portfolio.length > 0 || draftReady,
+    portfolio: data.portfolio.length > 0,
     rawPayout: Number(data.rawPayout) > 0,
     links: linksFilled && linksValid,
   };
@@ -159,6 +165,11 @@ export default function CreatorSetup() {
   const scrollToError = () => setTimeout(() => document.querySelector('.ap-ob-f.is-error, .ap-ob-pick.is-error, .ap-ob-draft.is-error, .ap-ob-wrap.is-error, .ap-ob-link.is-error, .ap-ob-money.is-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   const goStep = (i) => { setShowErrors(false); setStep(i); toTop(); };
   const goNext = () => {
+    if (photoUploading || bannerUploading || videoUploading) return;
+    if (step === 1 && (data.videoUrl || data.pfPrice || data.pfDelivery || data.pfCategory)) {
+      toast.error('Add this video before continuing.');
+      return;
+    }
     if (!stepOk(step)) { setShowErrors(true); scrollToError(); return; }
     goStep(step + 1);
   };
@@ -184,6 +195,8 @@ export default function CreatorSetup() {
         fullName: data.name.trim(),
         full_name: data.name.trim(),
         first_name: data.name.trim().split(/\s+/)[0] || '',
+        ...(['google', 'apple'].includes(user?.auth_provider) ? { phone: data.phone.trim() } : {}),
+        ...(user?.auth_provider === 'apple' ? { contact_email: data.contactEmail.trim() } : {}),
         content_styles: styles,
         content_style: styles[0] || '',
         content_categories: niches,
@@ -198,7 +211,6 @@ export default function CreatorSetup() {
         },
         rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0 },
         receive_briefs: true,
-        terms_agreed: true,
       });
       setUser({ ...user, profile_completed: true, approval_status: 'pending' });
       setSubmitted(true);
@@ -224,7 +236,6 @@ export default function CreatorSetup() {
             <div className="ap-ob-prog-l"><span>Submitted</span><span className="now">In review</span><span>Live</span></div>
           </div>
           <div className="ap-ob-acts">
-            <button type="button" className="ap-btn ap-btn--block" onClick={() => navigate('/kyc')}>Add payout details</button>
             <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" onClick={() => logout()}>Back to sign in <ArrowRight size={16} /></button>
           </div>
         </section>
@@ -276,6 +287,8 @@ export default function CreatorSetup() {
             {err('name') && <span className="ap-ob-err">This field is required</span>}
           </div>
 
+          {['google', 'apple'].includes(user?.auth_provider) && <div className={`ap-ob-f${err('phone') ? ' is-error' : ''}`}><label htmlFor="social-phone">Mobile number</label><input id="social-phone" className="ap-ob-in" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', e.target.value)} />{err('phone') && <span className="ap-ob-err">Enter a valid mobile number</span>}</div>}
+          {user?.auth_provider === 'apple' && <div className={`ap-ob-f${err('contactEmail') ? ' is-error' : ''}`}><label htmlFor="social-email">Contact email</label><input id="social-email" className="ap-ob-in" type="email" value={data.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />{err('contactEmail') && <span className="ap-ob-err">Enter a valid email address</span>}</div>}
           <div className="ap-ob-f">
             <span className="ap-ob-lbl">Instagram profile <em>(Required)</em></span>
             <div className={`ap-ob-link${(showErrors && linkError('instagram', data.links.instagram)) || err('links') ? ' is-error' : ''}`}>

@@ -99,11 +99,8 @@ export default function BrandHome() {
     return out;
   }, [live, shipped]);
 
-  const choice = useMemo(() => (creators || []).filter((c) => c.ugcad_approved).slice(0, 4), [creators]);
-  const mixed = useMemo(() => {
-    const ids = new Set(choice.map((c) => c.id));
-    return (creators || []).filter((c) => !ids.has(c.id)).slice(0, 5);
-  }, [creators, choice]);
+  const choice = useMemo(() => (creators || []).filter((c) => c.ugcad_approved), [creators]);
+  const mixed = creators || [];
   const openChat = (c) => setChatWith({ id: c.id, name: String(c.nickname || c.name || 'Creator').replace('@', ''), photo: c.profile_photo });
 
   return (

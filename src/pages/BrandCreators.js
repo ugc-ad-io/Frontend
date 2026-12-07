@@ -874,8 +874,8 @@ export default function BrandCreators() {
             {noResultSimilar.map((c) => <ReelCard key={c.id} c={c} onView={viewProfile} onExpand={setVideoCard} />)}
           </BrandNoResults>
         ) : (
-          <div className="bui-gig-grid">
-            {filtered.map((c) => <GigCard key={c.id} c={c} onView={viewProfile} onExpand={setVideoCard} />)}
+          <div className="bui-reel-grid">
+            {filtered.map((c) => <ReelCard key={c.id} c={c} onView={viewProfile} onMessage={openChat} onExpand={setVideoCard} />)}
           </div>
         )}
       </div>

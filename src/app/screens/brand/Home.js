@@ -91,11 +91,8 @@ function BrandAppHome() {
     return out;
   }, [live, shipped]);
 
-  const choice = useMemo(() => (creators || []).filter((c) => c.ugcad_approved).slice(0, 6), [creators]);
-  const mixed = useMemo(() => {
-    const ids = new Set(choice.map((c) => c.id));
-    return (creators || []).filter((c) => !ids.has(c.id)).slice(0, 6);
-  }, [creators, choice]);
+  const choice = useMemo(() => (creators || []).filter((c) => c.ugcad_approved), [creators]);
+  const mixed = creators || [];
 
   // First-video checklist for brands with no campaigns yet (board M1 "Home - new brand").
   const approved = user?.approval_status === 'approved';

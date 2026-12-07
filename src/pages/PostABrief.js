@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, useRef, forwardRef, useImperativeHandle } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import publishPrivateBrief from '../utils/publishPrivateBrief';
@@ -524,8 +523,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
   const removeMoodImage = (index) => setForm((f) => ({ ...f, moodImages: f.moodImages.filter((_, i) => i !== index) }));
 
   const [submitting, setSubmitting] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [publishMode, setPublishMode] = useState('matches');
+  const publishMode = 'matches';
   const [draftSavedAt, setDraftSavedAt] = useState('');
   const [draftId, setDraftId] = useState(() => safeStore.get(DRAFT_ID_KEY) || null);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -806,7 +804,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
   const needCount = (g) => issues.filter(i => i.g === g).length;
   const toggleGroup = (k) => setOpenGroups(current => ({ ...current, [k]: !current[k] }));
 
-  // The only gate before the confirm dialog: open every optional group that still has
+  // Open every optional group that still has
   // something missing and scroll to the first one, instead of failing silently.
   const reviewAndPublish = () => {
     if (issues.length) {
@@ -820,8 +818,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
       setTimeout(() => document.getElementById(`bui-pb-${groups[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       return;
     }
-    setPublishMode('matches');
-    setShowConfirm(true);
+    publish();
   };
 
   // Push the brief to the account as a draft. Updates the existing server draft
@@ -1143,7 +1140,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
       toast.error(apiErrorMessage(error, 'Failed to publish brief'));
     } finally {
       setSubmitting(false);
-      setShowConfirm(false);
     }
   };
 
@@ -1370,10 +1366,9 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
                   className="bui-pb-input"
                   type="number"
                   min="1"
-                  max="20"
                   disabled={Boolean(privateCreatorId)}
                   value={privateCreatorId ? 1 : form.creatorsWanted}
-                  onChange={e => set('creatorsWanted', Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+                  onChange={e => set('creatorsWanted', Math.max(1, Number(e.target.value) || 1))}
                 />
               </Field>
             </div>
@@ -1420,7 +1415,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
               )}
               <Field label="Revisions included" req>
                 <input className="bui-pb-input" type="number" min="0" value={form.revisions} onChange={e => set('revisions', Number(e.target.value))} />
-                <small className="bui-pb-hint">Extra revisions: ₹500 each (₹300 to the creator)</small>
               </Field>
               {editedQuantity > 0 && (
                 <Field label="Editing payout per video (₹)">
@@ -1428,7 +1422,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
                 </Field>
               )}
             </div>
-            <small className="bui-pb-hint">This is the amount for ONE video. The total for all videos, the 20% platform fee and the listing fee are added up on the right.</small>
             <CheckRow on={form.budgetVisible} onChange={v => set('budgetVisible', v)} hint="Hidden budgets are flagged to admin.">Show budget to creators</CheckRow>
           </section>
 
@@ -1611,7 +1604,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
 
           <div className="bui-pb-submit">
             <span className="bui-pb-submit-total"><small>Max total</small><b>{inr(totalDebit)}</b></span>
-            <button type="button" className="bui-pb-btn primary lg" onClick={reviewAndPublish} disabled={submitting}>{privateCreatorId ? 'Review & send' : 'Review & publish'}</button>
+            <button type="button" className="bui-pb-btn primary lg" onClick={reviewAndPublish} disabled={submitting}>{submitting ? 'Publishing...' : (privateCreatorId ? 'Send private brief' : 'Publish campaign')}</button>
           </div>
         </div>
 
@@ -1641,34 +1634,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
         </aside>
       </div>
 
-      {showConfirm && createPortal(
-        <div className="bui-pb-confirm-bg">
-          <div className="bui-pb-confirm" role="dialog" aria-modal="true" aria-labelledby="bui-pb-pubt">
-            <div className="bui-pb-confirm-head">
-              <span className="glow" aria-hidden="true" />
-              <div className="c">{form.campaignName.trim() || 'Your campaign'}</div>
-              <h2 id="bui-pb-pubt">{privateCreatorId ? 'Ready to send?' : 'Ready to publish?'}</h2>
-            </div>
-            <div className="bui-pb-confirm-body">
-              <div className="row"><span>Held in escrow from your wallet</span><strong>{inr(totalDebit)}</strong></div>
-              <p className="callout">
-                <strong>{inr(totalDebit)} will be placed ON HOLD</strong> in your wallet, locked in secure escrow - this money is <strong>held, not spent</strong>.
-              </p>
-              <p className="breakdown">
-                {inr(budget)} per raw video × {totalVideos} videos = {inr(budget * totalVideos)}
-                {editedQuantity > 0 && <> + {inr(editingTotal)} creator editing</>}
-                {' '}+ {inr(commission)} platform commission (20%) + {inr(listingFee)} listing fee.
-              </p>
-              <div className="info"><Info size={16} /><span>Our team checks every brief first - usually within a few hours - then creators can see it. Unfilled slots are refunded.</span></div>
-              <div className="actions">
-                <button type="button" className="bui-pb-btn ghost" onClick={() => setShowConfirm(false)}>Keep editing</button>
-                <button type="button" className="bui-pb-btn primary" onClick={publish} disabled={submitting}>{submitting ? 'Publishing...' : (privateCreatorId ? 'Send private brief' : 'Publish campaign')}</button>
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   );
 });

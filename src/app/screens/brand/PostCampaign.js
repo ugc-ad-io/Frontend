@@ -889,14 +889,14 @@ function PostCampaign() {
             );
           })}
           <button type="button" className="ap-link ap-cp-addlink" onClick={addDeliverable}><Plus size={14} /> Add another video type ({form.deliverables.length}/5)</button>
-          <div className="ap-cp-steprow"><span>Creators</span><Stepper label="creators" value={privateCreatorId ? 1 : creatorsCount} min={1} max={privateCreatorId ? 1 : 20} onChange={(v) => set('creatorsWanted', v)} /></div>
+          <div className="ap-cp-steprow"><span>Creators</span><Stepper label="creators" value={privateCreatorId ? 1 : creatorsCount} min={1} max={privateCreatorId ? 1 : Infinity} onChange={(v) => set('creatorsWanted', v)} /></div>
           <small className="ap-cp-hint">The budget for all {creatorsCount} creator{creatorsCount === 1 ? '' : 's'} is placed on hold in your wallet when the brief is published. If you finish hiring early, unused slots are refunded.</small>
           <button type="button" className="ap-btn ap-btn--block" onClick={() => setOpenCard('s3')}>Next: budget &amp; dates <ChevronRight size={16} /></button>
         </EssentialCard>
 
         {/* 3 */}
         <EssentialCard id="ap-cp-s3" n={3} title="Budget & dates" done={need('s3') === 0} open={openCard === 's3'} onToggle={() => setOpenCard(openCard === 's3' ? null : 's3')} issues={attempted ? need('s3') : 0} summary={summaryS3}>
-          <Field group label="Budget per video" req hint="This is the amount for ONE video. The total for all videos, the 20% platform fee and the listing fee are added up at the bottom.">
+          <Field group label="Budget per video" req>
             {form.budgetMode === 'fixed' ? (
               <div className="ap-cp-money"><span>&#8377;</span><input className="ap-input" type="text" inputMode="numeric" aria-label="Budget per video" placeholder="5000" readOnly={Boolean(privateCreatorId)} value={form.fixedBudget} onKeyDown={blockNonDigitKey} onChange={(e) => set('fixedBudget', digitsOnly(e.target.value))} /></div>
             ) : (
@@ -924,7 +924,7 @@ function PostCampaign() {
               <input className="ap-input" type="date" min={form.draftDeliveryBy || form.productShippingBy || tomorrowStr} value={form.finalDeliveryBy} onChange={(e) => set('finalDeliveryBy', e.target.value)} />
             </Field>
           )}
-          <div className="ap-cp-steprow"><span>Revisions included<small className="ap-cp-hint">Extra revisions: &#8377;500 each (&#8377;300 to the creator)</small></span><Stepper label="revisions" value={Number(form.revisions) || 0} min={0} max={20} onChange={(v) => set('revisions', v)} /></div>
+          <div className="ap-cp-steprow"><span>Revisions included</span><Stepper label="revisions" value={Number(form.revisions) || 0} min={0} max={20} onChange={(v) => set('revisions', v)} /></div>
           {editedQuantity > 0 && (
             <Field label="Editing payout per video (₹)">
               <input className="ap-input" type="text" inputMode="numeric" readOnly={Boolean(privateCreatorId)} value={form.editingFee} onKeyDown={blockNonDigitKey} onChange={(e) => set('editingFee', digitsOnly(e.target.value))} />

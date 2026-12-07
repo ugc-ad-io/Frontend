@@ -4191,11 +4191,11 @@ export default function Landing() {
           text-align: center; overflow: hidden;
         }
         /* Shiny pill: glossy gradient fill + a specular sweep that glints across every few
-           seconds + a four-point sparkle at each end.
+           seconds.
            Palette is the site accent (Periwinkle Pulse, --lp-purple-700) - the amber this
            used to be belonged to no palette on the page, the same one-off the .nlp-cta
            comment below describes shedding. Run DARK: a deep periwinkle→indigo fill with a
-           white label, which makes the sparkles and gloss read far harder than they did on
+           white label, which makes the gloss read far harder than it did on
            a light tint.
            Every stop is chosen to clear WCAG AA against white at this 13.5px size - the
            lightest, #5566e8, is 4.7:1. Do NOT lighten them toward the plain #7387FF accent:
@@ -4221,9 +4221,7 @@ export default function Landing() {
            is specificity 0,1,1 and this badge IS a span, so a plain ".nlp-badge { color }" at
            0,1,0 loses to it and the label rendered in navy --lp-text on the dark fill. */
         .lp-root .nlp-badge { color: #ffffff; }
-        /* Specular sweep. On ::before with border-radius: inherit so the pill's own shape
-           clips it - overflow:hidden would have worked too, but it would equally have cut
-           off the sparkles on ::after, which are meant to overhang the edge. */
+        /* Specular sweep clipped to the pill shape. */
         .nlp-badge::before {
           content: '';
           position: absolute; inset: 0; border-radius: inherit; z-index: -1;
@@ -4246,30 +4244,8 @@ export default function Landing() {
           0%        { background-position: -60% 0; }
           45%, 100% { background-position: 160% 0; }
         }
-        /* The two four-point sparkles. Drawn as an inline SVG star rather than crossed
-           gradients: multi-layer gradients position by each layer's top-left corner, so the
-           horizontal and vertical arms cannot be centred on each other without hand-computed
-           per-layer offsets - they rendered as an offset bar instead of a star. One square,
-           symmetric SVG sidesteps that entirely. Insets are negative so the stars can sit
-           over the pill's edge like the reference. */
-        .nlp-badge::after {
-          content: '';
-          position: absolute; inset: -8px; pointer-events: none;
-          background-repeat: no-repeat;
-          background-image:
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z' fill='%23ffffff'/%3E%3C/svg%3E"),
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z' fill='%23ffffff'/%3E%3C/svg%3E");
-          background-size: 26px 26px, 17px 17px;
-          background-position: 4px 50%, calc(100% - 8px) 30%;
-          filter: drop-shadow(0 0 5px rgba(255,255,255,0.95));
-          animation: nlpBadgeTwinkle 3.6s ease-in-out infinite;
-        }
-        @keyframes nlpBadgeTwinkle {
-          0%, 100% { opacity: 0.5; }
-          50%      { opacity: 1; }
-        }
         @media (prefers-reduced-motion: reduce) {
-          .nlp-badge::before, .nlp-badge::after { animation: none; }
+          .nlp-badge::before { animation: none; }
         }
         .nlp-title {
           margin: 0 auto; max-width: 980px;

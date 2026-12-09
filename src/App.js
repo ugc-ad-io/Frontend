@@ -122,9 +122,7 @@ function ThemeProvider({ children }) {
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
-      {user?.role === 'creator' && user?.banned ? (
-        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: 24, textAlign: 'center', background: '#f7f7ff', color: '#15163f' }}><h1>Account banned</h1><p>Your account has been banned. {user.ban_reason || ''}</p><div style={{ display: 'flex', gap: 16 }}><a href="mailto:support@ugcad.io">Contact support</a><button type="button" onClick={logout}>Sign out</button></div></div>
-      ) : <>{user?.role === 'creator' && user?.suspended && <div role="alert" style={{ position: 'sticky', top: 0, zIndex: 9999, padding: 12, textAlign: 'center', background: '#ffedc2', color: '#704300' }}>Your account is suspended. Actions are disabled. {user.suspended_reason || ''}</div>}{children}</>}
+      {children}
     </ThemeContext.Provider>
   );
 }
@@ -387,7 +385,9 @@ function AuthProvider({ children }) {
           <button type="button" onClick={stopBrandSession}>Return to Admin</button>
         </div>
       )}
-      {children}
+      {user?.role === 'creator' && user?.banned ? (
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: 24, textAlign: 'center', background: '#f7f7ff', color: '#15163f' }}><h1>Account banned</h1><p>Your account has been banned. {user.ban_reason || ''}</p><div style={{ display: 'flex', gap: 16 }}><a href="mailto:support@ugcad.io">Contact support</a><button type="button" onClick={logout}>Sign out</button></div></div>
+      ) : <>{user?.role === 'creator' && user?.suspended && <div role="alert" style={{ position: 'sticky', top: 0, zIndex: 9999, padding: 12, textAlign: 'center', background: '#ffedc2', color: '#704300' }}>Your account is suspended. Actions are disabled. {user.suspended_reason || ''}</div>}{children}</>}
       <HorizontalAccess />
       {/* One-time Creator & Brand Agreement gate. Only creators/brands are asked,
           only once their profile is approved and they reach the dashboard (never on

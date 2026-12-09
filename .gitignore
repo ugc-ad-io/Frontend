@@ -29,5 +29,5 @@ yarn-error.log*
 .env.backend
 deploy/.env
 deploy/.env.backend
-
-config.bat
+.env
+.env.local

@@ -432,7 +432,6 @@ function PostCampaign() {
   const finalDeliverySuggestion = useMemo(() => addDays(form.draftDeliveryBy, Math.max(1, Number(form.revisions || 0) * 2)), [form.draftDeliveryBy, form.revisions]);
   const pricingLifts = [
     form.rightsDuration === 'Perpetual' ? 'Perpetual rights: +40% suggested' : '',
-    form.whitelisting ? 'Whitelisting enabled: +30% suggested' : '',
     form.exclusivity === '90 days' ? '90-day exclusivity: +25% suggested' : '',
     paidAdsSelected ? 'Paid ads allowed: +20% suggested' : '',
   ].filter(Boolean);
@@ -496,8 +495,8 @@ function PostCampaign() {
     if (form.productDescription.trim().length < 20) add('details', 'Product description (min 20 chars)');
     if (form.keyMessage.trim().length < 10) add('details', 'Key message (min 10 chars)');
     if (form.objectives.length === 0) add('details', 'Campaign objective');
-    const ta = form.targetAudience.trim().length;
-    if (ta < 50 || ta > 200) add('details', 'Target audience (50–200 chars)');
+    if (!['All age groups', '20s', '30s', '40s', '50s', '60s+'].includes(form.targetAudience)) add('details', 'Target audience age group');
+    if (!form.language.trim()) add('details', 'Video language');
     if (!(form.deliverables.length > 0 && form.deliverables.every((i) => i.type && i.quantity >= 1 && i.quantity <= 5 && i.aspectRatios.length > 0 && (!isVideoDeliverable(i.type) || i.duration)))) add('s2', 'Each video: type, quantity 1–5, aspect ratio (+ length for video)');
     if (form.productVisible && !form.visibilitySeconds) add('include', 'Product visibility seconds');
     if (form.verbalMention && !form.productNames) add('include', 'Product names to mention');
@@ -511,7 +510,6 @@ function PostCampaign() {
     if (!form.exclusivity) add('rights', 'Exclusivity');
     if (!form.modificationRights) add('rights', 'Modification rights');
     if (!form.creatorLevel) add('rights', 'Creator level');
-    if (!form.qualityTier) add('rights', 'Quality tier');
     if (needsShipping && (!form.productShippingBy || form.productShippingBy < tomorrowStr)) add('s3', 'Product shipping date (tomorrow or later)');
     const draftMin = needsShipping && form.productShippingBy ? form.productShippingBy : tomorrowStr;
     if (!form.draftDeliveryBy || form.draftDeliveryBy < draftMin) add('s3', needsShipping ? 'Draft delivery date (on or after shipping)' : 'Draft delivery date (tomorrow or later)');
@@ -560,8 +558,8 @@ function PostCampaign() {
     `Required shots: ${form.requiredShots.filter(Boolean).join(', ') || 'none'}`,
     `Must avoid: competitors ${form.noCompetitors ? form.competitors || 'listed competitors' : 'not specified'}; other products ${form.noOtherProducts ? 'no' : 'allowed'}; profanity ${form.noProfanity ? 'no' : 'allowed'}; political/religious ${form.noPolitical ? 'no' : 'allowed'}; filters ${form.avoidFilters ? form.filterTypes || 'avoid' : 'allowed'}; specific avoid ${form.avoidText || 'none'}`,
     `Style guidance: tones ${form.tones.join(', ')}; pacing ${form.pacing}; music ${form.musicPreference}; references ${form.referenceVideos.filter(Boolean).join(', ') || 'none'}`,
-    `Usage rights: platforms ${form.platforms.join(', ')}; duration ${form.rightsDuration}; exclusivity ${form.exclusivity}; whitelisting ${form.whitelisting ? 'yes' : 'no'}; modification ${form.modificationRights}`,
-    `Creator targeting: level ${form.creatorLevel}; quality ${form.qualityTier}; gender ${form.genderPreference}; city ${form.cityFilter}; niches ${form.nicheTags.join(', ') || 'none'}`,
+    `Usage rights: platforms ${form.platforms.join(', ')}; duration ${form.rightsDuration}; exclusivity ${form.exclusivity}; modification ${form.modificationRights}`,
+    `Creator targeting: level ${form.creatorLevel}; gender ${form.genderPreference}; niches ${form.nicheTags.join(', ') || 'none'}`,
     `Timeline: ${needsShipping ? `ship by ${form.productShippingBy}; ` : ''}${anyEdited ? 'raw video' : 'delivery'} by ${form.draftDeliveryBy}; revisions ${form.revisions}${anyEdited ? `; edited video by ${form.finalDeliveryBy}` : ''}`,
     `Budget: ${form.budgetMode === 'fixed' ? `fixed Rs. ${form.fixedBudget}` : `range Rs. ${form.budgetMin} - Rs. ${form.budgetMax}`}`,
     `Commission: platform 20%, total wallet debit Rs. ${totalDebit} (Rs. ${budget} per raw video x ${totalVideos} videos, editing Rs. ${editingTotal}), each creator receives Rs. ${budget * totalDeliverables + editingTotal / creatorsCount} pre-tax`,
@@ -581,8 +579,8 @@ function PostCampaign() {
       what_not_to_do: avoidRules, tone_reference: form.pacing, tone_tags: form.tones, video_format: primary.type,
       aspect_ratio: primary.aspectRatios?.[0], duration_seconds: parseDurationSeconds(primary.duration),
       additional_deliverables: form.deliverables.slice(1).map((item) => `${item.quantity} x ${item.type}`),
-      free_revisions: Number(form.revisions || 0), creator_level: form.creatorLevel, content_quality_tier: form.qualityTier,
-      gender_preference: form.genderPreference, city_filter: form.cityFilter, creator_niche_tags: form.nicheTags,
+      free_revisions: Number(form.revisions || 0), creator_level: form.creatorLevel, content_quality_tier: '',
+      gender_preference: form.genderPreference, city_filter: '', creator_niche_tags: form.nicheTags,
       per_video_budget: budget, editing_fee_per_video: editingRate,
       ...(privateCreatorId ? { selected_creator: privateCreatorId, visibility: 'private', creators_wanted: 1 } : {}),
       total_budget: totalBudget, currency: 'INR',
@@ -600,7 +598,7 @@ function PostCampaign() {
       avoid_filters: form.avoidFilters, filter_types_text: form.filterTypes, avoid_text: form.avoidText, pacing: form.pacing,
       music_preference: form.musicPreference, reference_videos: form.referenceVideos, mood_images: form.moodImages,
       usage_platforms: form.platforms, rights_duration: form.rightsDuration, exclusivity: form.exclusivity,
-      whitelisting: form.whitelisting, modification_rights: form.modificationRights,
+      whitelisting: false, modification_rights: form.modificationRights,
       product_shipping_by: needsShipping ? form.productShippingBy : '', draft_delivery_by: form.draftDeliveryBy,
       final_delivery_by: anyEdited ? form.finalDeliveryBy : form.draftDeliveryBy,
     };
@@ -965,10 +963,9 @@ function PostCampaign() {
           </Field>
           <Field group label="Objective" req><Chips>{OBJECTIVES.map((o) => <Chip key={o} on={form.objectives.includes(o)} onClick={() => set('objectives', [o])}>{o}</Chip>)}</Chips></Field>
           <Field label="Target audience" req>
-            <textarea className="ap-input" rows={3} value={form.targetAudience} onChange={(e) => set('targetAudience', e.target.value.slice(0, 200))} placeholder="Urban women 25-35 interested in clean skincare." />
-            <Count value={form.targetAudience} min={50} max={200} />
+            <select className="ap-input" value={form.targetAudience} onChange={(e) => set('targetAudience', e.target.value)}><option value="">Select an age group</option>{['All age groups', '20s', '30s', '40s', '50s', '60s+'].map((age) => <option key={age} value={age}>{age}</option>)}</select>
           </Field>
-          <Field group label="Language" req><Chips>{LANGUAGES.map((l) => <Chip key={l} on={form.language === l} onClick={() => set('language', l)}>{l}</Chip>)}</Chips></Field>
+          <Field group label="Language" req><Chips>{LANGUAGES.map((l) => <Chip key={l} on={form.language.split(',').map((x) => x.trim()).includes(l)} onClick={() => { const selected = form.language.split(',').map((x) => x.trim()).filter(Boolean); set('language', (selected.includes(l) ? selected.filter((x) => x !== l) : [...selected, l]).join(', ')); }}>{l}</Chip>)}</Chips></Field>
         </div>
       </BottomSheet>
 
@@ -1053,12 +1050,9 @@ function PostCampaign() {
           <Field group label="Rights duration" req><Chips>{['1 month', '3 months', '6 months', '1 year', '2 years', 'Perpetual'].map((p) => <Chip key={p} on={form.rightsDuration === p} onClick={() => set('rightsDuration', p)}>{p}</Chip>)}</Chips></Field>
           <Field group label="Exclusivity" req><Chips>{['None', '15 days', '30 days', '60 days', '90 days'].map((p) => <Chip key={p} on={form.exclusivity === p} onClick={() => set('exclusivity', p)}>{p}</Chip>)}</Chips></Field>
           <Field group label="Modification rights" req><Chips>{['Yes (full rights)', 'Limited (minor edits only)', 'No (use as-is)'].map((p) => <Chip key={p} on={form.modificationRights === p} onClick={() => set('modificationRights', p)}>{p}</Chip>)}</Chips></Field>
-          <Check2 on={form.whitelisting} onChange={(v) => set('whitelisting', v)}>Whitelisting / allowlisting (+30%)</Check2>
           {pricingLifts.length > 0 && <div className="ap-cp-note ap-cp-note--warn"><AlertTriangle size={18} /><span>Suggested pricing lifts: {pricingLifts.join('; ')}</span></div>}
           <Field group label="Minimum creator level" req><Chips>{CREATOR_LEVELS.map((p) => <Chip key={p} on={form.creatorLevel === p} onClick={() => set('creatorLevel', p)}>{p}</Chip>)}</Chips></Field>
-          <Field group label="Content quality tier" req><Chips>{QUALITY_TIERS.map((p) => <Chip key={p} on={form.qualityTier === p} onClick={() => set('qualityTier', p)}>{p}</Chip>)}</Chips></Field>
           <Field group label="Gender preference"><Chips>{GENDER_OPTIONS.map((p) => <Chip key={p} on={form.genderPreference === p} onClick={() => set('genderPreference', p)}>{p}</Chip>)}</Chips></Field>
-          <Field label="City"><select className="ap-input" value={form.cityFilter} onChange={(e) => set('cityFilter', e.target.value)}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field group label="Creator niche tags" hint="Pick as many as fit, or Any to accept every niche."><Chips>{NICHE_TAGS.map((p) => <Chip key={p} on={form.nicheTags.includes(p)} onClick={() => toggleNiche(p)}>{p}</Chip>)}</Chips></Field>
         </div>
       </BottomSheet>

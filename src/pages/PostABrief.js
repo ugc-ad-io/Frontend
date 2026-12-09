@@ -678,7 +678,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
   const draftDeliverySuggestion = useMemo(() => addDays(form.productShippingBy, 7), [form.productShippingBy]);
   const pricingLifts = [
     form.rightsDuration === 'Perpetual' ? 'Perpetual rights: +40% suggested' : '',
-    form.whitelisting ? 'Whitelisting enabled: +30% suggested' : '',
     form.exclusivity === '90 days' ? '90-day exclusivity: +25% suggested' : '',
     paidAdsSelected ? 'Paid ads allowed: +20% suggested' : ''
   ].filter(Boolean);
@@ -772,8 +771,8 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
     if (form.productDescription.trim().length < 20) add('details', 'Product description (min 20 chars)');
     if (form.keyMessage.trim().length < 10) add('details', 'Key message (min 10 chars)');
     if (form.objectives.length === 0) add('details', 'Campaign objective');
-    const ta = form.targetAudience.trim().length;
-    if (ta < 50 || ta > 200) add('details', 'Target audience (50–200 chars)');
+    if (!['All age groups', '20s', '30s', '40s', '50s', '60s+'].includes(form.targetAudience)) add('details', 'Target audience age group');
+    if (!form.language.trim()) add('details', 'Video language');
     // Essential 2: what video
     if (!(form.deliverables.length > 0 && form.deliverables.every(i => i.type && i.quantity >= 1 && i.quantity <= 5 && i.aspectRatios.length > 0 && (!isVideoDeliverable(i.type) || i.duration)))) add('s2', 'Each video: type, quantity 1–5, aspect ratio (+ length for video)');
     // Optional group: must include / avoid
@@ -791,7 +790,6 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
     if (!form.exclusivity) add('rights', 'Exclusivity');
     if (!form.modificationRights) add('rights', 'Modification rights');
     if (!form.creatorLevel) add('rights', 'Creator level');
-    if (!form.qualityTier) add('rights', 'Quality tier');
     // Essential 3: budget & dates
     if (needsShipping && (!form.productShippingBy || form.productShippingBy < tomorrowStr)) add('s3', 'Product shipping date (tomorrow or later)');
     const draftMin = needsShipping && form.productShippingBy ? form.productShippingBy : tomorrowStr;
@@ -979,8 +977,8 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
       `Required shots: ${form.requiredShots.filter(Boolean).join(', ') || 'none'}`,
       `Must avoid: competitors ${form.noCompetitors ? form.competitors || 'listed competitors' : 'not specified'}; other products ${form.noOtherProducts ? 'no' : 'allowed'}; profanity ${form.noProfanity ? 'no' : 'allowed'}; political/religious ${form.noPolitical ? 'no' : 'allowed'}; filters ${form.avoidFilters ? form.filterTypes || 'avoid' : 'allowed'}; specific avoid ${form.avoidText || 'none'}`,
       `Style guidance: tones ${form.tones.join(', ')}; pacing ${form.pacing}; music ${form.musicPreference}; references ${form.referenceVideos.filter(Boolean).join(', ') || 'none'}`,
-      `Usage rights: platforms ${form.platforms.join(', ')}; duration ${form.rightsDuration}; exclusivity ${form.exclusivity}; whitelisting ${form.whitelisting ? 'yes' : 'no'}; modification ${form.modificationRights}`,
-      `Creator targeting: level ${form.creatorLevel}; quality ${form.qualityTier}; gender ${form.genderPreference}; city ${form.cityFilter}; niches ${form.nicheTags.join(', ') || 'none'}`,
+      `Usage rights: platforms ${form.platforms.join(', ')}; duration ${form.rightsDuration}; exclusivity ${form.exclusivity}; modification ${form.modificationRights}`,
+      `Creator targeting: level ${form.creatorLevel}; gender ${form.genderPreference}; niches ${form.nicheTags.join(', ') || 'none'}`,
       `Timeline: ${needsShipping ? `ship by ${form.productShippingBy}; ` : ''}${anyEdited ? 'raw video' : 'delivery'} by ${form.draftDeliveryBy}; revisions ${form.revisions}${anyEdited ? `; edited video by ${form.finalDeliveryBy}` : ''}`,
       `Budget: ${form.budgetMode === 'fixed' ? `fixed Rs. ${form.fixedBudget}` : `range Rs. ${form.budgetMin} - Rs. ${form.budgetMax}`}`,
       `Commission: platform 20%, total wallet debit Rs. ${totalDebit} (Rs. ${budget} per raw video x ${totalVideos} videos, editing Rs. ${editingTotal}), each creator receives Rs. ${budget * totalDeliverables + editingTotal / creatorsCount} pre-tax`
@@ -1022,9 +1020,9 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
       additional_deliverables: form.deliverables.slice(1).map(item => `${item.quantity} x ${item.type}`),
       free_revisions: Number(form.revisions || 0),
       creator_level: form.creatorLevel,
-      content_quality_tier: form.qualityTier,
+      content_quality_tier: '',
       gender_preference: form.genderPreference,
-      city_filter: form.cityFilter,
+      city_filter: '',
       creator_niche_tags: form.nicheTags,
       per_video_budget: budget,
       editing_fee_per_video: editingRate,
@@ -1077,7 +1075,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
       usage_platforms: form.platforms,
       rights_duration: form.rightsDuration,
       exclusivity: form.exclusivity,
-      whitelisting: form.whitelisting,
+      whitelisting: false,
       modification_rights: form.modificationRights,
       product_shipping_by: needsShipping ? form.productShippingBy : '',
       draft_delivery_by: form.draftDeliveryBy,
@@ -1440,12 +1438,11 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
             <Field group label="Objectives" req>
               <div className="bui-pb-chips">{OBJECTIVES.map(item => <Chip key={item} on={form.objectives.includes(item)} onClick={() => set('objectives', [item])}>{item}</Chip>)}</div>
             </Field>
-            <Field label="Target audience" req>
-              <textarea className="bui-pb-input bui-pb-textarea" value={form.targetAudience} onChange={e => set('targetAudience', e.target.value.slice(0, 200))} placeholder="Urban women 25-35 interested in clean skincare." rows={3} />
-              <FieldCount value={form.targetAudience} min={50} max={200} />
+            <Field label="Target audience age group" req>
+              <select className="bui-pb-input bui-pb-select" value={form.targetAudience} onChange={e => set('targetAudience', e.target.value)}><option value="">Select an age group</option>{['All age groups', '20s', '30s', '40s', '50s', '60s+'].map(age => <option key={age} value={age}>{age}</option>)}</select>
             </Field>
             <Field group label="Language" req>
-              <div className="bui-pb-chips">{LANGUAGES.map(item => <Chip key={item} on={form.language === item} onClick={() => set('language', item)}>{item}</Chip>)}</div>
+              <div className="bui-pb-chips">{LANGUAGES.map(item => <Chip key={item} on={form.language.split(',').map(x => x.trim()).includes(item)} onClick={() => { const selected = form.language.split(',').map(x => x.trim()).filter(Boolean); set('language', (selected.includes(item) ? selected.filter(x => x !== item) : [...selected, item]).join(', ')); }}>{item}</Chip>)}</div>
             </Field>
           </Group>
 
@@ -1563,7 +1560,7 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
           </Group>
 
           {/* ───────── Optional: usage rights & creator filters ───────── */}
-          <Group id="rights" title="Usage rights & creator filters" desc="Platforms, duration, level, city, gender" open={!!openGroups.rights} need={needCount('rights')} onToggle={() => toggleGroup('rights')}>
+          <Group id="rights" title="Usage rights & creator filters" desc="Platforms, duration, level and gender" open={!!openGroups.rights} need={needCount('rights')} onToggle={() => toggleGroup('rights')}>
             <Field group label="Platforms where content can be posted" req>
               <div className="bui-pb-chips">{PLATFORMS.map(item => <Chip key={item} on={form.platforms.includes(item)} onClick={() => toggleArray('platforms', item)}>{item}</Chip>)}</div>
             </Field>
@@ -1578,22 +1575,15 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
             <Field group label="Modification rights" req>
               <div className="bui-pb-chips">{['Yes (full rights)', 'Limited (minor edits only)', 'No (use as-is)'].map(item => <Chip key={item} on={form.modificationRights === item} onClick={() => set('modificationRights', item)}>{item}</Chip>)}</div>
             </Field>
-            <CheckRow on={form.whitelisting} onChange={v => set('whitelisting', v)}>Whitelisting / allowlisting (+30%)</CheckRow>
             {pricingLifts.length > 0 && <div className="bui-pb-warn"><AlertTriangle size={16} /> Suggested pricing lifts: {pricingLifts.join('; ')}</div>}
             <div className="bui-pb-grid2">
               <Field group label="Minimum creator level" req>
                 <div className="bui-pb-chips">{CREATOR_LEVELS.map(item => <Chip key={item} on={form.creatorLevel === item} onClick={() => set('creatorLevel', item)}>{item}</Chip>)}</div>
               </Field>
-              <Field group label="Content quality tier" req>
-                <div className="bui-pb-chips">{QUALITY_TIERS.map(item => <Chip key={item} on={form.qualityTier === item} onClick={() => set('qualityTier', item)}>{item}</Chip>)}</div>
-              </Field>
             </div>
             <div className="bui-pb-grid2">
               <Field group label="Gender preference">
                 <div className="bui-pb-chips">{GENDER_OPTIONS.map(item => <Chip key={item} on={form.genderPreference === item} onClick={() => set('genderPreference', item)}>{item}</Chip>)}</div>
-              </Field>
-              <Field label="City">
-                <select className="bui-pb-input bui-pb-select" value={form.cityFilter} onChange={e => set('cityFilter', e.target.value)}>{CITIES.map(item => <option key={item}>{item}</option>)}</select>
               </Field>
             </div>
             <Field group label="Creator niche tags">

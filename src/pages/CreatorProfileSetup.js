@@ -26,16 +26,14 @@ const PLATFORMS = [
 const LINK_RE = {
   youtube:   /^(https?:\/\/)?(www\.)?(youtube\.com\/(@[\w.-]+|channel\/|c\/|user\/)[\w./-]*|youtu\.be\/[\w-]+)\/?(?:[?#][^\s]*)?$/i,
   linkedin:  /^(https?:\/\/)?(www\.)?linkedin\.com\/(in|company|pub|school)\/[\w%.-]+\/?(?:[?#][^\s]*)?$/i,
-  // Full profile link only, no bare @handle — a handle alone can't actually be
-  // opened to verify the account is real, which is the whole point of asking.
-  instagram: /^(https?:\/\/)?(www\.)?instagram\.com\/[a-z0-9._]+\/?(?:[?#][^\s]*)?$/i,
+  instagram: /^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+\/?(?:[?#][^\s]*)?|@[a-z0-9._]{1,30})$/i,
   tiktok:    /^(https?:\/\/)?(www\.)?tiktok\.com\/@?[\w.-]+\/?(?:[?#][^\s]*)?$|^@?[a-z0-9._]{1,30}$/i,
 };
 const linkError = (key, value) => {
   const v = String(value || '').trim();
   if (!v) return '';
   if (LINK_RE[key].test(v)) return '';
-  return key === 'instagram' ? 'Enter your full Instagram profile link (e.g. https://instagram.com/yourhandle)' : `Enter a valid ${key} link or @handle`;
+  return key === 'instagram' ? 'Enter an Instagram profile link or @username' : `Enter a valid ${key} link or @handle`;
 };
 
 export default function CreatorProfileSetup() {
@@ -423,7 +421,7 @@ export default function CreatorProfileSetup() {
                                   <input
                                     ref={(el) => { linkRefs.current[key] = el; }}
                                     aria-label={`${label} profile link`}
-                                    placeholder={key === 'instagram' ? 'https://instagram.com/yourhandle' : `${label} profile`}
+                                    placeholder={key === 'instagram' ? '@yourhandle or Instagram profile link' : `${label} profile`}
                                     value={data.links[key]}
                                     onChange={(e) => setLink(key, e.target.value)}
                                   />
@@ -448,7 +446,7 @@ export default function CreatorProfileSetup() {
                         <button type="button" className="cui-s-textbtn" onClick={() => setExtraLinks((ls) => [...ls, { id: Date.now(), url: '' }])}>
                           <Plus size={15} /> Add another social link
                         </button>
-                        {err('links') && <span className="cui-s-err">Add your full Instagram profile link</span>}
+                        {err('links') && <span className="cui-s-err">Add your Instagram profile link or @username</span>}
                       </div>
                     </div>
                   </div>

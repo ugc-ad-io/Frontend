@@ -128,6 +128,7 @@ function BrandAppHome() {
 
   return (
     <AppShell title="Home" right={<WalletChip balance={balance} />}>
+      {user?.profile_completed === false && <div className="ap-card"><strong>Complete your brand profile</strong><p>Finish your profile to complete your setup.</p><button type="button" className="ap-btn" onClick={() => navigate('/profile-setup/business')}>Complete profile</button></div>}
       <div className={`ap-home-hero${cards.length > 1 ? ' is-multi' : ''}`} ref={heroRef} onScroll={onHeroScroll}>
         {cards.map((c) => (c.key === 'sk' ? (
           <div key="sk" className="ap-skel ap-home-hero-sk" />

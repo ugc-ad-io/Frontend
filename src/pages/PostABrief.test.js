@@ -33,7 +33,7 @@ const setValue = async (el, value) => {
 const click = async (el) => { await act(async () => { el.click(); }); };
 const byPh = (host, ph) => host.querySelector(`[placeholder="${ph}"]`);
 const chip = (host, text) => [...host.querySelectorAll('.bui-pb-chip')].find(b => b.textContent.trim() === text);
-const review = (host) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Review & publish');
+const review = (host) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Publish campaign');
 const iso = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
 
 beforeEach(() => {
@@ -64,7 +64,7 @@ describe('Post a campaign - single page', () => {
     } finally { await done(); }
   });
 
-  test('a complete brief opens the confirm dialog with the escrow total (still not sent)', async () => {
+  test('a complete brief publishes with the selected audience and languages', async () => {
     const PostABrief = require('./PostABrief').default;
     const { host, done } = await mount(<PostABrief />);
     try {
@@ -82,7 +82,9 @@ describe('Post a campaign - single page', () => {
       await setValue(byPh(host, 'Describe the product, who it helps, and what creators should understand before filming.'), 'A lightweight vitamin C serum that brightens dull skin.');
       await setValue(byPh(host, 'The one message every video should communicate'), 'Visible glow in two weeks');
       await click(chip(host, 'Awareness'));
-      await setValue(byPh(host, 'Urban women 25-35 interested in clean skincare.'), 'Women 22-35 in metro cities who are new to actives and want an easy daily routine');
+      const audience = [...host.querySelectorAll('select')].find(el => [...el.options].some(option => option.value === '20s'));
+      await setValue(audience, '20s');
+      await click(chip(host, 'English'));
       await setValue(byPh(host, '5 sec min'), '5');
       await setValue(byPh(host, 'Exact product name(s)'), 'Glow Labs');
       await setValue(byPh(host, 'https://yourbrand.com'), 'https://glowlabs.in');
@@ -91,15 +93,13 @@ describe('Post a campaign - single page', () => {
       await click(chip(host, '6 months'));
       await click(chip(host, 'Limited (minor edits only)'));
       await click(chip(host, 'Verified'));
-      await click(chip(host, 'A'));
       toast.error.mockClear();
       await click(review(host));
       expect(toast.error).not.toHaveBeenCalled();
-      const dialog = document.querySelector('.bui-pb-confirm');
-      expect(dialog).not.toBeNull();
-      // 5000 x 1 video = 5000, + 20% = 1000, + 500 listing fee
-      expect(dialog.textContent).toContain('₹6,500');
-      expect(host.querySelector('.bui-pb-cost').textContent).toContain('₹6,500');
+      const publishCall = axios.post.mock.calls.find(([url]) => String(url).endsWith('/campaigns'));
+      expect(publishCall).toBeTruthy();
+      expect(publishCall[1].target_audience).toBe('20s');
+      expect(publishCall[1].language).toContain('English');
     } finally { await done(); }
   });
 });

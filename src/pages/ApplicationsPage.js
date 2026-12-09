@@ -240,6 +240,8 @@ const appCategory = (a) => {
   return a.category || p.category || p.niche || p.industry || p.industry_category || p.business_type || '';
 };
 const appSubmitted = (a) => a.submitted_at || a.created_at || a.createdAt || (a.profile || {}).created_at;
+// Resubmissions remain pending for the applicant, but stay in the admin More Info queue.
+const applicationQueueStatus = (a) => a.approval_status === 'pending' && a.review?.resubmitted_at ? 'more_info' : a.approval_status;
 
 function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
   const [imageFailed, setImageFailed] = useState(false);
@@ -251,7 +253,7 @@ function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
   const category = appCategory(profile) || '-';
   const submitted = appSubmitted(profile);
   const sla = slaInfo(submitted, nowMs, profile.approval_status);
-  const state = STATE_META[profile.approval_status] || STATE_META.pending;
+  const state = STATE_META[applicationQueueStatus(profile)] || STATE_META.pending;
   // Already-decided applications (approved / rejected) are read-only — only
   // "View" remains; Approve/Reject are hidden so a decision can't be re-made here.
   const decided = ['approved', 'rejected'].includes(profile.approval_status);
@@ -291,7 +293,7 @@ function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
           </h4>
           <div className="apps-chip-row">
             <span className="apps-role-pill">{brand ? 'Brand' : 'Creator'}</span>
-            <span className={`apps-state apps-state-${state.cls}`}>{state.label}</span>
+            <span className={`apps-state apps-state-${state.cls}`}>{profile.approval_status === 'pending' && profile.review?.resubmitted_at ? 'More Info · Resubmitted' : state.label}</span>
           </div>
         </div>
       </div>
@@ -494,8 +496,8 @@ function ProfileDetail({ profile, onBack, onDecide }) {
             <h2>{displayName}{flagName && <span className="apps-flag-pill"><AlertTriangle size={12} /> Looks like a real name</span>}</h2>
             <div className="apps-chip-row">
               <span className="apps-role-pill">{brand ? 'Brand' : 'Creator'}</span>
-              <span className={`apps-state apps-state-${(STATE_META[full.approval_status] || STATE_META.pending).cls}`}>
-                {(STATE_META[full.approval_status] || STATE_META.pending).label}
+              <span className={`apps-state apps-state-${(STATE_META[applicationQueueStatus(full)] || STATE_META.pending).cls}`}>
+                {full.approval_status === 'pending' && full.review?.resubmitted_at ? 'More Info · Resubmitted' : (STATE_META[applicationQueueStatus(full)] || STATE_META.pending).label}
               </span>
             </div>
             <p>{headerEmail}</p>
@@ -839,7 +841,7 @@ function PhoneApplicationDetail({ profile, nowMs, onBack, onDecide }) {
   const toggleItem = (it) => setInfoItems((cur) => (cur.includes(it) ? cur.filter((x) => x !== it) : [...cur, it]));
   const closeSheet = () => { if (!submitting) setSheet(null); };
 
-  const status = full.approval_status;
+  const status = applicationQueueStatus(full);
   const state = STATE_META[status] || STATE_META.pending;
   const submitted = appSubmitted(full);
   const sla = slaInfo(submitted, nowMs, status);
@@ -1190,7 +1192,7 @@ function ApplicationsPage() {
 
   const counts = useMemo(() => {
     const c = { pending: 0, more_info: 0, approved: 0, rejected: 0 };
-    roleList.forEach((a) => { c[a.approval_status] = (c[a.approval_status] || 0) + 1; });
+    roleList.forEach((a) => { const status = applicationQueueStatus(a); c[status] = (c[status] || 0) + 1; });
     return c;
   }, [roleList]);
 
@@ -1200,7 +1202,7 @@ function ApplicationsPage() {
     const to = dateTo ? new Date(dateTo).getTime() + 86400000 : null;
     let rows = roleList.filter((a) => {
       const p = a.profile || {};
-      if (stateFilter !== 'all' && a.approval_status !== stateFilter) return false;
+      if (stateFilter !== 'all' && applicationQueueStatus(a) !== stateFilter) return false;
       const cat = a.category || p.category || p.niche || p.industry || p.industry_category || p.business_type;
       if (categoryFilter !== 'all' && cat !== categoryFilter) return false;
       const subMs = new Date(a.submitted_at || a.created_at || a.createdAt || 0).getTime();
@@ -1228,8 +1230,8 @@ function ApplicationsPage() {
   }, [roleList, stateFilter, categoryFilter, dateFrom, dateTo, gstFilter, flaggedOnly, searchQuery, sortOrder, applicationType]);
 
   // Tab counts reflect the selected STATE filter (e.g. Approved → only approved profiles); hidden when 0.
-  const creatorCount = useMemo(() => applications.filter((a) => isCreatorRole(a.role) && (stateFilter === 'all' || a.approval_status === stateFilter)).length, [applications, stateFilter]);
-  const brandCount = useMemo(() => applications.filter((a) => isBrandRole(a.role) && (stateFilter === 'all' || a.approval_status === stateFilter)).length, [applications, stateFilter]);
+  const creatorCount = useMemo(() => applications.filter((a) => isCreatorRole(a.role) && (stateFilter === 'all' || applicationQueueStatus(a) === stateFilter)).length, [applications, stateFilter]);
+  const brandCount = useMemo(() => applications.filter((a) => isBrandRole(a.role) && (stateFilter === 'all' || applicationQueueStatus(a) === stateFilter)).length, [applications, stateFilter]);
   const isBrands = applicationType === 'brands';
 
   if (isPhone) {
@@ -1297,7 +1299,7 @@ function ApplicationsPage() {
         ) : (
           <div className="am-list">
             {visible.map((a) => {
-              const status = STATE_META[a.approval_status] || STATE_META.pending;
+              const status = STATE_META[applicationQueueStatus(a)] || STATE_META.pending;
               const overdue = slaInfo(appSubmitted(a), nowMs, a.approval_status).label === 'Overdue';
               const name = appName(a);
               return (
@@ -1312,7 +1314,7 @@ function ApplicationsPage() {
                   </div>
                   <div className="am-card-foot">
                     <div className="am-badges">
-                      <span className={`am-badge am-badge--${STATUS_TONE[a.approval_status] || 'wait'}`}>{status.label}</span>
+                      <span className={`am-badge am-badge--${STATUS_TONE[applicationQueueStatus(a)] || 'wait'}`}>{a.approval_status === 'pending' && a.review?.resubmitted_at ? 'More Info · Resubmitted' : status.label}</span>
                       {overdue && <span className="am-badge am-badge--overdue">Overdue</span>}
                     </div>
                     <button type="button" className="am-btn am-btn--primary am-btn--sm" onClick={() => setSelectedProfile(a)} aria-label={`Review ${name}`}>Review</button>

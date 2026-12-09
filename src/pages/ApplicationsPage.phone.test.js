@@ -53,6 +53,18 @@ test('renders creator cards with role line, status and an honest Overdue badge',
   expect(byText(container, '.am-chip', 'Brands').textContent).toContain('1');
 });
 
+test('resubmitted applications stay in the More Info queue', async () => {
+  APPS.push({ id: 'resub', role: 'creator', approval_status: 'pending', submitted_at: NEW,
+    email: 'again@example.com', review: { resubmitted_at: NEW }, profile: { fullName: 'Resubmitted Creator' } });
+  try {
+    await mount();
+    expect(container.textContent).not.toContain('Resubmitted Creator');
+    await click(byText(container, '[role="group"][aria-label="Status"] button', 'More Info'));
+    expect(container.textContent).toContain('Resubmitted Creator');
+    expect(container.textContent).toContain('More Info · Resubmitted');
+  } finally { APPS.pop(); }
+});
+
 test('detail opens over the list and Back returns with search intact', async () => {
   await mount();
   await type(container.querySelector('input[type="search"]'), 'chandan');

@@ -19,13 +19,13 @@ const LINK_RE = {
   youtube: /^(https?:\/\/)?(www\.)?(youtube\.com\/(@[\w.-]+|channel\/|c\/|user\/)[\w./-]*|youtu\.be\/[\w-]+)\/?(?:[?#][^\s]*)?$/i,
   linkedin: /^(https?:\/\/)?(www\.)?linkedin\.com\/(in|company|pub|school)\/[\w%.-]+\/?(?:[?#][^\s]*)?$/i,
   // Full profile link only, no bare @handle: a handle alone can't be opened to verify the account.
-  instagram: /^(https?:\/\/)?(www\.)?instagram\.com\/[a-z0-9._]+\/?(?:[?#][^\s]*)?$/i,
+  instagram: /^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+\/?(?:[?#][^\s]*)?|@[a-z0-9._]{1,30})$/i,
   tiktok: /^(https?:\/\/)?(www\.)?tiktok\.com\/@?[\w.-]+\/?(?:[?#][^\s]*)?$|^@?[a-z0-9._]{1,30}$/i,
 };
 const linkError = (key, value) => {
   const v = String(value || '').trim();
   if (!v || LINK_RE[key].test(v)) return '';
-  return key === 'instagram' ? 'Enter your full Instagram profile link (e.g. https://instagram.com/yourhandle)' : `Enter a valid ${key} link or @handle`;
+  return key === 'instagram' ? 'Enter an Instagram profile link or @username' : `Enter a valid ${key} link or @handle`;
 };
 
 const STEP_NAMES = ['About you', 'Your videos', 'Your rates'];
@@ -293,7 +293,7 @@ export default function CreatorSetup() {
             <span className="ap-ob-lbl">Instagram profile <em>(Required)</em></span>
             <div className={`ap-ob-link${(showErrors && linkError('instagram', data.links.instagram)) || err('links') ? ' is-error' : ''}`}>
               <span className="ap-ob-link-b" style={{ background: 'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)' }}><Instagram size={18} /></span>
-              <input aria-label="Instagram profile link" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://instagram.com/yourhandle" value={data.links.instagram} onChange={(e) => set('links', { ...data.links, instagram: e.target.value })} />
+              <input aria-label="Instagram profile link or username" autoCapitalize="none" autoCorrect="off" placeholder="@yourhandle or Instagram profile link" value={data.links.instagram} onChange={(e) => set('links', { ...data.links, instagram: e.target.value })} />
             </div>
             {showErrors && linkError('instagram', data.links.instagram) && <span className="ap-ob-err">{linkError('instagram', data.links.instagram)}</span>}
             {extraLinks.map((l) => (
@@ -304,7 +304,7 @@ export default function CreatorSetup() {
               </div>
             ))}
             <button type="button" className="ap-ob-textbtn" onClick={() => setExtraLinks((ls) => [...ls, { id: Date.now(), url: '' }])}><Plus size={15} /> Add another social link</button>
-            {err('links') && <span className="ap-ob-err">Add your full Instagram profile link</span>}
+            {err('links') && <span className="ap-ob-err">Add your Instagram profile link or @username</span>}
           </div>
         </div>
       )}

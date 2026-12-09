@@ -106,6 +106,7 @@ export default function BrandHome() {
   return (
     <BrandTopNavLayout>
       <div className="bui-main">
+        {user?.profile_completed === false && <section className="bui-card bui-card--pad"><strong>Complete your brand profile</strong><p>Finish your profile to complete your setup.</p><Link className="bui-btn" to="/profile-setup/business">Complete profile</Link></section>}
         <section className="bui-hero">
           <span className="bui-hero-glow" aria-hidden="true" />
           <div className="bui-hero-copy">

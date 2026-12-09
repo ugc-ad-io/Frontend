@@ -43,7 +43,8 @@ html.ugc-shell .ap-shell{
 html.ugc-shell .ap-bar{position:relative;top:auto;flex:none}
 html.ugc-shell .ap-shell--dark .ap-bar{position:absolute;left:0;right:0;top:0;transition:background-color .18s ease}
 html.ugc-shell .ap-shell--dark.is-scrolled .ap-bar{background:rgba(9,10,86,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-html.ugc-shell .ap-tabs{position:relative;left:auto;right:auto;bottom:auto;flex:none;background:rgba(255,255,255,.98)}
+html.ugc-shell .ap-tabs{position:relative;left:auto;right:auto;bottom:auto;flex:none;width:100%;background:#fff;border-radius:22px 22px 0 0}
+html.ugc-shell .ap-tabs.ap-tabs--creator{background:#0b0d40;border-radius:22px 22px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:none}
 /* the only scroller */
 html.ugc-shell .ap-body{
   flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;

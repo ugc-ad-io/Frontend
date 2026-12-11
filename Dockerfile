@@ -68,6 +68,6 @@ EXPOSE 8080
 
 # curl isn't in nginx:alpine; wget is (busybox). Used by compose's healthcheck.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q --spider http://localhost:8080/ || exit 1
+  CMD wget -q --spider http://127.0.0.1:8080/healthz || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

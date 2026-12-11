@@ -1,3 +1,5 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
+import CampaignHiringHold from '../../../components/CampaignHiringHold';
 import { useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -7,7 +9,7 @@ import { useAuth } from '../../../App';
 import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
-import { selectedCreators } from '../../../utils/campaignCreators';
+import { selectedCreators, isCampaignOnHold } from '../../../utils/campaignCreators';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { campaignStage, campaignPill, campaignCta, budgetText } from '../../../utils/campaignStage';
 import withBrandGate from '../../brandkit/withBrandGate';
@@ -18,13 +20,13 @@ import { API, ROUTES, fmtDay, campaignThumb, Thumb, Avatar, StageBar, SkelCards,
 // Status tabs (same as the website). The first six always show; the rest only when something sits in them.
 const TABS = [
   { key: 'all', label: 'All', match: () => true, always: true },
-  { key: 'choosing', label: 'Choosing creator', match: (c) => c.status === 'active' && !selectedCreators(c).length, always: true },
+  { key: 'choosing', label: 'Choosing creator', match: (c) => c.status === 'active' && !isCampaignOnHold(c) && !selectedCreators(c).length, always: true },
   { key: 'progress', label: 'In progress', match: (c) => ['in_progress', 'awaiting_brand_confirmation'].includes(c.status) || (c.status === 'active' && selectedCreators(c).length > 0), always: true },
   { key: 'delivered', label: 'Delivered', match: (c) => c.status === 'work_submitted', always: true },
   { key: 'completed', label: 'Completed', match: (c) => c.status === 'completed', always: true },
   { key: 'drafts', label: 'Drafts', match: (c) => c.status === 'draft', always: true },
   { key: 'pending', label: 'Pending approval', match: (c) => c.status === 'pending_approval' },
-  { key: 'hold', label: 'On hold', match: (c) => c.status === 'paused' },
+  { key: 'hold', label: 'On hold', match: isCampaignOnHold },
   { key: 'rejected', label: 'Rejected', match: (c) => c.status === 'rejected' },
 ];
 
@@ -34,10 +36,11 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
 }
 
 function dueText(c) {
+  if (isCampaignOnHold(c) && !selectedCreators(c).length) return 'Hiring on hold';
   if (c.status === 'completed') return `Completed ${fmtDay(c.completed_at || c.updated_at)}`;
   if (c.status === 'work_submitted') return `Delivered ${fmtDay(c.submitted_at || c.updated_at)}`;
   if (c.status === 'draft') return 'Not published';
@@ -57,7 +60,8 @@ function Campaigns() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('status') || 'all';
   const setTab = (key) => setParams((p) => { const next = new URLSearchParams(p); next.set('status', key); return next; });
-  const [query, setQuery] = useState('');
+  const query = params.get('q') || '';
+  const setQuery = value => setParams(p => { const next = new URLSearchParams(p); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true });
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
@@ -78,7 +82,7 @@ function Campaigns() {
   const openCampaign = (c) => {
     const cid = c.id || c._id;
     if (c.status === 'draft') navigate(`${ROUTES.post}?draft=${encodeURIComponent(cid)}`);
-    else navigate(ROUTES.campaign(cid));
+    else navigate(ROUTES.campaign(cid), { state: { campaignList: `${ROUTES.campaigns}?${params.toString()}` } });
   };
 
   const confirmDeleteDraft = async () => {
@@ -173,7 +177,7 @@ function Campaigns() {
                   <button type="button" className="ap-cp-camp-main" onClick={() => openCampaign(c)} aria-label={`Open ${title}`}>
                     <Thumb src={campaignThumb(c)} name={title} />
                     <span className="ap-cp-camp-t">
-                      <b>{title}</b>
+                      <b>{title}{isCampaignOnHold(c) ? ' (On hold)' : ''}</b>
                       <small>{meta || (due || ' ')}</small>
                     </span>
                     <span className={`ap-pill ap-cp-pill-abs${pill.tone && pill.tone !== 'info' ? ` ap-pill--${pill.tone}` : ''}`}>{pill.text}</span>
@@ -181,7 +185,7 @@ function Campaigns() {
 
                   <div className="ap-cp-camp-meta">
                     {hired ? (
-                      <span className="ap-cp-who"><Avatar src={hired.photo} name={hired.name} size={24} /><b>{hired.name}</b><CreatorVerifiedBadge creator={hired} /></span>
+                      <span className="ap-cp-who"><CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><Avatar src={hired.photo} name={hired.name} size={24} /></CreatorProfileLink><CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} /></span>
                     ) : (
                       <b className="ap-cp-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                     )}
@@ -192,10 +196,11 @@ function Campaigns() {
                   <StageBar idx={st.shownIdx} stages={st.labels} completed={c.status === 'completed'} label={`Progress for ${title}`} />
 
                   <div className="ap-cp-camp-act">
+                    {c.hiring_on_hold && <CampaignHiringHold campaign={c} compact app onChanged={updated => setCampaigns(previous => previous.map(item => item.id === updated.id ? updated : item))} />}
                     {['draft', 'rejected'].includes(c.status) && (
                       <button type="button" className="ap-cp-iconbtn" aria-label={`Delete ${title}`} disabled={deletingId === cid} onClick={() => setConfirmDelete(c)}><Trash2 size={18} /></button>
                     )}
-                    <button type="button" className={`ap-btn ap-btn--sm${ghost ? ' ap-btn--ghost' : ''}`} onClick={() => (cta.to && c.status !== 'draft' ? navigate(cta.to) : openCampaign(c))}>{cta.label}</button>
+                    <button type="button" className={`ap-btn ap-btn--sm${ghost ? ' ap-btn--ghost' : ''}`} onClick={() => openCampaign(c)}>{cta.label}</button>
                   </div>
                 </article>
               );

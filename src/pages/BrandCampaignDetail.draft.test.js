@@ -24,6 +24,7 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useParams: () => ({ id: 'camp1' }),
   useSearchParams: () => [new URLSearchParams(''), jest.fn()],
+  useLocation: () => ({ state: null }),
 }));
 jest.mock('../lib/liveUpdates', () => ({ useLiveEffect: require('react').useEffect }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

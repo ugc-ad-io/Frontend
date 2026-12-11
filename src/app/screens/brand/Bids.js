@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -7,7 +8,7 @@ import useBidShortlist from '../../../utils/useBidShortlist';
 import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
-import { isOpenForBids, selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../../../utils/campaignCreators';
+import { isOpenForBids, selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../../../utils/campaignCreators';
 import { apiErrorMessage } from '../../../utils/apiError';
 import withBrandGate from '../../brandkit/withBrandGate';
 import AppShell from '../../shell/AppShell';
@@ -40,15 +41,14 @@ const budgetRange = (c) => {
   return `${inr(lo)}–${inr(hi)}`;
 };
 
-function BidsBoard({ campaign, creatorsById, act, declined }) {
+function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) {
   const navigate = useNavigate();
   const hiredIds = selectedCreators(campaign);
   const bids = campaign.bids || [];
   const isHired = (b) => hiredIds.includes(String(b.creator_id));
   const [tab, setTab] = useState('all');
   const [sort, setSort] = useState('match');
-  // Shortlist is a local, per-visit helper (the website does not persist it either).
-  const [shortlist, toggleShortlist] = useBidShortlist(campaign);
+  const [shortlist, toggleShortlist] = useBidShortlist(campaign, onShortlistSaved);
   const hasResponded = (b) => !!(b.proposal && b.proposal.trim());
 
   const counts = {
@@ -89,7 +89,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
         <div className="ap-cp-bidhead-top">
           <Thumb src={campaignThumb(campaign)} name={campaign.title} w={48} h={60} />
           <div className="ap-cp-grow">
-            <b>{campaign.title || 'Untitled campaign'}</b>
+            <b>{campaign.title || 'Untitled campaign'}{isCampaignOnHold(campaign) ? ' (On hold)' : ''}</b>
             <small>Budget {budgetRange(campaign)} per video &middot; {bids.length} application{bids.length === 1 ? '' : 's'}</small>
           </div>
         </div>
@@ -154,7 +154,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
                   </button>
                   <div className="ap-cp-bid-info">
                     <div className="ap-cp-bid-who">
-                      <span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}>{avatar ? <img src={assetUrl(avatar)} alt="" /> : initialOf(name)}</span>
+                      <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}>{avatar ? <img src={assetUrl(avatar)} alt="" /> : initialOf(name)}</span></CreatorProfileLink>
                       <button type="button" className="ap-cp-namebtn" onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>{first}</button>
                       <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                     </div>
@@ -181,7 +181,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
                       <Star size={18} fill={isShort ? 'currentColor' : 'none'} />
                     </button>
                     <button type="button" className="ap-btn ap-cp-42 ap-cp-soft" aria-label={`Chat with ${first}`} onClick={() => navigate(ROUTES.chat(bid.creator_id))}>Chat</button>
-                    <button type="button" className="ap-btn ap-cp-42" onClick={() => act.hire(campaign, bid)}>Hire</button>
+                    <button type="button" className="ap-btn ap-cp-42" disabled={isCampaignOnHold(campaign)} onClick={() => act.hire(campaign, bid)}>Hire</button>
                   </div>
                 )}
               </article>
@@ -268,12 +268,16 @@ function Bids() {
                   {bidCampaigns.map((c) => {
                     const hired = selectedCreators(c);
                     const n = (c.bids || []).filter((b) => !hired.includes(String(b.creator_id))).length;
-                    return <option key={c.id} value={c.id}>{c.title} {'·'} {n} bid{n === 1 ? '' : 's'}</option>;
+                    return <option key={c.id} value={c.id}>{c.title}{isCampaignOnHold(c) ? ' (On hold)' : ''} {'·'} {n} bid{n === 1 ? '' : 's'}</option>;
                   })}
                 </select>
               </label>
             )}
-            {current && <BidsBoard key={current.id} campaign={current} creatorsById={creatorsById} act={act} declined={declined} />}
+            {current && <BidsBoard key={current.id} campaign={current} creatorsById={creatorsById} act={act} declined={declined}
+              onShortlistSaved={(campaignId, ids) => setCampaigns(previous => previous.map(c => (
+                c.id === campaignId ? { ...c, shortlisted_bid_ids: ids } : c
+              )))}
+            />}
           </>
         )}
       </div>

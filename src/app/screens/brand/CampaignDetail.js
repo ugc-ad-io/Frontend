@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation, matchPath } from 'react-router-dom';
 import axios from 'axios';
@@ -9,12 +10,13 @@ import {
 import { useAuth } from '../../../App';
 import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import CampaignResumeRequest from '../../../components/CampaignResumeRequest';
+import CampaignHiringHold from '../../../components/CampaignHiringHold';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { findCreatorDeal, getDealMessages } from '../../../utils/dealMessages';
 import { downloadDeliverable } from '../../../utils/downloadDeliverable';
 import { campaignPill, campaignStage, stageLabelsFor, stageIndexFor } from '../../../utils/campaignStage';
 import { draftTotalBudget } from '../../../utils/budgetLabel';
-import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../../../utils/campaignCreators';
+import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../../../utils/campaignCreators';
 import { creatorFirstName } from '../../../utils/displayName';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { MAX_REVISION_ITEMS, revisionItemCount, buildRevisionPayload, revisionFeeNotice } from '../../../utils/revisionPayload';
@@ -387,7 +389,9 @@ function DealChat({ deal, onSent }) {
 
 function CampaignDetail() {
   // The app layer renders this screen outside a <Route>, so :id is read from the URL when useParams has none.
-  const { pathname } = useLocation();
+  const { pathname, state: navigationState } = useLocation();
+  const campaignList = navigationState?.campaignList;
+  const returnToList = typeof campaignList === 'string' && /^\/dashboard\/business\/all-campaigns(?:\?|$)/.test(campaignList) ? campaignList : null;
   const params = useParams();
   const id = params.id || matchPath('/dashboard/business/campaign/:id', pathname)?.params.id;
   const [searchParams] = useSearchParams();
@@ -608,12 +612,13 @@ function CampaignDetail() {
   return (
     <AppShell
       title={campaign.title || 'Campaign'}
-      back={backOr(ROUTES.campaigns)}
+      back={returnToList || backOr(ROUTES.campaigns)}
       right={<button type="button" className="ap-bar-btn" aria-label="More actions" onClick={() => setMenu(true)}><MoreHorizontal size={22} /></button>}
     >
       <div className="ap-cp-page">
         <OfflineStrip />
         <CampaignResumeRequest key={campaign.id} campaign={campaign} app />
+        <CampaignHiringHold key={`hold-${campaign.id}`} campaign={campaign} onChanged={setCampaign} app />
 
         {/* header + progress */}
         <section className="ap-card ap-cp-dhead">
@@ -677,13 +682,14 @@ function CampaignDetail() {
               const sub = [d?.current_state ? dealStateText(d.current_state) : '', bid?.estimated_delivery_days ? `${bid.estimated_delivery_days}-day delivery` : ''].filter(Boolean).join(' · ');
               return (
                 <div key={c.id} className="ap-card ap-cp-hcard">
-                  <button type="button" className="ap-cp-hcard-main" onClick={() => { setActiveCreatorId(c.id); setTab('creators'); }}>
-                    <Avatar src={creatorPhoto(c)} name={nm} size={46} />
+                  <div className="ap-cp-hcard-main">
+                    <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar src={creatorPhoto(c)} name={nm} size={46} /></CreatorProfileLink>
                     <span className="ap-cp-grow">
-                      <b>{nm}<CreatorVerifiedBadge creator={c} /></b>
+                      <b><CreatorProfileLink creatorId={c.id}>{nm}</CreatorProfileLink><CreatorVerifiedBadge creator={c} /></b>
                       <small>{sub || 'Hired'}</small>
                     </span>
-                  </button>
+                    <button type="button" className="ap-cp-textbtn" onClick={() => { setActiveCreatorId(c.id); setTab('creators'); }}>View work</button>
+                  </div>
                   <button type="button" className="ap-cp-circ" aria-label={`Chat with ${nm}`} onClick={() => navigate(ROUTES.chat(c.id))}><MessageCircle size={18} /></button>
                 </div>
               );
@@ -759,7 +765,7 @@ function CampaignDetail() {
                     const split = bidSplitLabel(b);
                     return (
                       <div key={b.id || b.creator_id} className="ap-row">
-                        <Avatar src={b.creator_photo || b.profile_photo} name={nm} size={40} />
+                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><Avatar src={b.creator_photo || b.profile_photo} name={nm} size={40} /></CreatorProfileLink>
                         <div className="ap-row-t">
                           <b><button type="button" className="ap-cp-namebtn" onClick={() => navigate(ROUTES.creator(b.creator_id))}>{nm}</button></b>
                           <small>{b.estimated_delivery_days ? `${b.estimated_delivery_days}-day delivery` : 'Delivery not specified'}{split ? ` · ${split}` : ''}</small>
@@ -767,7 +773,7 @@ function CampaignDetail() {
                         <div className="ap-cp-bidamt"><b>{inr(b.amount)}</b>
                           <span>
                             <button type="button" className="ap-cp-textbtn" onClick={() => act.decline(campaign, b)}>Decline</button>
-                            <button type="button" className="ap-btn ap-btn--sm" onClick={() => act.hire(campaign, b)}>Accept</button>
+                            <button type="button" className="ap-btn ap-btn--sm" disabled={isCampaignOnHold(campaign)} onClick={() => act.hire(campaign, b)}>Accept</button>
                           </span>
                         </div>
                       </div>
@@ -795,9 +801,9 @@ function CampaignDetail() {
             return (
               <section key={c.id} className="ap-card ap-cp-ccard">
                 <div className="ap-cp-ccard-top">
-                  <Avatar src={creatorPhoto(c)} name={nm} size={56} />
+                  <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar src={creatorPhoto(c)} name={nm} size={56} /></CreatorProfileLink>
                   <div className="ap-cp-grow">
-                    <b>{nm}</b>
+                    <CreatorProfileLink creatorId={c.id}><b>{nm}</b></CreatorProfileLink>
                     <small>{c.ugcad_approved ? 'UGCAD.IO Choice' : fmtLevel(safeText(c.level_label || c.level, 'New'))}</small>
                     {rating > 0 && reviews > 0 && <small><Star size={12} fill="currentColor" /> <strong>{rating.toFixed(1)}</strong> ({reviews})</small>}
                     <small>{line}</small>

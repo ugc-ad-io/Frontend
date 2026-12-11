@@ -23,12 +23,19 @@ export const creatorsWanted = (campaign) => Math.max(1, Number(campaign?.creator
 export const slotsLeft = (campaign) =>
   Math.max(0, creatorsWanted(campaign) - selectedCreators(campaign).length);
 
+export const isCampaignOnHold = (campaign) =>
+  campaign?.status === 'paused' || campaign?.hiring_on_hold === true;
+
+export const canHoldHiring = (campaign) =>
+  ['active', 'in_progress', 'work_submitted'].includes(campaign?.status) &&
+  !campaign?.hiring_closed_at && slotsLeft(campaign) > 0;
+
 /**
  * Should creators still see this brief in Browse / be able to bid on it?
  * It stays open while there are slots left — not just until the first hire.
  */
 export const isOpenForBids = (campaign) =>
-  campaign?.status === 'active' && slotsLeft(campaign) > 0 && campaign?.visibility !== 'private';
+  campaign?.status === 'active' && !campaign?.hiring_on_hold && slotsLeft(campaign) > 0 && campaign?.visibility !== 'private';
 
 /**
  * The creator (not UGC.ad's editors) cuts the edited file, so their bid is quoted

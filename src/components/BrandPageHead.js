@@ -46,7 +46,7 @@ export default function BrandPageHead({ title, subtitle, lead, action, hideSearc
     navigate(creatorSearchUrl('', v));
   });
   return (
-    <div className={`bsh-head${util ? ' bsh-head--util' : ''}`}>
+    <div className={`bsh-head${util ? ' bsh-head--util' : ''}${lead ? ' bsh-head--lead' : ''}`}>
       {lead ? <div className="bsh-head-t">{lead}</div> : title ? (
         <div className="bsh-head-t">
           <h1>{title}</h1>

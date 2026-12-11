@@ -1,3 +1,4 @@
+import CreatorProfileLink from './CreatorProfileLink';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
@@ -175,12 +176,12 @@ export default function ChatPopup({ user, onClose, dealId = null, title = '' }) 
     <>
     <div className={`cpop ${briefOpen ? 'is-behind' : ''}`}>
       <div className="cpop-head">
-        <span className="cpop-ava"><PhotoOrInitial src={photo} initial={initial(peerName)} /></span>
+        <CreatorProfileLink creatorId={me?.role === 'business' ? user.id : null} name={peerName} avatar><span className="cpop-ava"><PhotoOrInitial src={photo} initial={initial(peerName)} /></span></CreatorProfileLink>
         <div className="cpop-head-id">
-          <strong>{title || peerName}</strong>
+          <strong>{title || <CreatorProfileLink creatorId={me?.role === 'business' ? user.id : null}>{peerName}</CreatorProfileLink>}</strong>
           {me?.role === 'business' && <CreatorChatBadges creator={{ ...user, ...(peer?.id === user.id ? peer : {}) }} />}
           {title
-            ? <small>with {peerName}</small>
+            ? <small>with <CreatorProfileLink creatorId={me?.role === 'business' ? user.id : null}>{peerName}</CreatorProfileLink></small>
             : <small>Direct message</small>}
         </div>
         <SafetyMenu userId={user.id} name={peerName} dealId={dealId} />

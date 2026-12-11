@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -338,9 +339,9 @@ export default function BrandShipmentsApp() {
                 <section className="ap-wk-ship-hero" aria-label="Waiting to ship">
                   <div className="ap-wk-ship-k">{toShip.length} PRODUCT{toShip.length === 1 ? '' : 'S'} WAITING TO SHIP</div>
                   <div className="ap-wk-ship-who">
-                    <Avatar name={toShip[0].name} src={toShip[0].photo ? assetUrl(toShip[0].photo) : ''} size={44} />
+                    <CreatorProfileLink creatorId={toShip[0].creatorId} name={toShip[0].name} avatar><Avatar name={toShip[0].name} src={toShip[0].photo ? assetUrl(toShip[0].photo) : ''} size={44} /></CreatorProfileLink>
                     <div>
-                      <h3>{toShip[0].name}</h3>
+                      <h3><CreatorProfileLink creatorId={toShip[0].creatorId}>{toShip[0].name}</CreatorProfileLink></h3>
                       <small>{toShip[0].c.title}</small>
                     </div>
                   </div>
@@ -368,8 +369,8 @@ export default function BrandShipmentsApp() {
                     return (
                       <article key={r.key} className="ap-card" data-testid={`shipment-${r.key}`}>
                         <div className="ap-wk-ship-top">
-                          <Avatar name={r.name} src={r.photo ? assetUrl(r.photo) : ''} size={40} />
-                          <div><b>{r.name}</b><CreatorVerifiedBadge creator={r} /><small>{r.c.title}</small></div>
+                          <CreatorProfileLink creatorId={r.creatorId} name={r.name} avatar><Avatar name={r.name} src={r.photo ? assetUrl(r.photo) : ''} size={40} /></CreatorProfileLink>
+                          <div><CreatorProfileLink creatorId={r.creatorId}><b>{r.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={r} /><small>{r.c.title}</small></div>
                           {eta ? <div className="ap-wk-ship-eta">{st === 'delivered' ? 'Delivered' : 'Arrives'}<br />{eta}</div> : <span className={`ap-pill ${pill.c}`}>{pill.t}</span>}
                         </div>
                         {real && st !== 'pending' ? (

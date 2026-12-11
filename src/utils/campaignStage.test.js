@@ -3,6 +3,11 @@ import { campaignStage, campaignPill, STAGE_LABELS } from './campaignStage';
 const hiredCreator = [{ id: 'cr1' }];
 
 describe('campaignStage', () => {
+  it('marks a hiring hold while preserving the hired creator work stage', () => {
+    const c = { status: 'in_progress', selected_creator: 'cr1', hiring_on_hold: true };
+    expect(campaignStage(c).label).toBe('Filming');
+    expect(campaignPill(c).text).toBe('On hold (hiring)');
+  });
   it('uses the shared progress facts on list and detail and gives moderation precedence', () => {
     const c = { status: 'in_progress', selected_creator: 'cr1', requires_shipment: true, progress_stage: 4 };
     expect(campaignStage(c).label).toBe('Review');

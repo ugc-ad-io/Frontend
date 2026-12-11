@@ -18,7 +18,7 @@
 .ap-bsu-sticky small{font-size:12.5px;color:var(--ap-muted);text-align:center}
 .ap-bsu-skel{display:flex;flex-direction:column;gap:14px;padding:4px 20px}
 .ap-bsu-banner{margin:0 20px;padding:12px 14px;border-radius:14px;background:#fff2dc;color:#8a4b00;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.ap-bsu-banner button{min-height:44px;padding:0 6px;background:none;border:0;font:inherit;font-weight:700;color:#8a4b00;text-decoration:underline;cursor:pointer}
+.ap-bsu-banner button{min-height:44px;padding:0 6px;background:none;border:0;font:inherit;font-weight:700;color:#8a4b00;text-decoration:none;cursor:pointer}
 
 /* approval gate */
 .ap-gate{display:flex;flex-direction:column;gap:16px;padding:10px 0 20px}
@@ -44,3 +44,5 @@
 .ap-gate-actions{padding:0 20px;display:flex;flex-direction:column;gap:10px}
 .ap-gate-actions a,.ap-gate-actions button{width:100%;height:54px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;background:#fff;color:var(--ap-ink);box-shadow:inset 0 0 0 1.5px #c9cbea}
 .ap-gate-actions .pri{background:var(--ap-grad);color:#fff;box-shadow:0 14px 26px -14px rgba(7,7,78,.7)}
+
+.ap-bsu-banner button:hover,.ap-bsu-banner button:focus-visible{text-decoration:underline}

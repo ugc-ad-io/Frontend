@@ -1,6 +1,7 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
 import CreatorChatBadges from '../components/CreatorChatBadges';
 import { useLiveEffect } from '../lib/liveUpdates';
-import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
@@ -13,6 +14,7 @@ import { displayName, creatorFirstName } from '../utils/displayName';
 import DashboardLayout from '../components/DashboardLayout';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
+import BrandPageHead from '../components/BrandPageHead';
 import CreatorPageHead from '../components/CreatorPageHead';
 import PlanBrief from './PlanBrief';
 import { findContactInfo } from '../components/RevisionRequestModal';
@@ -977,8 +979,8 @@ export default function MessagesPage() {
   const Shell = isBusiness ? BrandTopNavLayout : CreatorTopNavLayout;
   const shellProps = { notifications: totalUnread };
   // Creators get a padded page (title row + inbox card); brands render the layout directly as before.
-  const Page = isBusiness ? Fragment : 'div';
-  const pageProps = isBusiness ? {} : { className: `cui-m-page${selectedId ? ' has-chat' : ''}` };
+  const Page = 'div';
+  const pageProps = { className: `${isBusiness ? 'bsh-m-page' : 'cui-m-page'}${selectedId ? ' has-chat' : ''}` };
   const walletLow = isBusiness && wallet != null
     && (wallet.chat_unlocked === false || Number(wallet.available_balance) < Number(wallet.minimum_chat_balance));
   const dealInfo = selectedId ? buildDealInfo(messages, selectedConv, !isBusiness) : null;
@@ -1000,6 +1002,7 @@ export default function MessagesPage() {
   return (
     <Shell {...shellProps}>
       <Page {...pageProps}>
+      {isBusiness && <BrandPageHead title="Messages" subtitle="Your conversations with creators." hideSearch />}
       {!isBusiness && (
         <CreatorPageHead
           title="Inbox"
@@ -1061,14 +1064,14 @@ export default function MessagesPage() {
                   onClick={() => setSelectedId(conv.user_id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(conv.user_id); } }}
                 >
-                  <div className="msg-avatar-wrap">
+                  <CreatorProfileLink creatorId={isBusiness ? conv.user_id : null} name={peerLabel(conv)} avatar><div className="msg-avatar-wrap">
                     <div className="msg-avatar" style={{ background: avatarColor(peerLabel(conv)) }}>
                       {getInitial(peerLabel(conv))}
                     </div>
-                  </div>
+                  </div></CreatorProfileLink>
                   <div className="msg-conv-body">
                     <div className="msg-conv-top">
-                      <strong>{peerLabel(conv)}</strong>{isBusiness && <CreatorChatBadges creator={conv} />}
+                      <CreatorProfileLink creatorId={isBusiness ? conv.user_id : null}><strong>{peerLabel(conv)}</strong></CreatorProfileLink>{isBusiness && <CreatorChatBadges creator={conv} />}
                       {mutedIds.has(conv.user_id) && <BellOff size={13} aria-label="Muted" style={{ flex: 'none', color: '#9296ba' }} />}
                       <span className="msg-time-ago">{timeAgo(conv.timestamp || conv.last_message?.timestamp)}</span>
                     </div>
@@ -1102,14 +1105,14 @@ export default function MessagesPage() {
               >
                 <ChevronLeft size={22} />
               </button>
-              <div className="msg-avatar-wrap" style={{ width: '48px', height: '48px' }}>
+              <CreatorProfileLink creatorId={isBusiness ? selectedId : null} name={peerLabel(selectedConv)} avatar><div className="msg-avatar-wrap" style={{ width: '48px', height: '48px' }}>
                 <div className="msg-avatar" style={{ background: avatarColor(peerLabel(selectedConv)) }}>
                   {getInitial(peerLabel(selectedConv))}
                 </div>
-              </div>
+              </div></CreatorProfileLink>
               <div className="msg-header-info">
                 <div>
-                  <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorChatBadges creator={selectedConv} userId={selectedId} />}
+                  <CreatorProfileLink creatorId={isBusiness ? selectedId : null}><strong>{peerLabel(selectedConv)}</strong></CreatorProfileLink>{isBusiness && <CreatorChatBadges creator={selectedConv} userId={selectedId} />}
                 </div>
                 {(selectedConv?.associated_deal_status || isMuted) ? (
                   <small className="msg-online" style={{ color: '#585c7e' }}>
@@ -1180,9 +1183,9 @@ export default function MessagesPage() {
                   return (
                     <div key={msg.id || idx} className={`msg-bubble-row ${isOwn ? 'is-own' : ''}`}>
                       {!isOwn && (
-                        <div className="msg-avatar sm" style={{ background: avatarColor(peerLabel(selectedConv)) }}>
+                        <CreatorProfileLink creatorId={isBusiness ? selectedId : null} name={peerLabel(selectedConv)} avatar><div className="msg-avatar sm" style={{ background: avatarColor(peerLabel(selectedConv)) }}>
                           {getInitial(peerLabel(selectedConv))}
-                        </div>
+                        </div></CreatorProfileLink>
                       )}
                       <div className="msg-bubble">
                         {getDisplayMessage(msg) ? <p>{getDisplayMessage(msg)}</p> : null}

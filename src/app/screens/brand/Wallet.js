@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -263,7 +264,7 @@ export default function BrandWallet() {
               <div><dt>Direction</dt><dd>{detail.direction === 'debit' ? 'Debit (out)' : 'Credit (in)'}</dd></div>
               <div><dt>Date</dt><dd>{fmtDate(detail.date)}</dd></div>
               {detail.campaign_title && <div><dt>Campaign</dt><dd>{detail.campaign_title}</dd></div>}
-              {detail.creator_name && <div><dt>Creator</dt><dd>{detail.creator_name}</dd></div>}
+              {detail.creator_name && <div><dt>Creator</dt><dd><CreatorProfileLink creatorId={detail.creator_id}>{detail.creator_name}</CreatorProfileLink></dd></div>}
               {detail.reference ? <div><dt>Campaign / ref</dt><dd>{detail.reference}</dd></div> : null}
               <div><dt>Transaction ID</dt><dd className="ap-wl-mono">{detail.id}</dd></div>
             </dl>

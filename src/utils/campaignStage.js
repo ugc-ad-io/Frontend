@@ -37,6 +37,7 @@ export function campaignPill(c, shipped) {
   if (status === 'rejected') return { text: 'Rejected', tone: 'bad' };
   if (status === 'cancelled') return { text: 'Cancelled', tone: 'muted' };
   if (status === 'banned') return { text: 'Removed', tone: 'bad' };
+  if (c.hiring_on_hold) return { text: 'On hold (hiring)', tone: 'muted' };
   if (status === 'awaiting_brand_confirmation') return { text: 'Script ready', tone: 'warn' };
   if (status === 'completed') return { text: 'Completed', tone: 'ok' };
   if (c.status === 'draft') return { text: 'Draft', tone: 'muted' };

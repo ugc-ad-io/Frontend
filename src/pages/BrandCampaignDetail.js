@@ -1,9 +1,12 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
+import { workReviewFiles } from '../utils/workReviewFiles';
 import { mediaUrl } from '../utils/mediaUrl';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import CampaignResumeRequest from '../components/CampaignResumeRequest';
+import CampaignHiringHold from '../components/CampaignHiringHold';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../App';
 import { findCreatorDeal, getDealMessages } from '../utils/dealMessages';
 import axios from 'axios';
@@ -14,6 +17,7 @@ import {
   Play, Clock, Calendar, FileVideo, CheckCircle2, Hourglass, RefreshCw, MoreHorizontal, Copy, Truck, Star, Pencil,
 } from 'lucide-react';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
+import BrandPageHead from '../components/BrandPageHead';
 import { Skeleton } from '../components/Skeleton';
 import PageModal from '../components/PageModal';
 import ShipmentTracking from './ShipmentTracking';
@@ -33,7 +37,7 @@ import '../styles/brand-ui-detail.css';
 import { campaignStage, campaignPill, stageLabelsFor, stageIndexFor } from '../utils/campaignStage';
 import EmptyState from '../components/EmptyState';
 import { budgetLabel, draftTotalBudget } from '../utils/budgetLabel';
-import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../utils/campaignCreators';
+import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../utils/campaignCreators';
 import { creatorFirstName } from '../utils/displayName';
 import { hireUnfunded, showUnfundedHire, escrowHeldText } from '../utils/hireFunding';
 import PhotoOrInitial from '../components/PhotoOrInitial';
@@ -373,6 +377,9 @@ function DealChatPanel({ deal, onSent }) {
 }
 
 export default function BrandCampaignDetail() {
+  const { state: navigationState } = useLocation();
+  const campaignList = navigationState?.campaignList;
+  const returnToList = typeof campaignList === 'string' && /^\/dashboard\/business\/all-campaigns(?:\?|$)/.test(campaignList) ? campaignList : null;
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const requestedCreatorId = searchParams.get('creator');
@@ -689,10 +696,13 @@ export default function BrandCampaignDetail() {
     : ws.status === 'approved' && ws.stage === 'raw' && editModeOf(campaign) === 'creator' ? 'awaiting_edited'
     : (ws.status || (campaign.status === 'completed' ? 'approved' : 'pending_review'));
   // Every submitted file, labelled (raw AND edited) — the card used to open only the first.
-  const wsLabeled = ws ? (ws.files || [
-    ...(ws.edited_files || []).map((url) => ({ kind: 'edited', label: 'Edited video', url })),
-    ...(ws.raw_files || []).map((url) => ({ kind: 'raw', label: 'Raw video', url })),
-  ]) : [];
+  const wsLabeled = ws ? workReviewFiles({
+    labeledFiles: ws.files?.length ? ws.files : [
+      ...(ws.edited_files || []).map((url) => ({ kind: 'edited', url })),
+      ...(ws.raw_files || []).map((url) => ({ kind: 'raw', url })),
+    ],
+    files: ws.work_files || [ws.video_url].filter(Boolean), stage: ws.stage,
+  }) : [];
   // The deal is done however it got there — brand approval OR a dispute ruling —
   // so the review CTA doesn't depend on the approve button being the last step.
   const dealCompleted = wsStatus === 'approved'
@@ -737,18 +747,14 @@ export default function BrandCampaignDetail() {
         const nm = creatorFirstName(c) || 'Creator';
         const on = String(c.id) === String(activeCreatorId);
         return (
-          <button
+          <div
             key={c.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
             className={`bcd-cre-tab${on ? ' is-active' : ''}`}
-            onClick={() => setActiveCreatorId(c.id)}
-            data-testid={`creator-tab-${c.id}`}
           >
-            <span className="bcd-cre-tab-ava">{creatorPhoto(c) ? <img src={creatorPhoto(c)} alt="" /> : nm.replace('@', '').charAt(0).toUpperCase()}</span>
-            {nm.replace(/^@+/, '')}
-          </button>
+            <CreatorProfileLink creatorId={c.id} name={nm} avatar><span className="bcd-cre-tab-ava">{creatorPhoto(c) ? <img src={creatorPhoto(c)} alt="" /> : nm.replace('@', '').charAt(0).toUpperCase()}</span></CreatorProfileLink>
+            <CreatorProfileLink creatorId={c.id}>{nm.replace(/^@+/, '')}</CreatorProfileLink>
+            <button type="button" role="tab" aria-selected={on} className="bui-linkbtn" aria-label={`View work with ${nm}`} onClick={() => setActiveCreatorId(c.id)} data-testid={`creator-tab-${c.id}`}>View work</button>
+          </div>
         );
       })}
     </div>
@@ -783,7 +789,7 @@ export default function BrandCampaignDetail() {
   return (
     <BrandTopNavLayout>
       <div className="bcd bui-main bui-main--detail">
-        <BackButton fallback="/dashboard/business/all-campaigns" />
+        <BrandPageHead lead={<BackButton fallback="/dashboard/business/all-campaigns" onClick={returnToList ? () => navigate(returnToList, { replace: true }) : undefined} />} />
 
         <div className="bui-dhead">
           <div className="bui-dhead-l">
@@ -808,6 +814,7 @@ export default function BrandCampaignDetail() {
         </div>
 
         <CampaignResumeRequest campaign={campaign} />
+        <CampaignHiringHold key={campaign.id} campaign={campaign} onChanged={setCampaign} />
 
         {!isDraft && !['paused', 'banned', 'cancelled', 'rejected', 'pending_approval'].includes(campaign.status) && (
           <nav className="bui-campaign-actions" aria-label="Campaign actions">
@@ -864,7 +871,7 @@ export default function BrandCampaignDetail() {
                             the card looked identical every round, so revisions read as "never arrived". */}
                         {ws.version > 1 && <span className="bwr-ver">Revision v{ws.version}</span>}
                       </h3>
-                      {wsLabeled.length > 1 && (
+                      {wsLabeled.length > 0 && (
                         <div className="bwr-meta">
                           {wsLabeled.map((f) => (
                             <button key={`${f.kind}-${f.url}`} type="button" className="bwr-btn"
@@ -875,8 +882,8 @@ export default function BrandCampaignDetail() {
                         </div>
                       )}
                       <div className="bwr-by">
-                        <span className="bwr-by-ava"><PhotoOrInitial src={photo} initial="@" /></span>
-                        by <b>{creatorLabel}</b>
+                        <CreatorProfileLink creatorId={creator?.id} name={creatorLabel} avatar><span className="bwr-by-ava"><PhotoOrInitial src={photo} initial="@" /></span></CreatorProfileLink>
+                        by <CreatorProfileLink creatorId={creator?.id}><b>{creatorLabel}</b></CreatorProfileLink>
                         <i className="bwr-by-dot" />
                         <Calendar size={14} /> Submitted on {fmtDate(ws.submitted_at)}
                       </div>
@@ -1096,10 +1103,10 @@ export default function BrandCampaignDetail() {
               {creator ? (
                 <>
                   <div className="bui-hired">
-                    <span className="bui-hired-poster">{creatorPoster ? <img src={creatorPoster} alt="" /> : <b>{creatorName.charAt(0).toUpperCase()}</b>}</span>
+                    <CreatorProfileLink creatorId={creator.id} name={creatorName} avatar><span className="bui-hired-poster">{creatorPoster ? <img src={creatorPoster} alt="" /> : <b>{creatorName.charAt(0).toUpperCase()}</b>}</span></CreatorProfileLink>
                     <div className="bui-hired-tx">
                       <div className="bui-hired-name">
-                        <span className="bui-ava30">{creatorPhoto(creator) ? <img src={creatorPhoto(creator)} alt="" /> : creatorName.charAt(0).toUpperCase()}</span>
+                        <CreatorProfileLink creatorId={creator.id} name={creatorName} avatar><span className="bui-ava30">{creatorPhoto(creator) ? <img src={creatorPhoto(creator)} alt="" /> : creatorName.charAt(0).toUpperCase()}</span></CreatorProfileLink>
                         <button type="button" className="bui-text-link" onClick={() => navigate(`/dashboard/business/creator/${creator.id}`)}>{creatorName}</button><CreatorVerifiedBadge creator={creator} />
                       </div>
                       {creator.ugcad_approved
@@ -1146,14 +1153,14 @@ export default function BrandCampaignDetail() {
                     const nm = String(b.creator_name || b.creator_nickname || 'Creator').replace(/^@+/, '').trim().split(/\s+/)[0];
                     return (
                       <div key={b.id || b.creator_id} className="bui-bid">
-                        <span className="bui-ava36">{nm.charAt(0).toUpperCase()}</span>
+                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><span className="bui-ava36">{nm.charAt(0).toUpperCase()}</span></CreatorProfileLink>
                         <div className="bui-bid-tx">
                           <button type="button" className="bui-linkbtn" onClick={() => navigate(`/dashboard/business/creator/${b.creator_id}`)}>{nm}</button>
                           <small>{b.estimated_delivery_days ? `${b.estimated_delivery_days}-day delivery` : 'Delivery not specified'}{bidSplitLabel(b) ? ` · ${bidSplitLabel(b)}` : ''}</small>
                         </div>
                         <div className="bui-bid-act">
                           <b>{inr(b.amount)}</b>
-                          <button type="button" className="bui-btn bui-btn--sm" disabled={selecting === b.creator_id} onClick={() => selectCreator(b)}>
+                          <button type="button" className="bui-btn bui-btn--sm" disabled={isCampaignOnHold(campaign) || selecting === b.creator_id} onClick={() => selectCreator(b)}>
                             {selecting === b.creator_id ? 'Selecting…' : 'Accept'}
                           </button>
                         </div>

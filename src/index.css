@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Text links reveal their underline on interaction across the website. */
+a[href]:not(:hover):not(:focus-visible) { text-decoration-line: none; }
+a[href]:hover:not(.ugc-creator-profile-link--avatar),
+a[href]:focus-visible:not(.ugc-creator-profile-link--avatar) { text-decoration-line: underline; text-underline-offset: 3px; }
+.ugc-text-link { text-decoration: none; }
+.ugc-text-link:hover, .ugc-text-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+
 html,
 body {
     margin: 0;

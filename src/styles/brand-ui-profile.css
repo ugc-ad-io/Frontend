@@ -59,7 +59,7 @@
 .bui-pf-acts{display:flex;gap:8px}
 .bui-pf-acts .bui-btn{flex:1}
 .bui-pf-acts .bui-pf-save{flex:none;width:48px;padding:0}
-.bui-pf-save.is-saved{color:var(--bui-danger);border-color:var(--bui-danger)}
+.bui-pf-save,.bui-pf-save:hover,.bui-pf-save.is-saved{color:var(--bui-link);border-color:var(--bui-link)}
 .bui-pf-pricebody .bui-btn:disabled{opacity:.55;cursor:default}
 .bui-pf-safe{display:flex;gap:12px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--bui-line);font-size:13.5px;line-height:1.5;color:var(--bui-muted)}
 .bui-pf-safe svg{flex:none;margin-top:1px}

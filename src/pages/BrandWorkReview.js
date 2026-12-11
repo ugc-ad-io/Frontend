@@ -1,3 +1,5 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
+import { workReviewFiles } from '../utils/workReviewFiles';
 import { mediaUrl } from '../utils/mediaUrl';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -278,8 +280,7 @@ export default function BrandWorkReview() {
               {pageRows.map((it) => {
                 const st = STATUS[it.status] || STATUS.pending_review;
                 const duration = durations[it.id] || (it.duration ? fmtDur(Number(it.duration)) : '');
-                const hasRaw = (it.labeledFiles || []).some((f) => f.kind === 'raw');
-                const hasEdited = (it.labeledFiles || []).some((f) => f.kind === 'edited');
+                const availableFiles = workReviewFiles(it);
                 const hasVideoFile = it.files.some((f) => isVideo(assetUrl(f)));
                 const locked = it.status !== 'approved';
                 const tracker = trackers[String(it.id)] || {};
@@ -304,21 +305,16 @@ export default function BrandWorkReview() {
                       </div>
                       <h2 className="bui-wr-title">{it.title}</h2>
                       <div className="bui-wr-by">
-                        <span className="bui-ava24"><PhotoOrInitial src={it.photo ? assetUrl(it.photo) : ''} initial="@" /></span>
-                        by <strong>{handleLabelSafe(it.creator)}</strong><CreatorVerifiedBadge creator={it} />
+                        <CreatorProfileLink creatorId={it.creatorId} name={handleLabelSafe(it.creator)} avatar><span className="bui-ava24"><PhotoOrInitial src={it.photo ? assetUrl(it.photo) : ''} initial="@" /></span></CreatorProfileLink>
+                        by <CreatorProfileLink creatorId={it.creatorId}><strong>{handleLabelSafe(it.creator)}</strong></CreatorProfileLink><CreatorVerifiedBadge creator={it} />
                         <button type="button" className="bui-iconbtn-sq bui-iconbtn-sq--inline" aria-label={`Message ${handleLabelSafe(it.creator)}`} onClick={() => message(it)}><MessageSquare size={15} /></button>
                         <span>&middot; submitted {agoText(it.submittedAt)}</span>
                       </div>
                       <button type="button" className="bui-wr-camp" onClick={() => it.id && navigate(`/dashboard/business/campaign/${campaignOf(it)}`)}>{it.campaign} &rarr;</button>
                       <div className="bui-wr-files">
-                        {(it.labeledFiles || []).length > 1 ? it.labeledFiles.map((f) => (
-                          <button key={`${f.kind}-${f.url}`} type="button" className="bui-fchip is-on" onClick={() => openFile({ ...it, files: [f.url] })}>{f.kind === 'raw' ? 'Raw file' : 'Edited file'}</button>
-                        )) : (
-                          <>
-                            <button type="button" disabled={!(hasRaw || it.stage === 'raw')} className={`bui-fchip${hasRaw || it.stage === 'raw' ? ' is-on' : ''}`} onClick={() => openFile(it)}>Raw file</button>
-                            <button type="button" disabled={!(hasEdited || (it.stage && it.stage !== 'raw'))} className={`bui-fchip${hasEdited || (it.stage && it.stage !== 'raw') ? ' is-on' : ''}`} onClick={() => openFile(it)}>Edited file</button>
-                          </>
-                        )}
+                        {availableFiles.map((f) => (
+                          <button key={`${f.kind}-${f.url}`} type="button" className="bui-fchip is-on" onClick={() => openFile({ ...it, files: [f.url] })}>{f.label}</button>
+                        ))}
                       </div>
                       {note && <div className="bui-wr-note">{note}</div>}
                       <div className="bui-wr-actions">

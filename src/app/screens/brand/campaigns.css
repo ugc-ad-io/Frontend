@@ -316,3 +316,5 @@
   .ap-cp-tabs{margin:2px 0 0;padding:0}
 }
 @media (prefers-reduced-motion:reduce){.ap-cp-spin{animation:none}}
+
+.ap-cp-namebtn:hover,.ap-cp-namebtn:focus-visible,.ap-cp-textbtn:hover,.ap-cp-textbtn:focus-visible{text-decoration:underline;text-underline-offset:3px}

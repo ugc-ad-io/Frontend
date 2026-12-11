@@ -140,7 +140,7 @@
 .bui-pv-top-chips{display:flex;flex-wrap:wrap;gap:8px}
 .bui-pv-top-chips button{flex:1;min-width:84px;min-height:44px;border-radius:999px;border:1px solid #C9C9E2;background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--pv-ink);cursor:pointer}
 .bui-pv-top-chips button.on{background:var(--pv-ink);border-color:var(--pv-ink);color:#fff}
-.bui-pv-top-alt{min-height:44px;border:0;background:none;color:var(--pv-link);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:underline}
+.bui-pv-top-alt{min-height:44px;border:0;background:none;color:var(--pv-link);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none}
 
 @media (max-width:900px){
   .bui-pv-ov{padding:0}
@@ -160,3 +160,5 @@
 @media (max-width:768px){
   .bui-pv-field input,.bui-pv-field textarea,.bui-pv-field>select,.bui-pv-sel select,.bui-pv-msel-btn,.bui-pv-date{font-size:16px;min-height:48px}
 }
+
+.bui-pv-top-alt:hover,.bui-pv-top-alt:focus-visible{text-decoration:underline}

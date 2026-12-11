@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -121,9 +122,9 @@ export default function BrandSentBriefsApp() {
                 return (
                   <article key={b.id} data-testid={`brief-${b.id}`} className="ap-card ap-wk-sb">
                     <div className="ap-wk-sb-h">
-                      <Avatar name={name} src={b.creator_photo ? assetUrl(b.creator_photo) : ''} size={42} />
+                      <CreatorProfileLink creatorId={b.creator_id} name={name} avatar><Avatar name={name} src={b.creator_photo ? assetUrl(b.creator_photo) : ''} size={42} /></CreatorProfileLink>
                       <div className="ap-wk-sb-t">
-                        <b>{name}<CreatorVerifiedBadge creator={b} />{b.type_label ? <span style={{ fontWeight: 500, color: 'var(--ap-muted)', fontSize: 12 }}> · {b.type_label}</span> : null}</b>
+                        <b><CreatorProfileLink creatorId={b.creator_id}>{name}</CreatorProfileLink><CreatorVerifiedBadge creator={b} />{b.type_label ? <span style={{ fontWeight: 500, color: 'var(--ap-muted)', fontSize: 12 }}> · {b.type_label}</span> : null}</b>
                         <small>{b.campaign_name || b.deliverable_summary || 'Untitled brief'}</small>
                       </div>
                       <span className={`ap-pill ${meta.tone}`}>{meta.label}</span>

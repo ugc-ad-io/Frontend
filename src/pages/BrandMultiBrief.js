@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -249,12 +250,11 @@ export default function BrandMultiBrief() {
                 const sent = sentIds.has(id);
                 const nm = nameOf(id);
                 return (
-                  <button key={id} type="button" role="checkbox" aria-checked={on} disabled={!selectable(id)}
-                    className={`bui-mb-row${on ? ' is-on' : ''}`} onClick={() => toggle(id)}>
-                    <span className="bui-mb-box">{on && <Check size={15} strokeWidth={3} />}</span>
-                    <span className="bui-mb-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={(nm.charAt(0) || 'C').toUpperCase()} /></span>
+                  <div key={id} className={`bui-mb-row${on ? ' is-on' : ''}`} data-disabled={!selectable(id)} onClick={() => { if (selectable(id)) toggle(id); }}>
+                    <button type="button" className="bui-mb-box" role="checkbox" aria-checked={on} aria-label={`Select ${nm}`} disabled={!selectable(id)} onClick={event => { event.stopPropagation(); toggle(id); }}>{on && <Check size={15} strokeWidth={3} />}</button>
+                    <CreatorProfileLink creatorId={id} name={nm} avatar><span className="bui-mb-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={(nm.charAt(0) || 'C').toUpperCase()} /></span></CreatorProfileLink>
                     <span className="bui-mb-who">
-                      <b>{nm}</b>
+                      <CreatorProfileLink creatorId={id}><b>{nm}</b></CreatorProfileLink>
                       <small>{levelLabel(c)}</small>
                     </span>
                     <span className="bui-mb-price">
@@ -263,7 +263,7 @@ export default function BrandMultiBrief() {
                         : r.price > 0 ? <>{money(r.price)}<small> / video</small></>
                         : <small>Rate on request</small>}
                     </span>
-                  </button>
+                  </div>
                 );
               })}
               {saved.some((id) => rates[id] && !rates[id].loading && !(rates[id].price > 0) && !sentIds.has(id)) && (

@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -276,17 +277,17 @@ export default function BrandMultiBriefApp() {
                 const sent = sentIds.has(id);
                 const nm = nameOf(id);
                 return (
-                  <button key={id} type="button" role="checkbox" aria-checked={on} disabled={!selectable(id)} className={`ap-wk-mb-row${on ? ' is-on' : ''}`} onClick={() => toggle(id)}>
-                    <span className="ap-wk-mb-box">{on && <Check size={15} strokeWidth={3} />}</span>
-                    <Avatar name={nm} src={assetUrl(c.profile_photo)} size={44} />
-                    <span className="ap-wk-mb-who"><b>{nm}</b><small>{levelLabel(c)}</small></span>
+                  <div key={id} className={`ap-wk-mb-row${on ? ' is-on' : ''}`} data-disabled={!selectable(id)} onClick={() => { if (selectable(id)) toggle(id); }}>
+                    <button type="button" className="ap-wk-mb-box" role="checkbox" aria-checked={on} aria-label={`Select ${nm}`} disabled={!selectable(id)} onClick={event => { event.stopPropagation(); toggle(id); }}>{on && <Check size={15} strokeWidth={3} />}</button>
+                    <CreatorProfileLink creatorId={id} name={nm} avatar><Avatar name={nm} src={assetUrl(c.profile_photo)} size={44} /></CreatorProfileLink>
+                    <span className="ap-wk-mb-who"><CreatorProfileLink creatorId={id}><b>{nm}</b></CreatorProfileLink><small>{levelLabel(c)}</small></span>
                     <span className="ap-wk-mb-price">
                       {sent ? <em className="ap-wk-mb-sent">Sent</em>
                         : r.loading || !rates[id] ? <small>Loading…</small>
                           : r.price > 0 ? <>{money(r.price)}<small>/ video</small></>
                             : <small>{r.failed ? "Couldn't load rate" : 'Rate on request'}</small>}
                     </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>

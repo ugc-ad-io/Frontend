@@ -1,3 +1,5 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
+import CampaignHiringHold from '../components/CampaignHiringHold';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useCallback, useMemo, useRef } from 'react';
@@ -12,7 +14,7 @@ import BriefOverlay from '../components/BriefOverlay';
 import PostABrief from './PostABrief';
 import { Skeleton } from '../components/Skeleton';
 import { ownsCampaign } from '../utils/brandWorkspace';
-import { selectedCreators } from '../utils/campaignCreators';
+import { selectedCreators, isCampaignOnHold } from '../utils/campaignCreators';
 import { apiErrorMessage } from '../utils/apiError';
 import { campaignStage, campaignPill, campaignCta, budgetText } from '../utils/campaignStage';
 import '../styles/creator-marketplace.css';
@@ -28,13 +30,13 @@ const fmtDay = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numer
 // Status tabs. The first six are the design's; the rest only appear when something sits in them.
 const TABS = [
   { key: 'all', label: 'All', match: () => true, always: true },
-  { key: 'choosing', label: 'Choosing creator', match: (c) => c.status === 'active' && !selectedCreators(c).length, always: true },
+  { key: 'choosing', label: 'Choosing creator', match: (c) => c.status === 'active' && !isCampaignOnHold(c) && !selectedCreators(c).length, always: true },
   { key: 'progress', label: 'In progress', match: (c) => ['in_progress', 'awaiting_brand_confirmation'].includes(c.status) || (c.status === 'active' && selectedCreators(c).length > 0), always: true },
   { key: 'delivered', label: 'Delivered', match: (c) => c.status === 'work_submitted', always: true },
   { key: 'completed', label: 'Completed', match: (c) => c.status === 'completed', always: true },
   { key: 'drafts', label: 'Drafts', match: (c) => c.status === 'draft', always: true },
   { key: 'pending', label: 'Pending approval', match: (c) => c.status === 'pending_approval' },
-  { key: 'hold', label: 'On hold', match: (c) => c.status === 'paused' },
+  { key: 'hold', label: 'On hold', match: isCampaignOnHold },
   { key: 'rejected', label: 'Rejected', match: (c) => c.status === 'rejected' },
 ];
 
@@ -44,10 +46,11 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
 }
 
 function dueText(c) {
+  if (isCampaignOnHold(c) && !selectedCreators(c).length) return 'Hiring on hold';
   if (c.status === 'completed') return `Completed ${fmtDay(c.completed_at || c.updated_at)}`;
   if (c.status === 'work_submitted') return `Delivered ${fmtDay(c.submitted_at || c.updated_at)}`;
   if (c.status === 'draft') return 'Not published';
@@ -85,7 +88,7 @@ export default function BrandCampaigns() {
       setBriefOpen(true);
       return;
     }
-    navigate(`/dashboard/business/campaign/${cid}`);
+    navigate(`/dashboard/business/campaign/${cid}`, { state: { campaignList: `/dashboard/business/all-campaigns?${params.toString()}` } });
   };
 
   const askDeleteDraft = (e, c) => {
@@ -141,7 +144,7 @@ export default function BrandCampaigns() {
     TABS.forEach((t) => { o[t.key] = campaigns.filter(t.match).length; });
     return o;
   }, [campaigns]);
-  const visibleTabs = TABS.filter((t) => t.always || counts[t.key] > 0);
+  const visibleTabs = TABS.filter((t) => t.always || counts[t.key] > 0 || tab === t.key);
 
   const rows = useMemo(() => {
     const t = TABS.find((x) => x.key === tab) || TABS[0];
@@ -229,7 +232,7 @@ export default function BrandCampaigns() {
                         <div className="bui-cell">
                           <span className="bui-thumb bui-thumb--sm">{thumb ? <img src={assetUrl(thumb)} alt="" /> : <b>{title.charAt(0).toUpperCase()}</b>}</span>
                           <div>
-                            <button type="button" className="bui-cell-t bui-text-link" onClick={() => openCampaign(c)}>{title}</button>
+                            <button type="button" className="bui-cell-t bui-text-link" onClick={() => openCampaign(c)}>{title}{isCampaignOnHold(c) ? ' (On hold)' : ''}</button>
                             <div className="bui-cell-s">{meta || ' '}</div>
                           </div>
                         </div>
@@ -238,8 +241,8 @@ export default function BrandCampaigns() {
                         <div className="bui-cell bui-cell--sm">
                           {hired ? (
                             <>
-                              <span className="bui-ava30">{hired.photo ? <img src={assetUrl(hired.photo)} alt="" /> : hired.name.charAt(0)}</span>
-                              <b>{hired.name}</b><CreatorVerifiedBadge creator={hired} />
+                              <CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><span className="bui-ava30">{hired.photo ? <img src={assetUrl(hired.photo)} alt="" /> : hired.name.charAt(0)}</span></CreatorProfileLink>
+                              <CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} />
                             </>
                           ) : (
                             <b className="bui-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
@@ -250,6 +253,7 @@ export default function BrandCampaigns() {
                       <td className="bui-nowrap bui-strong" data-label="Total">{budgetText(c) || '—'}</td>
                       <td data-label="Status"><span className={`bui-status bui-status--${pill.tone}`}>{pill.text}</span></td>
                       <td className="bui-right">
+                        {c.hiring_on_hold && <CampaignHiringHold campaign={c} compact onChanged={updated => setCampaigns(previous => previous.map(item => item.id === updated.id ? updated : item))} />}
                         {['draft', 'rejected'].includes(c.status) && (
                           <button type="button" className="bui-iconghost" aria-label="Delete draft" title="Delete draft" disabled={deletingId === cid} onClick={(e) => askDeleteDraft(e, c)}>
                             <Trash2 size={15} />

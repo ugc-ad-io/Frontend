@@ -31,10 +31,13 @@ const mockUser = { id: 'b1', role: 'business', approval_status: 'approved' };
 jest.mock('../App', () => ({ useAuth: () => ({ user: mockUser, setUser: jest.fn(), logout: jest.fn() }) }));
 const mockNavigate = jest.fn();
 let mockParams = { id: 'camp1' };
+let mockSearch = '';
+let mockLocationState = null;
 jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useParams: () => mockParams,
-  useSearchParams: () => [new URLSearchParams(''), jest.fn()],
+  useSearchParams: () => [new URLSearchParams(mockSearch), jest.fn()],
+  useLocation: () => ({ state: mockLocationState }),
 }));
 jest.mock('../lib/liveUpdates', () => ({ useLiveEffect: require('react').useEffect }));
 const mockSaved = { ids: new Set(['cr1']), loaded: true };
@@ -60,7 +63,7 @@ beforeAll(() => {
   // jsdom has no matchMedia; the reel pages ask for the phone breakpoint.
   window.matchMedia = window.matchMedia || ((q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
 });
-beforeEach(() => { jest.clearAllMocks(); mockParams = { id: 'camp1' }; mockSaved.loaded = true; });
+beforeEach(() => { jest.clearAllMocks(); mockParams = { id: 'camp1' }; mockSaved.loaded = true; mockSearch = ''; mockLocationState = null; });
 
 describe('budgetLabel', () => {
   test('one amount when fixed, a range otherwise, never a made-up "spent" figure', () => {
@@ -101,6 +104,35 @@ describe('walletStatementCsv', () => {
 });
 
 describe('Campaigns list', () => {
+  test('held campaigns have bracket labels and a resume action in All', async () => {
+    axios.get.mockResolvedValue({ data: [{ id: 'held', business_id: 'b1', title: 'Held brief', status: 'active', hiring_on_hold: true, creators_wanted: 3, selected_creators: ['c1'] }] });
+    axios.post.mockResolvedValue({ data: { hiring_on_hold: false } });
+    const BrandCampaigns = require('./BrandCampaigns').default;
+    const { host, done } = await mount(<BrandCampaigns />);
+    try {
+      expect(host.textContent).toContain('Held brief (On hold)');
+      expect(host.querySelector('[role=tab][aria-selected=true]').textContent).toContain('All');
+      await click(buttonByText(host, 'Resume hiring'));
+      expect(host.textContent).not.toContain('Held brief (On hold)');
+      expect(host.textContent).toContain('Held brief');
+    } finally { await done(); }
+  });
+
+  test('opening a held brief carries the current tab and search back to the detail page', async () => {
+    mockSearch = 'status=hold&q=Held';
+    axios.get.mockResolvedValue({ data: [{ id: 'held', business_id: 'b1', title: 'Held brief', status: 'active', hiring_on_hold: true }] });
+    axios.post.mockResolvedValue({ data: { hiring_on_hold: false } });
+    const BrandCampaigns = require('./BrandCampaigns').default;
+    const { host, done } = await mount(<BrandCampaigns />);
+    try {
+      expect(host.querySelector('[role=tab][aria-selected=true]').textContent).toContain('On hold');
+      await click(buttonByText(host, 'Held brief'));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard/business/campaign/held', { state: { campaignList: '/dashboard/business/all-campaigns?status=hold&q=Held' } });
+      await click(buttonByText(host, 'Resume hiring'));
+      expect(host.querySelector('[role=tab][aria-selected=true]').textContent).toContain('On hold');
+      expect(host.textContent).toContain('Nothing here');
+    } finally { await done(); }
+  });
   const camps = [
     { id: 'a', business_id: 'b1', title: 'Hired brief', status: 'active', budget_min: 3000, budget_max: 5000, selected_creator: 'c1', bids: [{ creator_id: 'c1' }] },
     { id: 'b', business_id: 'b1', title: 'Two bids', status: 'active', budget_min: 4000, budget_max: 4000, bids: [{ creator_id: 'x' }, { creator_id: 'y' }] },
@@ -168,6 +200,16 @@ describe('Saved creators', () => {
 });
 
 describe('Campaign detail: requesting a revision', () => {
+  test('Back returns to the On hold tab and its search', async () => {
+    mockLocationState = { campaignList: '/dashboard/business/all-campaigns?status=hold&q=Launch' };
+    wire(['/uploads/cut.mp4']);
+    const Detail = require('./BrandCampaignDetail').default;
+    const { host, done } = await mount(<Detail />);
+    try {
+      await click(host.querySelector('[aria-label="Back"]'));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard/business/all-campaigns?status=hold&q=Launch', { replace: true });
+    } finally { await done(); }
+  });
   const campaign = (files) => ({
     id: 'camp1', business_id: 'b1', title: 'Launch reel', status: 'work_submitted', budget_min: 2000, budget_max: 2000,
     selected_creator: 'cr1', bids: [],
@@ -216,6 +258,21 @@ describe('Campaign detail: requesting a revision', () => {
 });
 
 describe('Brand dashboard pages', () => {
+  test('the bid creator name, avatar and View profile all open the same creator', async () => {
+    axios.get.mockImplementation(async url => ({ data: url.endsWith('/campaigns') ? [
+      { id: 'c', business_id: 'b1', title: 'Campaign', status: 'active', bids: [{ id: 'bid', creator_id: 'deepali', creator_name: 'Deepali', amount: 1000 }] },
+    ] : [] }));
+    const Dashboard = require('./BusinessDashboard').default;
+    const { host, done } = await mount(<Dashboard page="pending-bids" />);
+    try {
+      await click(host.querySelector('.bui-bid-who2 a'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/dashboard/business/creator/deepali');
+      await click(buttonByText(host, 'Deepali'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/dashboard/business/creator/deepali');
+      await click(buttonByText(host, 'View profile'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/dashboard/business/creator/deepali');
+    } finally { await done(); }
+  });
   const campaigns = [{
     id: 'ship1', business_id: 'b1', title: 'Serum launch', status: 'in_progress', requires_shipment: true,
     selected_creator: 'cr1', bids: [{ creator_id: 'cr1', creator_name: 'Meera Shah', creator_photo: '/uploads/meera.jpg' }],

@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -316,11 +317,11 @@ function Inbox({ user, conversations, loading, error, muted, onOpen, onRetry }) 
               const text = getDisplayMessage(last);
               const preview = text || (getMessageAttachments(last).length ? 'File attachment' : '');
               return (
-                <button key={c.user_id} type="button" className={`ap-mc-conv${unread ? ' is-unread' : ''}`} onClick={() => onOpen(c.user_id)}>
-                  <span className="ap-mc-av" style={{ background: avatarColor(name) }}>{initialOf(name)}</span>
+                <div key={c.user_id} role="button" tabIndex={0} className={`ap-mc-conv${unread ? ' is-unread' : ''}`} onClick={() => onOpen(c.user_id)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onOpen(c.user_id); } }}>
+                  <CreatorProfileLink creatorId={isBusiness ? c.user_id : null} name={name} avatar><span className="ap-mc-av" style={{ background: avatarColor(name) }}>{initialOf(name)}</span></CreatorProfileLink>
                   <span className="ap-mc-cb">
                     <span className="ap-mc-top">
-                      <strong>{name}</strong>{isBusiness && <CreatorChatBadges creator={c} />}
+                      <CreatorProfileLink creatorId={isBusiness ? c.user_id : null}><strong>{name}</strong></CreatorProfileLink>{isBusiness && <CreatorChatBadges creator={c} />}
                       {isMuted && <BellOff size={13} aria-label="Muted" />}
                       <em className={unread ? 'is-new' : ''}>{timeAgo(c.timestamp || last.timestamp)}</em>
                     </span>
@@ -330,7 +331,7 @@ function Inbox({ user, conversations, loading, error, muted, onOpen, onRetry }) 
                     </span>
                     {c.associated_deal_status ? <span className="ap-pill ap-mc-dealpill">{c.associated_deal_status}</span> : null}
                   </span>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -737,7 +738,7 @@ function Chat({ selectedId, conv, user, muted, isBlockedUser, onToggleMute, back
       bare
       tabs={false}
       back={back}
-      title={<>{peerName}{isBusiness && <> <CreatorChatBadges creator={conv} userId={selectedId} /></>}</>}
+      title={<><CreatorProfileLink creatorId={isBusiness ? selectedId : null}>{peerName}</CreatorProfileLink>{isBusiness && <> <CreatorChatBadges creator={conv} userId={selectedId} /></>}</>}
       subtitle={subtitle}
       right={<button type="button" className="ap-bar-btn" aria-label="Chat options" onClick={() => setSheet('options')}><MoreHorizontal size={22} /></button>}
     >

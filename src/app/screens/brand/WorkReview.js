@@ -1,3 +1,5 @@
+import CreatorProfileLink from '../../../components/CreatorProfileLink';
+import { workReviewFiles } from '../../../utils/workReviewFiles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -508,7 +510,7 @@ export default function BrandWorkReviewApp() {
     if (isVideo(url)) setPlayer({ id: it.id, src: url, watermark: it.status !== 'approved' });
     else openExternal(url);
   };
-  const openFileUrl = (it, file) => setPlayer({ id: it.id, src: assetUrl(file), watermark: it.status !== 'approved' });
+  const openFileUrl = (it, file) => openFile({ ...it, files: [file] });
 
   const approve = async (id) => {
     if (busy.current) return;
@@ -610,6 +612,7 @@ export default function BrandWorkReviewApp() {
                 const st = STATUS[it.status] || STATUS.pending_review;
                 const files = it.files || [];
                 const labeled = it.labeledFiles || [];
+                const availableFiles = workReviewFiles(it);
                 const hasVideo = files.some((f) => isVideo(assetUrl(f)));
                 const tracker = trackers[String(it.id)] || {};
                 const left = tracker.free_revisions_remaining ?? it.freeRevisionsRemaining ?? 0;
@@ -635,7 +638,7 @@ export default function BrandWorkReviewApp() {
                           <div className="ap-wk-title">{it.title}</div>
                           <span className={`ap-pill ${st.tone}`}><span>{st.label}{it.status === 'pending_review' ? ` · ${it.stage === 'raw' ? 'raw cut' : 'edited cut'}` : ''}</span></span>
                         </div>
-                        <div className="ap-wk-by"><Avatar name={name} src={it.photo ? assetUrl(it.photo) : ''} size={20} />{name}<CreatorVerifiedBadge creator={it} /></div>
+                        <div className="ap-wk-by"><CreatorProfileLink creatorId={it.creatorId} name={name} avatar><Avatar name={name} src={it.photo ? assetUrl(it.photo) : ''} size={20} /></CreatorProfileLink><CreatorProfileLink creatorId={it.creatorId}>{name}</CreatorProfileLink><CreatorVerifiedBadge creator={it} /></div>
                         <div className="ap-wk-meta">Submitted {agoText(it.submittedAt) || 'recently'}{it.version ? ` · v${it.version}` : ''}</div>
                         <button type="button" className="ap-wk-camp" onClick={() => navigate(`/dashboard/business/campaign/${campaignOf(it)}`)}>{it.campaign} →</button>
                         {note ? <div className="ap-wk-meta">{note}</div> : null}
@@ -656,10 +659,10 @@ export default function BrandWorkReviewApp() {
                       {it.status === 'approved' && it.creatorId && <button type="button" className="ap-btn ap-btn--ghost" onClick={() => setHireFor({ creatorId: it.creatorId, name })}>Hire again</button>}
                       {it.creatorId ? <button type="button" className="ap-wk-ic" aria-label={`Message ${name}`} onClick={() => navigate(`/messages?conv=${it.creatorId}`)}><MessageSquare size={18} /></button> : null}
                     </div>
-                    {labeled.length > 1 && it.status !== 'approved' ? (
+                    {availableFiles.length > 0 ? (
                       <div className="ap-wk-acts" style={{ marginTop: 8 }}>
-                        {labeled.map((f) => (
-                          <button key={f.kind} type="button" className="ap-btn ap-btn--soft ap-btn--sm" onClick={() => openFileUrl(it, f.url)}>{f.kind === 'raw' ? 'Raw file' : 'Edited file'}</button>
+                        {availableFiles.map((f) => (
+                          <button key={`${f.kind}-${f.url}`} type="button" className="ap-btn ap-btn--soft ap-btn--sm" onClick={() => openFileUrl(it, f.url)}>{f.label}</button>
                         ))}
                       </div>
                     ) : null}

@@ -1,0 +1,5 @@
+.ugc-creator-profile-link{color:inherit;text-decoration:none;cursor:pointer;text-underline-offset:3px}
+.ugc-creator-profile-link:hover,.ugc-creator-profile-link:focus-visible{text-decoration:underline}
+.ugc-creator-profile-link--avatar{display:inline-flex;flex:none;vertical-align:middle;border-radius:inherit}
+.ugc-creator-profile-link--avatar:hover,.ugc-creator-profile-link--avatar:focus-visible{text-decoration:none}
+.ugc-creator-profile-link:focus-visible{outline:2px solid #5b6bff;outline-offset:3px}

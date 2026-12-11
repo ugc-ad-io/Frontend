@@ -19,6 +19,30 @@ jest.mock('../components/VideoReviewModal', () => ({ __esModule: true,
 jest.mock('../utils/downloadDeliverable', () => ({ downloadDeliverable: jest.fn() }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+test.each([
+  ['single raw', [{ kind: 'raw', url: 'https://cdn.example.com/raw.mp4' }], undefined, ['https://cdn.example.com/other.mp4'], ['Raw file']],
+  ['single edited', [{ kind: 'edited', url: 'https://cdn.example.com/edit.mp4' }], undefined, ['https://cdn.example.com/other.mp4'], ['Edited file']],
+  ['both', [{ kind: 'raw', url: 'https://cdn.example.com/raw.mp4' }, { kind: 'edited', url: 'https://cdn.example.com/edit.mp4' }], undefined, [], ['Raw file', 'Edited file']],
+  ['legacy raw', [], 'raw', ['https://cdn.example.com/raw.mp4'], ['Raw file']],
+  ['legacy edited', [], 'edited', ['https://cdn.example.com/edit.mp4'], ['Edited file']],
+  ['legacy without stage', [], undefined, ['https://cdn.example.com/video.mp4'], ['View file']],
+  ['no files', [], undefined, [], []],
+])('%s submissions open each available file, including single files', async (name, labeledFiles, stage, files, labels) => {
+  axios.get.mockReset();
+  axios.get.mockResolvedValue({ data: [{ id: 'work', title: 'Video', creator: 'Creator', status: 'pending_review', labeledFiles, stage, files }] });
+  const host = document.createElement('div'); document.body.appendChild(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<BrandWorkReview />));
+    const buttons = [...host.querySelectorAll('.bui-wr-files button')];
+    expect(buttons.map(button => button.textContent)).toEqual(labels);
+    for (let index = 0; index < buttons.length; index++) {
+      expect(buttons[index].disabled).toBe(false);
+      await act(async () => buttons[index].click());
+      expect(host.querySelector('.bwr-vid-el').getAttribute('src')).toBe(labeledFiles[index]?.url || files[index]);
+    }
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
 test('work review loads without building every deal and keeps creator-specific revision fees', async () => {
   axios.get.mockResolvedValue({ data: [{ id: 'campaign~creator2', campaignId: 'campaign',
     title: 'Second creator work', creator: 'Creator', files: ['sample.mp4'],

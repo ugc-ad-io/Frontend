@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
 import useBidShortlist from '../utils/useBidShortlist';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -10,7 +11,7 @@ import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
 import { digitsOnly, blockNonDigitKey } from '../utils/inputValidators';
 import { firstName } from '../utils/displayName';
-import { isOpenForBids, selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../utils/campaignCreators';
+import { isOpenForBids, selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../utils/campaignCreators';
 import { Plus, Briefcase, LogOut, MessageSquare, CheckCircle, Eye, Package, FileCheck, TrendingUp, Users, Search, Wallet, Lock, Activity, LayoutGrid, SquarePen, UserRoundSearch, ClipboardList, Settings, Bell, Clock3, FileText, ExternalLink, Download, AlertCircle, UserCheck, Filter, MapPin, Languages, Image as ImageIcon, Send, IndianRupee, Zap, Copy, ArrowDownLeft, ArrowUpRight, X, ChevronDown, BadgeCheck, Star, Clock } from 'lucide-react';
 import PostABrief from './PostABrief';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
@@ -147,14 +148,14 @@ const formatBudget = (min, max) => {
 };
 
 // Compare bids for a single campaign (design board 06): campaign banner, filter tabs, sort, bid rows.
-function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaign, onViewProfile, onFinishHiring }) {
+function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAccept, onViewCampaign, onViewProfile, onFinishHiring, onShortlistSaved }) {
   // On a multi-creator brief, hired creators stay in campaign.bids — keep them
   // visible under their own "Accepted" tab so the brand can still see who they picked.
   const hiredIds = selectedCreators(campaign);
   const bids = campaign.bids || [];
   const isHired = (b) => hiredIds.includes(String(b.creator_id));
   const [tab, setTab] = useState('all');
-  const [shortlist, toggleShortlist] = useBidShortlist(campaign);
+  const [shortlist, toggleShortlist] = useBidShortlist(campaign, onShortlistSaved);
   // Seed from the persisted bid status so a decline survives a page refresh.
   const [declined, setDeclined] = useState(
     () => new Set(bids.filter((b) => b.status === 'declined').map((b) => b.id ?? b.creator_id))
@@ -264,7 +265,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
           <div className="bui-bidhero-l">
             <span className="bui-bidhero-thumb">{(campaign.title || 'C').trim().charAt(0).toUpperCase()}</span>
             <div>
-              <div className="bui-bidhero-t">{campaign.title || 'Untitled Campaign'}</div>
+              <div className="bui-bidhero-t">{campaign.title || 'Untitled Campaign'}{isCampaignOnHold(campaign) ? ' (On hold)' : ''}</div>
               <div className="bui-bidhero-m">
                 <span>Budget {formatBudget(campaign.budget_min, campaign.budget_max)} / video</span>
                 <span>{bids.length} application{bids.length === 1 ? '' : 's'}</span>
@@ -297,6 +298,8 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
         </label>
       </div>
 
+      {campaignSelector}
+
       <div className="bui-bidlist">
         {visible.length === 0 ? (
           <div className="bui-empty-row">No bids here yet.</div>
@@ -317,7 +320,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
               </button>
               <div className="bui-bid-body">
                 <div className="bui-bid-who2">
-                  <span className="bui-ava34">{avatar ? <img src={img(avatar)} alt="" /> : initialOf(bid)}</span>
+                  <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34">{avatar ? <img src={img(avatar)} alt="" /> : initialOf(bid)}</span></CreatorProfileLink>
                   <button type="button" className="bui-text-link" onClick={() => onViewProfile(campaign.id, bid)}>{handleOf(bid)}</button>
                   <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                   {lvl && <span className={`bui-lvl${d.ugcad_approved ? ' bui-lvl--elite' : ''}`}>{lvl}</span>}
@@ -358,7 +361,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
                 ) : (
                   <div className="bui-bid-btns">
                     <button type="button" className="bui-btn bui-btn--ghost bui-btn--grow" onClick={() => setConfirm({ kind: 'decline', bid })}>Decline</button>
-                    <button type="button" className="bui-btn bui-btn--grow2" onClick={() => setConfirm({ kind: 'accept', bid })}>Accept</button>
+                    <button type="button" className="bui-btn bui-btn--grow2" disabled={isCampaignOnHold(campaign)} onClick={() => setConfirm({ kind: 'accept', bid })}>Accept</button>
                   </div>
                 )}
               </div>
@@ -1444,7 +1447,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                     return (
                     <div className="deals-row" key={deal.campaign_id}>
                       <strong className="deal-title" data-label="Campaign">{deal.campaign_title || 'Untitled Campaign'}</strong>
-                      <span className="creator-handle" data-label="Creator">{(deal.creator_name || deal.creator_nickname) ? String(deal.creator_name || deal.creator_nickname).replace(/^@/, '').trim().split(/\s+/)[0] : (deal.public_creator_id || '-')}</span>
+                      <span className="creator-handle" data-label="Creator"><CreatorProfileLink creatorId={deal.creator_id}>{(deal.creator_name || deal.creator_nickname) ? String(deal.creator_name || deal.creator_nickname).replace(/^@/, '').trim().split(/\s+/)[0] : (deal.public_creator_id || '-')}</CreatorProfileLink></span>
                       <span className={`deal-stage ${tone}`} data-label="Stage">{deal.stage_label || deal.stage || '-'}</span>
                       <span className="deal-date" data-label="Due Date">{formatDate(deal.due_date)}</span>
                       <strong className="deal-funds" data-label="Funds Hold">{formatMoney(deal.escrow_amount)}</strong>
@@ -1800,12 +1803,12 @@ export default function BusinessDashboard({ page = 'overview' }) {
                     return (
                       <article key={b.id} data-testid={`brief-${b.id}`} className="bui-sb">
                         <div className="bui-sb-who">
-                          <span className="bui-ava46">
+                          <CreatorProfileLink creatorId={b.creator_id} name={b.creator_name || 'creator'} avatar><span className="bui-ava46">
                             <span>{initial}</span>
                             {photo && <img src={photo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
-                          </span>
+                          </span></CreatorProfileLink>
                           <div className="bui-sb-who-t">
-                            <div><strong>{String(b.creator_name || 'Creator').trim().split(/\s+/)[0]}</strong><CreatorVerifiedBadge creator={b} /><span className="bui-kind">{b.type_label}</span></div>
+                            <div><CreatorProfileLink creatorId={b.creator_id}><strong>{String(b.creator_name || 'Creator').trim().split(/\s+/)[0]}</strong></CreatorProfileLink><CreatorVerifiedBadge creator={b} /><span className="bui-kind">{b.type_label}</span></div>
                             <small>{b.campaign_name || b.deliverable_summary || 'Untitled brief'}</small>
                           </div>
                         </div>
@@ -1842,20 +1845,6 @@ export default function BusinessDashboard({ page = 'overview' }) {
                 title="Compare bids"
                 subtitle="Pick the creators you want. Money only leaves your wallet when you accept."
                 hideSearch
-                action={bidCampaigns.length > 1 && current ? (
-                  <label className="bui-campsel">
-                    Campaign
-                    <select value={current.id} onChange={(e) => setBidCampaignId(e.target.value)}>
-                      {bidCampaigns.map(c => {
-                        const hired = selectedCreators(c);
-                        const openBidCount = (c.bids || []).filter(b => !hired.includes(String(b.creator_id))).length;
-                        return (
-                          <option key={c.id} value={c.id}>{c.title} · {openBidCount} bid{openBidCount === 1 ? '' : 's'}</option>
-                        );
-                      })}
-                    </select>
-                  </label>
-                ) : null}
               />
               {bidCampaigns.length === 0 && campaignsError ? (
                 <div className="bui-empty">
@@ -1873,7 +1862,24 @@ export default function BusinessDashboard({ page = 'overview' }) {
                   <BidsCampaignCard
                     key={current.id}
                     campaign={current}
+                    campaignSelector={bidCampaigns.length > 1 && current ? (
+                      <label className="bui-campsel">
+                        Campaign
+                        <select value={current.id} onChange={(e) => setBidCampaignId(e.target.value)}>
+                          {bidCampaigns.map(c => {
+                            const hired = selectedCreators(c);
+                            const openBidCount = (c.bids || []).filter(b => !hired.includes(String(b.creator_id))).length;
+                            return (
+                              <option key={c.id} value={c.id}>{c.title}{isCampaignOnHold(c) ? ' (On hold)' : ''} · {openBidCount} bid{openBidCount === 1 ? '' : 's'}</option>
+                            );
+                          })}
+                        </select>
+                      </label>
+                    ) : null}
                     creatorsById={creatorsById}
+                    onShortlistSaved={(campaignId, ids) => setCampaigns(previous => previous.map(c => (
+                      c.id === campaignId ? { ...c, shortlisted_bid_ids: ids } : c
+                    )))}
                     onAccept={handleAcceptBid}
                     onFinishHiring={async (c) => {
                       const hired = selectedCreators(c).length;
@@ -2234,7 +2240,9 @@ export default function BusinessDashboard({ page = 'overview' }) {
                       >
                         <span data-label="Date">{formatWalletDate(transaction.date)}</span>
                         <span data-label="Type" className="bui-ttype">
-                          <i className={transaction.direction === 'debit' ? 'out' : 'in'}>{transaction.direction === 'debit' ? '−' : '+'}</i>
+                          <i className={transaction.direction === 'debit' ? 'out' : 'in'} role="img" aria-label={transaction.direction === 'debit' ? 'Money out' : 'Money in'} title={transaction.direction === 'debit' ? 'Money out of wallet' : 'Money added to wallet'}>
+                            {transaction.direction === 'debit' ? <ArrowUpRight size={16} aria-hidden="true" /> : <ArrowDownLeft size={16} aria-hidden="true" />}
+                          </i>
                           <b>{transaction.type}</b>
                         </span>
                         <span data-label="Reference" className="bui-tref">{[transaction.campaign_title, transaction.creator_name].filter(Boolean).join(' / ') || transaction.reference || '—'}</span>
@@ -2275,7 +2283,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                         <div><span>Direction</span><b>{txnDetail.direction === 'debit' ? 'Debit (out)' : 'Credit (in)'}</b></div>
                         <div><span>Date</span><b>{formatWalletDate(txnDetail.date)}</b></div>
                         {txnDetail.campaign_title && <div><span>Campaign</span><b>{txnDetail.campaign_title}</b></div>}
-                        {txnDetail.creator_name && <div><span>Creator</span><b>{txnDetail.creator_name}</b></div>}
+                        {txnDetail.creator_name && <div><span>Creator</span><CreatorProfileLink creatorId={txnDetail.creator_id}><b>{txnDetail.creator_name}</b></CreatorProfileLink></div>}
                         {txnDetail.reference && <div><span>Campaign / ref</span><b>{txnDetail.reference}</b></div>}
                         <div><span>Transaction ID</span><b className="bui-mono">{txnDetail.id}</b></div>
                       </div>
@@ -2390,8 +2398,8 @@ export default function BusinessDashboard({ page = 'overview' }) {
                                 <tr key={r.key} className="bui-tr" data-testid={`shipment-${r.key}`}>
                                   <td data-label="Creator">
                                     <span className="bui-cell bui-cell--sm">
-                                      <span className="bui-ava30"><PhotoOrInitial src={photo ? (photo.startsWith('http') ? photo : `${BACKEND_URL}${photo}`) : ''} initial={cinit(r)} /></span>
-                                      <b>{cname(r)}</b><CreatorVerifiedBadge creator={bidOf(r)} />
+                                      <CreatorProfileLink creatorId={r.creatorId} name={cname(r)} avatar><span className="bui-ava30"><PhotoOrInitial src={photo ? (photo.startsWith('http') ? photo : `${BACKEND_URL}${photo}`) : ''} initial={cinit(r)} /></span></CreatorProfileLink>
+                                      <CreatorProfileLink creatorId={r.creatorId}><b>{cname(r)}</b></CreatorProfileLink><CreatorVerifiedBadge creator={bidOf(r)} />
                                     </span>
                                   </td>
                                   <td data-label="Campaign"><span className="bui-cell-t">{c.title}</span></td>

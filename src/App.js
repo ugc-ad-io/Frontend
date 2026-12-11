@@ -266,7 +266,8 @@ function OfflineNotice({ onRetry, onSignOut }) {
           <button
             type="button"
             onClick={onSignOut}
-            style={{ minHeight: 44, padding: '8px 16px', border: 0, background: 'none', color: 'rgba(255,255,255,0.75)', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}
+            className="ugc-text-link"
+            style={{ minHeight: 44, padding: '8px 16px', border: 0, background: 'none', color: 'rgba(255,255,255,0.75)', font: 'inherit', cursor: 'pointer' }}
           >
             Sign out instead
           </button>

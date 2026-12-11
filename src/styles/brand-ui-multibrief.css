@@ -5,7 +5,7 @@
 .bui-mb-link{border:0;background:transparent;cursor:pointer;font:inherit;font-size:13.5px;font-weight:600;color:var(--bui-link);min-height:44px;padding:0 4px}
 .bui-mb-row{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px;margin-bottom:6px;border:0;border-radius:14px;cursor:pointer;font:inherit;color:var(--bui-ink);background:#fff;box-shadow:inset 0 0 0 1px var(--bui-line);text-align:left}
 .bui-mb-row.is-on{background:#eef0ff;box-shadow:inset 0 0 0 2px var(--bui-primary)}
-.bui-mb-row:disabled{cursor:not-allowed;opacity:.7}
+.bui-mb-row[data-disabled="true"]{cursor:not-allowed;opacity:.7}
 .bui-mb-box{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#fff;color:#fff;box-shadow:inset 0 0 0 1.5px #c9c9e2}
 .bui-mb-row.is-on .bui-mb-box{background:var(--bui-ink);box-shadow:none}
 .bui-mb-ava{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--bui-badge);font-weight:700}
@@ -39,7 +39,7 @@
 .bui-mb-warn ul{margin:4px 0;padding-left:18px}
 .bui-mb-wallet{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 12px;border-radius:10px;background:#e9f7ef;color:#13774f;font-size:13px}
 .bui-mb-wallet--short{background:#fff2dc;color:#8a4b00}
-.bui-mb-wallet a{font-weight:700;text-decoration:underline;color:inherit}
+.bui-mb-wallet a{font-weight:700;text-decoration:none;color:inherit}
 .bui-mb-send{display:inline-flex;align-items:center;justify-content:center;width:100%;height:50px;border-radius:10px;border:0;background:var(--bui-ink);color:#fff;font:inherit;font-weight:600;font-size:14.5px;cursor:pointer}
 .bui-mb-send:hover:not(:disabled){background:#12124f}
 .bui-mb-send:disabled{opacity:.55;cursor:not-allowed}
@@ -52,3 +52,7 @@
 @media (max-width:768px){
   .bui-mb-field input,.bui-mb-sel select{font-size:16px;min-height:48px}
 }
+
+.bui-mb-wallet a:hover,.bui-mb-wallet a:focus-visible{text-decoration:underline}
+
+.bui-mb-box{border:0;padding:0;cursor:pointer}

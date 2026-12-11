@@ -18,6 +18,7 @@ import { Skeleton } from './Skeleton';
 import PhotoOrInitial from './PhotoOrInitial';
 import '../styles/brand-ui-profile.css';
 import BackButton from './BackButton';
+import BrandPageHead from './BrandPageHead';
 import SafetyMenu from './SafetyMenu';
 
 /**
@@ -315,6 +316,7 @@ export default function BrandCreatorProfile({ id, onMessage, onBegin }) {
   if (loadFailed && !data) {
     return (
       <div className="bui-main bui-main--tight">
+        <BrandPageHead lead={<BackButton fallback="/dashboard/business/browse-creator" />} />
         <div className="bui-empty" role="alert">
           <h3>Could not load this profile</h3>
           <p>Check your connection and try again.</p>
@@ -329,7 +331,7 @@ export default function BrandCreatorProfile({ id, onMessage, onBegin }) {
 
   return (
     <div className="bui-main bui-main--tight bui-pf">
-      <BackButton fallback="/dashboard/business/browse-creator" />
+      <BrandPageHead lead={<BackButton fallback="/dashboard/business/browse-creator" />} />
 
       <div className="bui-pf-grid">
         <div className="bui-pf-main">

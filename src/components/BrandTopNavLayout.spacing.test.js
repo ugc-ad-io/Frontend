@@ -9,6 +9,6 @@ const creatorSrc = fs.readFileSync(path.join(__dirname, 'CreatorTopNavLayout.js'
 
 test('brand shell flushes the page padding on /messages like the creator shell does', () => {
   expect(src).toMatch(/const isMessages = pathname === '\/messages' \|\| pathname\.startsWith\('\/messages\/'\)/);
-  expect(src).toMatch(/<main className=\{`bsh-main\$\{isMessages \? ' bsh-main--flush' : ''\}`\}>/);
+  expect(src).toMatch(/<main className=\{`bsh-main\$\{isMessages \? ' bsh-main--flush bsh-main--messages' : ''\}`\}>/);
   expect(creatorSrc).toContain("cui-main--flush");
 });

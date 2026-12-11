@@ -287,7 +287,7 @@ export default function CreatorHero({
         .chero-badge{display:inline-flex;align-items:center;gap:11px;margin-bottom:18px}
         .chero-badge-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:#07074e;color:#fff}
         .chero-badge strong{display:block;font-size:14px;color:#07074e;font-weight:800}
-        .chero-badge button{background:none;border:none;padding:0;cursor:pointer;font:inherit;color:#5b6bff;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+        .chero-badge button{background:none;border:none;padding:0;cursor:pointer;font:inherit;color:#5b6bff;font-size:13px;font-weight:700;text-decoration:none;text-underline-offset:2px}
 
         .chero-title{font-family:var(--font-head,'Plus Jakarta Sans',sans-serif);font-size:44px;line-height:1;
           font-weight:800!important;letter-spacing:-1.5px;color:#07074e;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -314,7 +314,7 @@ export default function CreatorHero({
         .chero-btn-dark{display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 28px;border:none;border-radius:30px;
           background:#0c0c2e;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:.18s;box-shadow:0 16px 30px -14px rgba(12,12,46,.8)}
         .chero-btn-dark:hover{transform:translateY(-2px)}
-        .chero-link{display:inline-flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;font:inherit;font-size:15px;font-weight:700;color:#07074e;text-decoration:underline;text-underline-offset:3px}
+        .chero-link{display:inline-flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;font:inherit;font-size:15px;font-weight:700;color:#07074e;text-decoration:none;text-underline-offset:3px}
 
         .chero-progress{display:flex;flex-direction:column;gap:7px;width:100%;max-width:360px;margin-top:20px;
           padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid #e9e7f6;
@@ -424,6 +424,9 @@ export default function CreatorHero({
           .chero-bubble{padding:6px 10px;font-size:12px}
         }
         @media (prefers-reduced-motion:reduce){.chero-bubble,.chero-stat,.chero-deal,.chero-fade{animation:none}}
+
+.chero-badge button:hover,.chero-badge button:focus-visible{text-decoration:underline}
+.chero-link:hover,.chero-link:focus-visible{text-decoration:underline}
       `}</style>
     </section>
   );

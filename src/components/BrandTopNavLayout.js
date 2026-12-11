@@ -143,7 +143,7 @@ export default function BrandTopNavLayout({ children, notifications = 0 }) {
   );
 
   return (
-    <div className="cmk-app bui-app bsh-app">
+    <div className={`cmk-app bui-app bsh-app${isMessages ? ' bsh-app--messages' : ''}`}>
       <aside className="bsh-side">{sidebar}</aside>
 
       <header className="bsh-top">
@@ -169,7 +169,7 @@ export default function BrandTopNavLayout({ children, notifications = 0 }) {
 
       {/* Messages is a full-height app pane: the normal page padding would add blank scroll under the
           composer. Same flush rule CreatorTopNavLayout applies (bsh-main--flush). */}
-      <main className={`bsh-main${isMessages ? ' bsh-main--flush' : ''}`}>
+      <main className={`bsh-main${isMessages ? ' bsh-main--flush bsh-main--messages' : ''}`}>
         <BrandHeadContext.Provider value={headCtx}>
           {!isMessages && heads === 0 && <div className="bsh-util"><BrandPageHead util /></div>}
           {children}

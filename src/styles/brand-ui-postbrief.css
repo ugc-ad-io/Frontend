@@ -49,7 +49,7 @@
 .bui-pb-link{display:inline-flex;align-items:center;gap:6px;padding:4px 2px;border:0;background:none;color:#4E60E6;font:600 14px 'Inter',system-ui,sans-serif;cursor:pointer;width:fit-content}
 .bui-pb-link:hover{color:#07074E}
 .bui-pb-link.danger{color:#D64545}
-.bui-pb-inline-link{padding:0;border:0;background:none;color:#4E60E6;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.bui-pb-inline-link{padding:0;border:0;background:none;color:#4E60E6;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .bui-pb-icon-btn{flex:none;width:44px;height:46px;display:grid;place-items:center;border:0;border-radius:10px;background:#ECEDFA;color:#07074E;cursor:pointer}
 .bui-pb-icon-btn.danger{background:#FDEEEE;color:#D64545}
 .bui-pb-icon-btn.danger:hover{background:#FBDCDC}
@@ -228,3 +228,5 @@
 @media (max-width:768px){
   .bui-pb-input{font-size:16px}
 }
+
+.bui-pb-inline-link:hover,.bui-pb-inline-link:focus-visible{text-decoration:underline}

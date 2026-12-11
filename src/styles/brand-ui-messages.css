@@ -14,6 +14,16 @@
 }
 .bui-app .msg-list-panel{width:360px}
 .bui-app .msg-chat-panel{border-left:1px solid var(--bui-line)}
+/* Match the creator inbox's joined columns and keep all scrolling within them. */
+.bsh-m-page .msg-layout{gap:0;background:#fff;border-radius:16px;box-shadow:inset 0 0 0 1px var(--bui-line)}
+.bsh-m-page .msg-layout,.bsh-m-page .msg-layout *{box-sizing:border-box}
+.bsh-m-page .msg-list-panel,.bsh-m-page .msg-chat-panel{min-width:0;min-height:0;height:100%;border:0;border-radius:0}
+.bsh-m-page .msg-list-panel{border-right:1px solid var(--bui-line)}
+.bsh-m-page .msg-messages,.bsh-m-page .msg-conv-list{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.bsh-m-page .msg-chat-header,.bsh-m-page .msg-quick-actions,.bsh-m-page .msg-input-row{flex:none}
+.bui-app .bsh-m-page .msg-side{border-left:1px solid var(--bui-line);gap:0;background:#fff}
+.bui-app .bsh-m-page .msg-side-card{border:0;border-radius:0;border-bottom:1px solid var(--bui-line)}
+.bui-app .bsh-m-page .msg-list-panel .msg-list-header{display:none}
 .bui-app .msg-list-panel .msg-list-header{display:block;padding:18px 18px 0}
 .bui-app .msg-list-header h2{margin:0;font-family:var(--bui-head);font-size:22px;font-weight:500;letter-spacing:-.02em;color:var(--bui-ink)}
 .bui-app .msg-list-header p{display:none}
@@ -167,6 +177,10 @@
   .bui-app .msg-chat-actions button.msg-send-brief span{display:none}
 }
 @media (max-width:768px){
+  .bsh-m-page{padding:0;gap:0}
+  .bsh-m-page>.bsh-head{padding:14px 16px}
+  .bsh-m-page.has-chat>.bsh-head{display:none}
+  .bsh-m-page .msg-layout{border-radius:0}
   .bui-app .msg-wallet-bar{gap:10px;padding:10px 14px}
   .bui-app .msg-wallet-bar-text strong{font-size:14px}
   .bui-app .msg-wallet-bar-text span{font-size:12px}

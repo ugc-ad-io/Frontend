@@ -4,6 +4,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
+import BrandPageHead from '../components/BrandPageHead';
 import { useLiveEffect } from '../lib/liveUpdates';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-home.css';
@@ -56,7 +57,7 @@ export default function BrandEditAddon() {
   return (
     <BrandTopNavLayout>
       <div className="bui-main bui-main--tight">
-        <BackButton fallback="/dashboard/business/work-review" />
+        <BrandPageHead lead={<BackButton fallback="/dashboard/business/work-review" />} />
 
         <section className="bui-hero bui-ad-hero">
           <span className="bui-hero-glow" aria-hidden="true" />

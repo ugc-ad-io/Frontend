@@ -8943,7 +8943,7 @@ export default function Landing() {
         }
         .lp-root .lp-footer__link-accent {
           color: #7387FF;
-          text-decoration: underline;
+          text-decoration: none;
           font-weight: 500;
         }
         .lp-footer__link-accent:hover { opacity: 0.7; }

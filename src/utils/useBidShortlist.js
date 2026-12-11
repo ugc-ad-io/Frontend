@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 
-export default function useBidShortlist(campaign) {
+export default function useBidShortlist(campaign, onSaved) {
   const [ids, setIds] = useState(() => new Set(campaign.shortlisted_bid_ids || []));
   const busy = useRef(false);
   const persisted = JSON.stringify(campaign.shortlisted_bid_ids || []);
@@ -19,6 +19,9 @@ export default function useBidShortlist(campaign) {
     setIds(next);
     try {
       await axios.post(`${API}/campaigns/${campaign.id}/bids/${encodeURIComponent(id)}/shortlist`, { shortlisted: selected });
+      // Keep the owner's campaign data current so remounting this board restores
+      // the saved selection, even before the next campaigns fetch.
+      onSaved?.(campaign.id, [...next]);
     } catch {
       setIds(previous);
       toast.error('Could not save your shortlist. Please try again.');

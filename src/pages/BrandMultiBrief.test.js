@@ -66,8 +66,13 @@ describe('BrandMultiBrief', () => {
     try {
       expect([...host.querySelectorAll('.bui-mb-sel option')].map((o) => o.textContent)).toEqual(['Choose a campaign', 'Glow serum']);
       expect(rows).toHaveLength(3);
-      expect(rows[2].disabled).toBe(true);
+      expect(rows[2].querySelector('[role="checkbox"]').disabled).toBe(true);
       expect(rows[2].textContent).toContain('Rate on request');
+      for (const profile of rows[2].querySelectorAll('a')) {
+        await click(profile);
+        expect(mockNavigate).toHaveBeenLastCalledWith('/dashboard/business/creator/cr3');
+      }
+      expect(rows[2].querySelector('[role="checkbox"]').getAttribute('aria-checked')).toBe('false');
     } finally { await done(); }
   });
 
@@ -99,7 +104,7 @@ describe('BrandMultiBrief', () => {
       expect(toast.error.mock.calls[0][0]).toContain('Sent to 1 of 2');
       expect(toast.error.mock.calls[0][0]).toContain('Ben');
       expect(toast.error.mock.calls[0][0]).toContain('Creator unavailable');
-      expect(rows[0].disabled).toBe(true);
+      expect(rows[0].querySelector('[role="checkbox"]').disabled).toBe(true);
       expect(rows[0].textContent).toContain('Sent');
       expect(send().textContent).toBe('Send brief to 1');   // the failed one stays ticked for a retry
       await click(send());

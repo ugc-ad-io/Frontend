@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../App';
+import AdminActivityBell from './AdminActivityBell';
 
 /**
  * Sticky admin topbar — modelled on the reference admin shell.
@@ -38,6 +39,7 @@ export default function AdminTopbar({ onMenuToggle, showDashboardBack = false, t
           <ArrowLeft size={16} aria-hidden="true" /> Back to dashboard
         </button>
       )}
+      <AdminActivityBell />
       <div className="admin-user">
         <button
           type="button"

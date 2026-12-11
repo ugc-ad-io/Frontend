@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../App';
+import { openSupportTicket } from '../utils/supportEvents';
 import { X, LifeBuoy, Mail, Phone, MessageCircle } from 'lucide-react';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_IS_PLACEHOLDER } from './ContactSupportBox';
 
@@ -10,6 +13,7 @@ export const HELP_EVENT = 'ugcad:open-help';
 export const openHelpDialog = () => window.dispatchEvent(new Event(HELP_EVENT));
 
 export default function HelpDialogHost() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -28,6 +32,7 @@ export default function HelpDialogHost() {
           <span className="hsr-help-badge"><LifeBuoy size={22} /></span>
           <div><strong>Need help?</strong><small>Our team is here for you.</small></div>
         </div>
+        {['creator', 'business'].includes(user?.role) && <><button type="button" className="hsr-help-row" onClick={() => { setOpen(false); openSupportTicket({}); }}><MessageCircle size={18} /><span>Raise a support ticket</span></button><Link className="hsr-help-row" to="/support" onClick={() => setOpen(false)}>Your support conversations</Link></>}
         <a className="hsr-help-row" href={`mailto:${SUPPORT_EMAIL}`}>
           <span className="hsr-help-ic"><Mail size={18} /></span>
           <div><label>Email us</label><span>{SUPPORT_EMAIL}</span></div>

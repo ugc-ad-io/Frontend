@@ -21,6 +21,7 @@ function AdminLayout({ children }) {
 
   const currentPath = window.location.pathname;
   const pathToTab = {
+    '/dashboard/admin/support': 'support',
     '/dashboard/admin/applications':  'applications',
     '/dashboard/admin/campaigns':     'briefs',
     '/dashboard/admin/my-creators':   'assigned',
@@ -50,6 +51,7 @@ function AdminLayout({ children }) {
   const activeTab = pathToTab[currentPath] || 'stats';
 
   const titles = {
+    support: ['Support tickets', 'Private conversations with creators and brands'],
     applications: ['Applications',   'Creator, brand applications and profile approvals'],
     briefs:       ['Briefs',         'Review and approve new brand briefs before they go live'],
     assigned:     ['My Users',       'Creators & brands in the categories assigned to you'],

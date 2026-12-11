@@ -1,4 +1,5 @@
 import uniqueBriefSections from '../../../utils/uniqueBriefSections';
+import { openSupportTicket } from '../../../utils/supportEvents';
 // Creator app: order room (deal room). Ported from src/pages/MyDealsPage.js (+ the quick form in WorkSubmission.js).
 // Route: /my-deals?campaign=<id> (or ?deal=<id>); the legacy /work/submit?campaign=<id> opens the same room.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -641,7 +642,7 @@ export default function OrderRoom() {
           </section>
         )}
 
-        {damaged && <DamageCard deal={deal} onEvidence={() => evidenceRef.current?.click()} onSupport={() => escalate('Message Support')} busy={evidenceBusy} />}
+        {damaged && <DamageCard deal={deal} onEvidence={() => evidenceRef.current?.click()} onSupport={() => openSupportTicket({ dealId: deal.deal_id, subject: 'Help with damaged product' })} busy={evidenceBusy} />}
 
         {ships && (
           <section className="ap-or-c">
@@ -751,7 +752,7 @@ export default function OrderRoom() {
             <button type="button" className="ap-or-link" onClick={() => askBrand(MORE_TIME_MSG)}>Ask for more time</button>
           )}
           {!cancelled && <button type="button" className="ap-or-link" onClick={() => setSheet('problem')}>Raise a problem</button>}
-          <a className="ap-or-link" href="mailto:support@ugcad.io" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Contact UGCad</a>
+          <button type="button" className="ap-or-link" onClick={() => openSupportTicket({ dealId: deal.deal_id, subject: `Help with ${deal.campaign?.title || 'my order'}` })}>Contact support</button>
         </div>
       </div>
 

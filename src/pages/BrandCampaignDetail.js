@@ -1,4 +1,5 @@
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
+import { openSupportTicket } from '../utils/supportEvents';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import { workReviewFiles } from '../utils/workReviewFiles';
 import { mediaUrl } from '../utils/mediaUrl';
@@ -770,6 +771,7 @@ export default function BrandCampaignDetail() {
             {isDraft && <button type="button" className="bui-btn" onClick={editDraft} data-testid="edit-draft-btn"><Pencil size={16} /> Edit Draft</button>}
             <button type="button" className="bui-btn bui-btn--ghost" onClick={duplicateBrief}><Copy size={16} /> Duplicate</button>
             <button type="button" className="bui-btn bui-btn--ghost bcd-action-details" onClick={() => setDetailsOpen(true)}>View brief</button>
+            <button type="button" className="bui-btn bui-btn--ghost" onClick={() => openSupportTicket({ dealId: deal?.deal_id, subject: `Help with ${campaign.title || 'my campaign'}` })}>Contact support</button>
           </div>
         </div>
 

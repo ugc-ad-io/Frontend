@@ -24,6 +24,7 @@ export const DISPUTE_CAP = {
 
 // Human labels for every grantable capability (the custom-admin toggle list).
 export const CAP_LABELS = {
+  manage_support: 'Manage support tickets',
   review_applications: 'Review applications',
   manage_briefs: 'Manage briefs',
   manage_kyc: 'Review creator KYC',
@@ -57,11 +58,13 @@ export const SCOPE_LABELS = {
 const CAPS = {
   founder: ['*'],
   ops_senior: [
+    'manage_support',
     'review_applications', 'manage_briefs', 'manage_kyc', 'manage_gst', 'my_users', 'manage_deals', 'rule_disputes', 'manage_shipping',
     'release_payouts', 'adjust_wallet', 'warn_suspend_users', 'view_financials',
     'generate_reports', 'user_management', 'content_moderation', 'view_audit',
   ],
   ops_regular: [
+    'manage_support',
     'review_applications', 'manage_briefs', 'manage_kyc', 'manage_gst', 'my_users', 'manage_deals', 'rule_disputes', 'manage_shipping',
     'release_payouts', 'generate_reports', 'content_moderation', 'view_audit',
   ],

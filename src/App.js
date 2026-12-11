@@ -19,6 +19,7 @@ import { APP_UI, IN_OLD_APP } from './utils/appMode';
 import ShellPush from './components/ShellPush';
 import SelectSheet from './app/shell/SelectSheet';
 import HelpDialogHost from './components/HoverSideRail';
+import SupportChatHost from './components/SupportDesk';
 import { unregisterDevice } from './utils/shellPush';
 
 // ── Route-level code splitting ───────────────────────────────────────────────
@@ -47,6 +48,8 @@ const BrandCampaignDetail = lazy(() => import('./pages/BrandCampaignDetail'));
 const CreatorProfilePage = lazy(() => import('./pages/CreatorProfilePage'));
 const CreatorMyProfilePage = lazy(() => import('./pages/CreatorMyProfilePage'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminSupport = lazy(() => import('./pages/AdminSupport'));
+const SupportCenter = lazy(() => import('./pages/SupportCenter'));
 const ProfileSettings = lazy(() => import('./pages/ProfileSettings'));
 const CampaignDetails = lazy(() => import('./pages/CampaignDetails'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
@@ -549,6 +552,7 @@ function App() {
           {APP_UI && <SelectSheet />}
           <OverlayBack />
           <HelpDialogHost />
+          <SupportChatHost />
           <Toaster position="top-right" richColors closeButton mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)", left: 16, right: 16 }} />
           <RouteLoadingBoundary>
           <AppRoutes>
@@ -803,6 +807,14 @@ function App() {
                   <BrandReviewsPage />
                 </ProtectedRoute>
               }
+            />
+            <Route
+              path="/support"
+              element={<ProtectedRoute allowedRoles={['creator', 'business']}><SupportCenter /></ProtectedRoute>}
+            />
+            <Route
+              path="/dashboard/admin/support"
+              element={<ProtectedRoute allowedRoles={['admin']}><AdminSupport /></ProtectedRoute>}
             />
             <Route
               path="/dashboard/admin"

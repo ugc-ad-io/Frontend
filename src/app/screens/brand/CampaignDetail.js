@@ -1,4 +1,5 @@
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
+import { openSupportTicket } from '../../../utils/supportEvents';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation, matchPath } from 'react-router-dom';
@@ -863,6 +864,7 @@ function CampaignDetail() {
       {/* more actions */}
       <BottomSheet open={menu} onClose={() => setMenu(false)} title="Campaign">
         <div className="ap-more">
+          <button type="button" className="ap-more-row" onClick={() => { setMenu(false); openSupportTicket({ dealId: deal?.deal_id, subject: `Help with ${campaign.title || 'my campaign'}` }); }}><MessageCircle size={20} /> <span>Contact support</span></button>
           <button type="button" className="ap-more-row" onClick={() => { setMenu(false); setTab('about'); }}><FileText size={20} /> <span>View brief</span></button>
           <button type="button" className="ap-more-row" onClick={() => { setMenu(false); setDupOpen(true); }}><Copy size={20} /> <span>Duplicate campaign</span></button>
           {openBids.length > 0 && <button type="button" className="ap-more-row" onClick={() => { setMenu(false); navigate(ROUTES.bids); }}><ChevronRight size={20} /> <span>Compare bids</span></button>}

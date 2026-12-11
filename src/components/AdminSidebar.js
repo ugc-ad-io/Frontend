@@ -7,6 +7,7 @@ import { can, isFounder, ROLE_LABELS, normalizeRole } from '../utils/adminRoles'
 import useIsPhone from '../lib/useIsPhone';
 
 export const ADMIN_TABS = [
+  { id: 'support', label: 'Support tickets', icon: MessageSquare, testId: 'tab-support', slug: 'support', cap: 'manage_support' },
   { id: 'stats',        label: 'Dashboard',      icon: TrendingUp,   testId: 'tab-stats',        slug: 'overview' },
   { id: 'applications', label: 'Applications',   icon: FileText,     testId: 'tab-applications', slug: 'applications', cap: 'review_applications' },
   { id: 'briefs',       label: 'Briefs',         icon: ClipboardCheck, testId: 'tab-briefs',     slug: 'campaigns',    cap: 'manage_briefs' },
@@ -97,7 +98,7 @@ export function AdminMobileNav({ onMore, moreOpen = false }) {
 
 // "More" on phones: every module not on the bottom bar, grouped, plus the account and Sign out.
 const MORE_GROUPS = [
-  ['People', ['users', 'assigned', 'kyc', 'gst']],
+  ['People', ['users', 'assigned', 'kyc', 'gst', 'support']],
   ['Operations', ['briefs', 'disputes', 'shipping', 'editing']],
   ['Management', ['financials', 'reports', 'chat', 'audit']],
   ['Platform', ['roles', 'showcase', 'notifications', 'settings']],

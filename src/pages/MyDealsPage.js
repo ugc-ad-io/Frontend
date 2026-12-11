@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { EmptyPanel, getInitial } from '../components/CreatorComponents';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
-import { openHelpDialog } from '../components/HoverSideRail';
+import { openSupportTicket } from '../utils/supportEvents';
 import VideoReviewModal from '../components/VideoReviewModal';
 // Shared with the app's creator Orders screen: reads the brand's pinned timestamps.
 import { toChangeItems, parseChange, tsToSeconds, briefGroups } from '../app/screens/creator/orderLogic';
@@ -618,6 +618,7 @@ export default function MyDealsPage() {
   };
 
   const handleActionCardRequest = (label) => {
+    if (label === 'Message Support') return openSupportTicket({ dealId: selectedDeal?.deal_id, subject: `Help with ${selectedDeal?.campaign?.title || 'my order'}` });
     if (label === 'Add Evidence') return handleAddEvidenceClick();
     if (label === 'Damage Report' && !window.confirm('Report this product as damaged or wrong? Your work on this order pauses until UGCad reviews it.')) return null;
     return handleCreateActionCard(label);
@@ -1112,7 +1113,7 @@ export default function MyDealsPage() {
                     <span>&middot;</span>
                   </>
                 )}
-                <button type="button" onClick={openHelpDialog}>Contact UGCad</button>
+                <button type="button" onClick={() => openSupportTicket({ dealId: selectedDeal?.deal_id, subject: `Help with ${selectedDeal?.campaign?.title || 'my order'}` })}>Contact support</button>
               </div>
             </section>
           </aside>

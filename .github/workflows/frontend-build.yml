@@ -53,7 +53,9 @@ jobs:
           cp nginx.conf "$payload/nginx.conf"
           cp deploy/Dockerfile.prebuilt "$payload/Dockerfile"
           printf '{"sourceCommit":"%s"}\n' "$GITHUB_SHA" > "$payload/site/deployment.json"
-          rsync -a --delete --exclude=.git "$payload/" "$release/"
+          # Git checkouts give old files fresh timestamps. Compare contents so
+          # same-sized index.html and release metadata are always updated.
+          rsync -ac --delete --exclude=.git "$payload/" "$release/"
           git -C "$release" config user.name 'github-actions[bot]'
           git -C "$release" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git -C "$release" add --all

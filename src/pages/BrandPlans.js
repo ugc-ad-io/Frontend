@@ -47,8 +47,8 @@ export default function BrandPlans() {
   return (
     <BrandTopNavLayout>
       <div className="bui-main bui-main--tight">
-        <BackButton fallback="/settings" />
         <BrandPageHead
+          back={<BackButton fallback="/settings" />}
           title="Plans for growing brands"
           subtitle="Lower fees, an expert at every step, and edited videos included. Cancel any time."
           hideSearch

@@ -1,5 +1,6 @@
+import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation, matchPath } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -398,12 +399,8 @@ function CampaignDetail() {
   const requestedCreatorId = searchParams.get('creator');
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [campaign, setCampaign] = useState(null);
-  const [deals, setDeals] = useState([]);
-  const [creators, setCreators] = useState([]);
-  const [activeCreatorId, setActiveCreatorId] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const { campaign, setCampaign, deals, creators, activeCreatorId, setActiveCreatorId,
+    loading, setLoading, loadError, load } = useBrandCampaignDetail(id, requestedCreatorId, user?.id);
   const [tab, setTab] = useState('overview');
   const [menu, setMenu] = useState(false);
   const [dupOpen, setDupOpen] = useState(false);
@@ -419,27 +416,6 @@ function CampaignDetail() {
 
   const creator = creators.find((c) => String(c?.id) === String(activeCreatorId)) || creators[0] || null;
   const deal = findCreatorDeal(deals, id, creator?.id);
-
-  const load = useCallback(async () => {
-    try {
-      const cRes = await axios.get(`${API}/campaigns/${id}`);
-      setCampaign(cRes.data);
-      setLoadError('');
-      // Brands read /deals/business (one deal PER hired creator); /deals/my is the creator's list.
-      const dRes = await axios.get(`${API}/deals/business`).catch(() => ({ data: [] }));
-      setDeals((dRes.data || []).filter((x) => String(x.campaign?.id) === String(id)));
-      const ids = selectedCreators(cRes.data);
-      if (ids.length) {
-        const profiles = await Promise.all(ids.map((cid) => axios.get(`${API}/profile/${cid}`).then((r) => ({ id: cid, ...r.data })).catch(() => ({ id: cid }))));
-        setCreators(profiles);
-        setActiveCreatorId((prev) => (requestedCreatorId && ids.includes(requestedCreatorId) ? requestedCreatorId : prev && ids.includes(prev) ? prev : profiles[0]?.id || null));
-      } else { setCreators([]); setActiveCreatorId(null); }
-    } catch (err) {
-      setLoadError(err?.response?.status === 404 || err?.response?.status === 403 ? 'notfound' : (apiErrorMessage(err, '') || 'network'));
-    } finally { setLoading(false); }
-  }, [id, requestedCreatorId]);
-
-  useLiveEffect(() => { load(); }, [load]);
 
   // This brand's review of each hired creator ("Rate" vs "You rated 5").
   const creatorKey = creators.map((c) => c.id).join(',');

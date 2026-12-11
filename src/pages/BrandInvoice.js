@@ -54,7 +54,13 @@ export default function BrandInvoice() {
   return (
     <BrandTopNavLayout>
       <div className="bui-main bui-main--tight">
-        <BackButton fallback="/dashboard/business/wallet" />
+        <BrandPageHead
+          back={<BackButton fallback="/dashboard/business/wallet" />}
+          title="Invoice"
+          subtitle="One record for every payment. Tax details appear here once UGCad issues the GST invoice."
+          hideSearch
+          action={tx && !loading ? <button type="button" className="bui-btn" onClick={() => window.print()}><Printer size={16} />Print / save as PDF</button> : null}
+        />
 
         {loading ? (
           <p className="bui-sub">Loading invoice…</p>
@@ -62,13 +68,6 @@ export default function BrandInvoice() {
           <EmptyState title={error || 'Invoice not found'} message="We could not find this payment in your wallet history." action={{ label: 'Back to wallet', onClick: () => navigate('/dashboard/business/wallet') }} />
         ) : (
           <>
-            <BrandPageHead
-              title="Invoice"
-              subtitle="One record for every payment. Tax details appear here once UGCad issues the GST invoice."
-              hideSearch
-              action={<button type="button" className="bui-btn" onClick={() => window.print()}><Printer size={16} />Print / save as PDF</button>}
-            />
-
             <article className="bui-iv">
               <div className="bui-iv-top">
                 <div>

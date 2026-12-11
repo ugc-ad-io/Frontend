@@ -227,8 +227,7 @@ export default function BrandMultiBrief() {
   return (
     <BrandTopNavLayout>
       <div className="bui-main bui-main--tight">
-        <BackButton fallback="/dashboard/business/saved-creators" />
-        <BrandPageHead title="Brief to several creators" subtitle="Pick saved creators and send them all the same brief. Each one replies separately." />
+        <BrandPageHead back={<BackButton fallback="/dashboard/business/saved-creators" />} title="Brief to several creators" subtitle="Pick saved creators and send them all the same brief. Each one replies separately." />
 
         {saved.length === 0 ? (
           <div className="bui-empty">

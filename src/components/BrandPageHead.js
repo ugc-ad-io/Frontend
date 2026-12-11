@@ -21,7 +21,7 @@ export { CATEGORIES }; // single list lives in app/brandkit/kit.js
  */
 // `lead`: any node shown on the left instead of a title (e.g. Settings' "All settings" back link), so it shares
 // the search/bell row instead of sitting under an empty one.
-export default function BrandPageHead({ title, subtitle, lead, action, hideSearch = false, util = false, children }) {
+export default function BrandPageHead({ title, subtitle, lead, back, action, hideSearch = false, util = false, children }) {
   const navigate = useNavigate();
   // Plain window.location (like CreatorPageHead): the address bar only seeds the box and its live search.
   const { pathname, search } = window.location;
@@ -48,9 +48,12 @@ export default function BrandPageHead({ title, subtitle, lead, action, hideSearc
   return (
     <div className={`bsh-head${util ? ' bsh-head--util' : ''}${lead ? ' bsh-head--lead' : ''}`}>
       {lead ? <div className="bsh-head-t">{lead}</div> : title ? (
-        <div className="bsh-head-t">
+        <div className={`bsh-head-t${back ? ' bsh-head-t--back' : ''}`}>
+          {back}
+          <div>
           <h1>{title}</h1>
           {subtitle ? <p>{subtitle}</p> : null}
+          </div>
         </div>
       ) : <span className="bsh-head-fill" />}
       {!hideSearch && (

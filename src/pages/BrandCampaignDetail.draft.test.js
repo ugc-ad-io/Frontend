@@ -44,6 +44,24 @@ const base = { id: 'camp1', business_id: 'b1', title: 'Summer reel', bids: [], c
 
 beforeEach(() => { jest.clearAllMocks(); });
 
+test('campaign heading and creator card render while deal and full profile requests are still pending', async () => {
+  axios.get.mockImplementation(url => {
+    if (url.includes('/campaigns/camp1')) return Promise.resolve({ data: {
+      ...base, status: 'in_progress', selected_creator: 'creator',
+      hired_creators: [{ id: 'creator', name: 'Deshna' }],
+    } });
+    if (url.includes('/deals/business') || url.includes('/profile/')) return new Promise(() => {});
+    return Promise.resolve({ data: [] });
+  });
+  const Detail = require('./BrandCampaignDetail').default;
+  const { host, done } = await mount(<Detail />);
+  try {
+    expect(host.querySelector('h1').textContent).toBe('Summer reel');
+    expect(host.textContent).toContain('Deshna');
+    expect(host.querySelector('.bcd[aria-hidden="true"]')).toBeNull();
+  } finally { await done(); }
+});
+
 test('draftTotalBudget: stored total wins, else per-video x deliverables x creators, else 0', () => {
   expect(draftTotalBudget({ budget: 9000, budget_max: 1 })).toBe(9000);
   expect(draftTotalBudget({ per_video_budget: 2000, creators_wanted: 2, deliverable_items: [{ quantity: 2 }, {}] })).toBe(12000);

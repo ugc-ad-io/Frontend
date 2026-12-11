@@ -52,7 +52,7 @@
 .bsh-out:hover{background:rgba(255,255,255,.06);color:#fff}
 
 /* ── Main column ─────────────────────────────────────────────────────── */
-.bsh-main{flex:1;min-width:0;padding:18px 34px 60px;display:flex;flex-direction:column;gap:20px}
+.bsh-main{flex:1;min-width:0;padding:16px 34px 60px;display:flex;flex-direction:column;gap:20px}
 .bsh-main--flush{padding:0}
 /* Pages that bring their own .bui-main container supply their own gutters. */
 .bsh-main:has(> .bui-main),.bsh-main:has(> .bui-dash-bare){padding:0;gap:0}
@@ -60,13 +60,20 @@
 /* index.css forces main{padding-inline:var(--site-h-pad)!important}: restore the shell gutters. */
 body .bsh-app main.bsh-main{padding-left:34px !important;padding-right:34px !important}
 body .bsh-app main.bsh-main:has(> .bui-main),body .bsh-app main.bsh-main:has(> .bui-dash-bare),body .bsh-app main.bsh-main--flush,body .bsh-app main.bui-dash-bare{padding-left:0 !important;padding-right:0 !important}
-.bsh-app .bui-main{max-width:none;margin:0;padding:18px 34px 60px}
+body .bsh-app .bui-main{max-width:none;margin:0;padding:16px 34px 60px;gap:20px}
+/* Restyled dashboard tabs already own their gutters; the legacy tab adds a second inset. */
+.bsh-app .bui-dash-bare-in > .tab-content{padding:0;background:transparent;box-shadow:none;border-radius:0;min-height:0}
 .bsh-app .bsh-util + .bui-main,.bsh-app .bsh-util + .bui-dash-bare .bui-main{padding-top:12px}
 .bsh-app .bui-dash-bare{max-width:none;padding-top:0;padding-bottom:0}
+/* The detail column supplies row gaps; these notices/actions must not add another margin. */
+.bsh-app .bui-main--detail > .bui-hold-notice,.bsh-app .bui-main--detail > .bui-campaign-actions,.bsh-app .bui-main--detail > .bkc{margin-top:0;margin-bottom:0}
 
 /* ── Page head (BrandPageHead) ───────────────────────────────────────── */
 .bsh-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .bsh-head-t{flex:1;min-width:220px}
+.bsh-head-t--back{display:flex;align-items:center;gap:14px}
+.bsh-head-t--back > .ugc-back-row{flex:none}
+.bsh-head-t--back > div:last-child{min-width:0}
 .bsh-head--lead{flex-wrap:nowrap}
 .bsh-head--lead .bsh-head-t{min-width:0}
 .bsh-head .ugc-back-row{margin:0}
@@ -104,7 +111,7 @@ body .bsh-app .msg-layout{max-width:none;margin:26px 34px 40px;width:auto}
 /* Bound the inbox to the viewport; long threads scroll inside their own panel. */
 body .bsh-app--messages{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 body .bsh-app--messages main.bsh-main--messages{min-height:0;overflow:hidden;padding:0 !important;gap:0}
-.bsh-m-page{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;overflow:hidden;gap:22px;padding:24px 34px 28px;box-sizing:border-box}
+.bsh-m-page{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;overflow:hidden;gap:20px;padding:16px 34px 28px;box-sizing:border-box}
 .bsh-m-page>.bsh-head{flex:none}
 body .bsh-app--messages .bsh-m-page>.msg-layout{flex:1 1 0;min-height:0;height:auto;max-height:none;margin:0;width:100%;overflow:hidden}
 
@@ -127,7 +134,14 @@ body .bsh-app--messages .bsh-m-page>.msg-layout{flex:1 1 0;min-height:0;height:a
   .bsh-drawer{display:flex;flex-direction:column;gap:18px;position:fixed;top:0;bottom:0;left:0;z-index:80;width:min(300px,86vw);background:var(--bsh-side);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
   .bsh-main{padding:16px 16px 28px;gap:18px}
   .bsh-main--flush{padding:0}
+  .bsh-head{gap:10px}
+  .bsh-head-t{min-width:0;flex:1 1 calc(100% - 54px)}
   .bsh-head-t h1{font-size:24px}
+  /* Keep the bell beside the title, with search and page actions underneath. */
+  .bsh-head .bsh-bell{order:0}
+  .bsh-head > :not(.bsh-head-t):not(.bsh-head-fill):not(.bsh-bell):not(.bsh-search){order:2}
+  .bsh-head > .bui-btn,.bsh-head > button{order:2}
+  .bsh-head .bui-campsel{order:2}
   .bsh-search{width:100%;order:3}
   .bsh-util .bsh-search{flex:1 1 auto;width:auto;order:0}
   .bsh-head--lead{gap:10px}
@@ -155,7 +169,7 @@ body .bsh-app--messages .bsh-m-page>.msg-layout{flex:1 1 0;min-height:0;height:a
   .bsh-cats button{height:40px}
 
   /* Tablet width (641-900) keeps a comfortable page gutter; phones use brand-ui-mobile-b.css. */
-  .bsh-app .bui-main{padding:20px 24px 40px}
+  body .bsh-app .bui-main{padding:12px 24px 40px;gap:16px}
   body .bsh-app main.bsh-main{padding-left:16px !important;padding-right:16px !important}
   body .bsh-app main.bsh-main:has(> .bui-main),body .bsh-app main.bsh-main:has(> .bui-dash-bare),body .bsh-app main.bsh-main--flush,body .bsh-app main.bui-dash-bare{padding-left:0 !important;padding-right:0 !important}
 
@@ -167,6 +181,9 @@ body .bsh-app--messages .bsh-m-page>.msg-layout{flex:1 1 0;min-height:0;height:a
   .bsh-app .bui-main.bui-pf{padding-bottom:96px}
   /* Messages: pane fits between the top bar and the tab bar. */
   body .bsh-app .msg-layout{margin:0;width:100%;height:calc(100dvh - var(--cmk-nav-height) - 64px - env(safe-area-inset-bottom,0px));min-height:460px}
+}
+@media (max-width:640px){
+  body .bsh-app .bui-main{padding-left:16px;padding-right:16px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 }
 @media print{
   .bsh-side,.bsh-top,.bsh-tabs,.bsh-drawer,.bsh-backdrop,.bsh-head,.bsh-util{display:none !important}

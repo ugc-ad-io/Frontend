@@ -1,3 +1,4 @@
+import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import { workReviewFiles } from '../utils/workReviewFiles';
 import { mediaUrl } from '../utils/mediaUrl';
@@ -385,13 +386,8 @@ export default function BrandCampaignDetail() {
   const requestedCreatorId = searchParams.get('creator');
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [campaign, setCampaign] = useState(null);
-  const [deals, setDeals] = useState([]);          // one deal per hired creator on this brief
-  const [creators, setCreators] = useState([]);    // every creator hired on this brief
-  const [activeCreatorId, setActiveCreatorId] = useState(null); // which creator's room is open
-  const [loading, setLoading] = useState(true);
-  // 'notfound' (404) vs 'network': a dropped connection must not read as "Campaign not found".
-  const [loadError, setLoadError] = useState('');
+  const { campaign, setCampaign, deals, creators, activeCreatorId, setActiveCreatorId,
+    loading, setLoading, loadError, load } = useBrandCampaignDetail(id, requestedCreatorId, user?.id);
   const [tab, setTab] = useState('overview');
   const [chatOpen, setChatOpen] = useState(false);
   const [profOpen, setProfOpen] = useState(false);
@@ -423,42 +419,6 @@ export default function BrandCampaignDetail() {
   // creator without threading a prop through each one.
   const creator = creators.find((c) => String(c?.id) === String(activeCreatorId)) || creators[0] || null;
   const deal = findCreatorDeal(deals, id, creator?.id);
-
-  const load = async () => {
-    try {
-      const cRes = await axios.get(`${API}/campaigns/${id}`);
-      setCampaign(cRes.data);
-      setLoadError('');
-      // Brands must read /deals/business — /deals/my is the creator's list and
-      // returns 403/[] here, which left `deal` permanently null on this page.
-      const dRes = await axios.get(`${API}/deals/business`).catch(() => ({ data: [] }));
-      // /deals/business now returns one deal PER hired creator — keep every deal for
-      // this campaign so the switcher can open each creator's room.
-      const campaignDeals = (dRes.data || []).filter((x) => String(x.campaign?.id) === String(id));
-      setDeals(campaignDeals);
-      // A brief can hire several creators — load every one, not just the first.
-      const ids = selectedCreators(cRes.data);
-      if (ids.length) {
-        const profiles = await Promise.all(
-          ids.map((cid) => axios.get(`${API}/profile/${cid}`)
-            .then((r) => ({ id: cid, ...r.data }))
-            .catch(() => ({ id: cid })))
-        );
-        setCreators(profiles);
-        // Keep the brand's current selection across reloads; default to the first pick.
-        setActiveCreatorId((prev) => (requestedCreatorId && ids.includes(requestedCreatorId) ? requestedCreatorId : prev && ids.includes(prev) ? prev : profiles[0]?.id || null));
-      } else {
-        setCreators([]);
-        setActiveCreatorId(null);
-      }
-    } catch (err) {
-      // Only matters while nothing is on screen yet (a failed live refresh keeps the last good data).
-      setLoadError(err?.response?.status === 404 || err?.response?.status === 403 ? 'notfound' : 'network');
-    }
-    finally { setLoading(false); }
-  };
-
-  useLiveEffect(() => { load(); }, [id, requestedCreatorId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Whose review am I looking at? Re-fetch when the brand switches creators so the
   // "Add a review" vs "Rated ★" state on a completed deal follows the active creator.

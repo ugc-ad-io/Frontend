@@ -3,6 +3,8 @@
 .ugc-social-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;border-radius:10px;font:600 15px/1 inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ugc-social-btn:disabled{opacity:.6;cursor:default}
 .ugc-social-btn.is-apple{background:#000;color:#fff;border:1px solid #000}
+.ugc-web-apple{width:100%;max-width:400px;margin:0 auto 10px}
+.ugc-web-apple small{display:block;margin-top:6px;font-size:12px;color:#666;text-align:center}
 .ugc-social-btn.is-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
 /* Sign-up without the consent box ticked: the social buttons ask for it first. */
 .ugc-consent-lock{position:relative}

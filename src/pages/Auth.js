@@ -12,6 +12,7 @@ import '../styles/brand-ui-mobile-b.css';
 import '../styles/creator-ui-onboarding.css';
 import AuthReels from '../components/AuthReels';
 import NativeSocialButtons from '../components/NativeSocialButtons';
+import WebAppleSignIn from '../components/WebAppleSignIn';
 import { isShell } from '../utils/nativeBridge';
 import { nativeGoogleCredential, nativeAppleBody } from '../utils/shellAuth';
 
@@ -484,7 +485,7 @@ export default function Auth() {
         {view === 'auth' && (
         <>
         {/* Google sign-in — only when a client id is configured; in the mobile shell: native Google (+ Apple on iOS) */}
-        {(GOOGLE_CLIENT_ID || inShell) && (
+        {(
           <motion.div
             className="ap-oauth"
             initial={{ opacity: 0 }}
@@ -494,7 +495,7 @@ export default function Auth() {
             <div className={showConsent && !isLogin && !agree ? 'ugc-consent-lock' : undefined}>
               {inShell
                 ? <NativeSocialButtons onGoogle={handleNativeGoogle} onApple={handleNativeApple} busy={loading} />
-                : <div ref={googleBtnRef} className="ap-google" />}
+                : <><WebAppleSignIn role={role} busy={loading} beforeSignIn={consentOk} onAuthorized={(body) => socialLogin('apple', body, 'Apple')} />{GOOGLE_CLIENT_ID && <div ref={googleBtnRef} className="ap-google" />}</>}
               {showConsent && !isLogin && !agree && <div className="ugc-consent-cover" onClick={consentOk} role="presentation" />}
             </div>
             <div className="ap-divider"><span>or</span></div>

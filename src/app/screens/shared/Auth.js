@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import WebAppleSignIn from '../../../components/WebAppleSignIn';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -463,17 +464,17 @@ export default function Auth() {
     );
   } else {
     const locked = showConsent && !isLogin && !agree;
-    const google = (GOOGLE_CLIENT_ID || inShell) ? (
+    const google = (
       <>
         <div className={`ap-auth-social${locked ? ' ugc-consent-lock' : ''}`}>
           {inShell
             ? <NativeSocialButtons onGoogle={handleNativeGoogle} onApple={handleNativeApple} busy={loading} />
-            : <div ref={googleBtnRef} className="ap-auth-google" />}
+            : <><WebAppleSignIn role={role} busy={loading} beforeSignIn={consentOk} onAuthorized={(body) => socialLogin('apple', body, 'Apple')} />{GOOGLE_CLIENT_ID && <div ref={googleBtnRef} className="ap-auth-google" />}</>}
           {locked && <div className="ugc-consent-cover" onClick={consentOk} role="presentation" />}
         </div>
         <div className="ap-auth-or">or</div>
       </>
-    ) : null;
+    );
     const passwordField = (
       <Field id="password" label="Password" error={passErr}>
         <PasswordBox

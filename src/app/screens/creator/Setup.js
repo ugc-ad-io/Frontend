@@ -1,3 +1,4 @@
+import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../../../utils/useSetupDraft';
 import { instagramError } from '../../../utils/instagram';
 import useInstagramValidation from '../../../utils/useInstagramValidation';
 import { useEffect, useRef, useState } from 'react';
@@ -38,7 +39,7 @@ const toUrl = (res) => { const u = res?.file_url || res?.url; return u && u.star
 export default function CreatorSetup() {
   const navigate = useNavigate();
   const { user, setUser, logout } = useAuth();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useSetupDraft(user?.id, 'creator', 'appStep', 0);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
@@ -46,13 +47,13 @@ export default function CreatorSetup() {
   const [bannerUploading, setBannerUploading] = useState(false);
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoProgress, setVideoProgress] = useState(null);
-  const [extraLinks, setExtraLinks] = useState([]);
+  const [extraLinks, setExtraLinks] = useSetupDraft(user?.id, 'creator', 'extraLinks', []);
   const [addingMore, setAddingMore] = useState(false);
   const videoRef = useRef(null);
-  const prefilledRef = useRef(false);
-  const pfIdRef = useRef(1);
+  const prefilledRef = useRef(hasSetupDraft(user?.id, 'creator', 'data'));
+  const pfIdRef = useRef(Date.now());
   const topRef = useRef(null);
-  const [data, setData] = useState({
+  const [data, setData] = useSetupDraft(user?.id, 'creator', 'data', {
     photoPreview: '', profilePicture: '', bannerPreview: '', banner: '', name: '', phone: '', contactEmail: '',
     contentStyles: [], customStyle: '', contentCategories: [],
     videoName: '', videoPreview: '', videoUrl: '', pfCategory: '', pfPrice: '', pfDelivery: '',
@@ -61,11 +62,11 @@ export default function CreatorSetup() {
     links: { youtube: '', linkedin: '', instagram: '', tiktok: '' },
   });
   useEffect(() => {
-    if (!['google', 'apple'].includes(user?.auth_provider)) return;
+    if (submitted || !['google', 'apple'].includes(user?.auth_provider)) return;
     setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
-  }, [user]);
+  }, [user, submitted]);
   const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(data.links.instagram, API);
-  const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
+  const set = (field, value) => { prefilledRef.current = true; setData((d) => ({ ...d, [field]: value })); };
   const toggleIn = (field, value) => setData((d) => ({ ...d, [field]: d[field].includes(value) ? d[field].filter((v) => v !== value) : [...d[field], value] }));
 
   // Prefill from a previous submission (e.g. "more info" requested) so it isn't re-entered.
@@ -189,7 +190,7 @@ export default function CreatorSetup() {
     setSubmitting(true);
     if (data.links.instagram.trim() && !(await checkInstagramLive())) {
       setSubmitting(false);
-      toast.error('Please enter an Instagram account we can confirm.');
+      toast.error('Enter a valid Instagram profile URL or @username.');
       return;
     }
     const styleValue = (v) => (v === 'custom' ? (data.customStyle.trim() || 'Custom') : v);
@@ -220,6 +221,7 @@ export default function CreatorSetup() {
         rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0 },
         receive_briefs: true,
       });
+      clearSetupDraft(user?.id, 'creator');
       setUser({ ...user, profile_completed: true, approval_status: 'pending' });
       setSubmitted(true);
       toTop();

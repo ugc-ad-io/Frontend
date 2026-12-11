@@ -1,3 +1,4 @@
+import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../utils/useSetupDraft';
 import { instagramHandle, instagramError } from '../utils/instagram';
 import useInstagramValidation from '../utils/useInstagramValidation';
 ﻿import { useState, useEffect, useRef } from 'react';
@@ -50,9 +51,9 @@ export default function BusinessProfileSetup() {
   const { user, setUser } = useAuth();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [dial, setDial] = useState(DIAL_CODES[0]);   // default India
+  const [dial, setDial] = useSetupDraft(user?.id, 'brand', 'dial', DIAL_CODES[0]);   // default India
   const [dialOpen, setDialOpen] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useSetupDraft(user?.id, 'brand', 'form', {
     businessName: '',
     instagram: '',
     website: '',
@@ -63,9 +64,9 @@ export default function BusinessProfileSetup() {
     gstin: '',
   });
 
-  const set = (field, value) => setForm((p) => ({ ...p, [field]: value }));
+  const set = (field, value) => { prefilledRef.current = true; setForm((p) => ({ ...p, [field]: value })); };
 
-  const prefilledRef = useRef(false);
+  const prefilledRef = useRef(hasSetupDraft(user?.id, 'brand', 'form'));
 
   // Prefill with the profile already on file, so a brand asked for "more info"
   // (or just re-editing) doesn't retype everything — the creator form does this
@@ -80,7 +81,7 @@ export default function BusinessProfileSetup() {
       try {
         const { data } = await axios.get(`${API}/auth/me`);
         const pr = data?.profile;
-        if (!alive || !pr || typeof pr !== 'object' || !Object.keys(pr).length) return;
+        if (!alive || prefilledRef.current || !pr || typeof pr !== 'object' || !Object.keys(pr).length) return;
         prefilledRef.current = true;
 
         // The stored shape differs from the form's, so map it back explicitly —
@@ -167,7 +168,7 @@ export default function BusinessProfileSetup() {
     setSubmitting(true);
     if (form.instagram.trim() && !(await checkInstagramLive())) {
       setSubmitting(false);
-      toast.error('Please enter an Instagram account we can confirm, or clear the optional field.');
+      toast.error('Enter a valid Instagram profile URL or @username, or clear the optional field.');
       return;
     }
     // Backend validates website/instagram as URLs — a bare "www.business.com" (no scheme) fails
@@ -197,6 +198,7 @@ export default function BusinessProfileSetup() {
     try {
       const res = await axios.put(`${API}/profile/business`, payload);
       // Trust the server: an already-approved brand stays approved, a new one goes to review.
+      clearSetupDraft(user?.id, 'brand');
       setUser({ ...user, profile_completed: true, approval_status: res.data?.approval_status || 'pending' });
       navigate('/dashboard/business', { replace: true });
     } catch (error) {

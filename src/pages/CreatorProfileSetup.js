@@ -1,3 +1,4 @@
+import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../utils/useSetupDraft';
 import { instagramError } from '../utils/instagram';
 import useInstagramValidation from '../utils/useInstagramValidation';
 import { useState, useRef, useEffect } from 'react';
@@ -52,13 +53,13 @@ export default function CreatorProfileSetup() {
   const photoRef = useRef(null);
   const bannerRef = useRef(null);
   const videoRef = useRef(null);
-  const prefilledRef = useRef(false);
+  const prefilledRef = useRef(hasSetupDraft(user?.id, 'creator', 'data'));
   const linkRefs = useRef({});
-  const [extraLinks, setExtraLinks] = useState([]); // user-added custom links: { id, url }
+  const [extraLinks, setExtraLinks] = useSetupDraft(user?.id, 'creator', 'extraLinks', []); // user-added custom links: { id, url }
 
   const [addingMore, setAddingMore] = useState(false);
-  const [step, setStep] = useState(0); // 0 About you, 1 Your videos, 2 Rates
-  const [data, setData] = useState({
+  const [step, setStep] = useSetupDraft(user?.id, 'creator', 'step', 0); // 0 About you, 1 Your videos, 2 Rates
+  const [data, setData] = useSetupDraft(user?.id, 'creator', 'data', {
     photoPreview: '', profilePicture: '',
     bannerPreview: '', banner: '',
     name: '', phone: '', contactEmail: '',
@@ -71,16 +72,16 @@ export default function CreatorProfileSetup() {
     links: { youtube: '', linkedin: '', instagram: '', tiktok: '' },
   });
   useEffect(() => {
-    if (!['google', 'apple'].includes(user?.auth_provider)) return;
+    if (submitted || !['google', 'apple'].includes(user?.auth_provider)) return;
     setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
-  }, [user]);
-  const pfIdRef = useRef(1);
+  }, [user, submitted]);
+  const pfIdRef = useRef(Date.now());
   const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(data.links.instagram, API);
-  const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
+  const set = (field, value) => { prefilledRef.current = true; setData((d) => ({ ...d, [field]: value })); };
   const toggleIn = (field, value) => setData((d) => ({
     ...d, [field]: d[field].includes(value) ? d[field].filter((v) => v !== value) : [...d[field], value],
   }));
-  const setLink = (platform, value) => setData((d) => ({ ...d, links: { ...d.links, [platform]: value } }));
+  const setLink = (platform, value) => { prefilledRef.current = true; setData((d) => ({ ...d, links: { ...d.links, [platform]: value } })); };
 
   // Prefill from a previous submission (e.g. asked for more info) so it isn't re-entered.
   useEffect(() => {
@@ -248,7 +249,7 @@ export default function CreatorProfileSetup() {
     setSubmitting(true);
     if (data.links.instagram.trim() && !(await checkInstagramLive())) {
       setSubmitting(false);
-      toast.error('Please enter an Instagram account we can confirm.');
+      toast.error('Enter a valid Instagram profile URL or @username.');
       return;
     }
     const styleValue = (v) => (v === 'custom' ? (data.customStyle.trim() || 'Custom') : v);
@@ -283,6 +284,7 @@ export default function CreatorProfileSetup() {
         rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0 },
         receive_briefs: true,
       });
+      clearSetupDraft(user?.id, 'creator');
       setUser({ ...user, profile_completed: true, approval_status: 'pending' });
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });

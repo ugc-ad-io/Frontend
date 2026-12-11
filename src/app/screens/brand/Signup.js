@@ -1,3 +1,4 @@
+import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../../../utils/useSetupDraft';
 import { instagramHandle, instagramError } from '../../../utils/instagram';
 import useInstagramValidation from '../../../utils/useInstagramValidation';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -148,11 +149,11 @@ export default function BrandSignup() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null); // approval status returned by the server after submit
-  const [dial, setDial] = useState(DIAL_CODES[0]);
-  const [form, setForm] = useState({ businessName: '', instagram: '', website: '', phone: '', country: '', industry: '', customIndustry: '', gstin: '' });
-  const set = (field, value) => setForm((p) => ({ ...p, [field]: value }));
+  const [dial, setDial] = useSetupDraft(user?.id, 'brand', 'dial', DIAL_CODES[0]);
+  const [form, setForm] = useSetupDraft(user?.id, 'brand', 'form', { businessName: '', instagram: '', website: '', phone: '', country: '', industry: '', customIndustry: '', gstin: '' });
+  const set = (field, value) => { prefilledRef.current = true; setForm((p) => ({ ...p, [field]: value })); };
   const [prefill, setPrefill] = useState('loading'); // loading | ok | error
-  const prefilledRef = useRef(false);
+  const prefilledRef = useRef(hasSetupDraft(user?.id, 'brand', 'form'));
   const [webCheck, setWebCheck] = useState(null);
   const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(form.instagram, API);
 
@@ -223,7 +224,7 @@ export default function BrandSignup() {
     setSubmitting(true);
     if (form.instagram.trim() && !(await checkInstagramLive())) {
       setSubmitting(false);
-      toast.error('Please enter an Instagram account we can confirm, or clear the optional field.');
+      toast.error('Enter a valid Instagram profile URL or @username, or clear the optional field.');
       return;
     }
     const withScheme = (u) => { const v = (u || '').trim(); return !v || /^https?:\/\//i.test(v) ? v : `https://${v}`; };
@@ -246,6 +247,7 @@ export default function BrandSignup() {
       const res = await axios.put(`${API}/profile/business`, payload);
       // Trust the server: an already-approved brand stays approved, a new one goes to review.
       const status = res.data?.approval_status || 'pending';
+      clearSetupDraft(user?.id, 'brand');
       setUser({ ...user, profile_completed: true, approval_status: status });
       if (status === 'approved') navigate('/brand-home', { replace: true });
       else setDone(status);

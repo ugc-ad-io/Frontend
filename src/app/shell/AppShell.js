@@ -127,12 +127,17 @@ export default function AppShell({ title, subtitle, back, right, tone = 'light',
     if (deep) navigate(-1); else navigate(home.to, { replace: true });
   };
 
-  // Bottom tabs keep Back sensible: Home -> tab pushes; tab -> tab replaces (Back returns to Home); tab -> Home pops.
+  // Creator tabs keep visits in history; brand tabs retain their Home-based stack.
   const goTab = (t) => {
+    if (!isBrand) {
+      // Creator headers may show Back even on a tab root. Re-selecting that
+      // exact root must not add a duplicate visit, while detail URLs go to its list.
+      if (pathname === t.to && !search && !hash) bodyRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      else navigate(t.to);
+      return;
+    }
     const onTabRoot = tabs && !back && TABS.some((x) => isOn(x, pathname));
     if (onTabRoot && isOn(t, pathname)) { bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    // Creator tabs are visits: keep each one so Back retraces the actual route.
-    if (!isBrand) { navigate(t.to); return; }
     const fromHome = onTabRoot && isOn(home, pathname);
     if (t === home) {
       if (onTabRoot && location.state?.ugcFromHome && window.history.state?.idx > 0) navigate(-1);

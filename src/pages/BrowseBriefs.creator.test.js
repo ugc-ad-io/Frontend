@@ -6,6 +6,7 @@ import BrowseBriefs from './BrowseBriefs';
 const mockNav = jest.fn();
 jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNav,
+  useLocation: () => ({ pathname: '/browse-briefs', hash: '', state: null }),
   useSearchParams: () => {
     const [params, setParams] = require('react').useState(new URLSearchParams());
     return [params, (next) => setParams(new URLSearchParams(next))];

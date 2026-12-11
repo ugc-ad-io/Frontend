@@ -1,7 +1,7 @@
 import { useLiveEffect } from '../lib/liveUpdates';
 import useAutoSearch, { takeSearchFocus } from '../utils/useAutoSearch';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -47,7 +47,11 @@ function Chip({ label, value, display, active, onChange, children }) {
 export default function BrowseBriefs({ savedOnly = false }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get('open');
+  const searchQuery = searchParams.get('q') || '';
+  const detailCache = useRef(new Map());
   // Tabs of the Find briefs page: all briefs / invites / applied (Saved has its own page).
   const tabParam = searchParams.get('tab');
   const tab = savedOnly ? 'saved' : ['applied', 'invites', 'saved'].includes(tabParam) ? tabParam : 'all';
@@ -102,8 +106,7 @@ export default function BrowseBriefs({ savedOnly = false }) {
         estimated_delivery_days: parseInt(deliveryDays, 10),
       });
       toast.success('Bid submitted successfully!');
-      setBidBrief(null);
-      setOpenBrief(null);
+      closeDetail();
       fetchData();
     } catch (error) {
       toast.error(error?.response ? apiErrorMessage(error, 'Failed to submit bid') : "You're offline. Check your connection and try again.");
@@ -130,10 +133,10 @@ export default function BrowseBriefs({ savedOnly = false }) {
 
   // Keep the search box in sync when arriving from the top-nav search (?q=...)
   useEffect(() => {
-    setSearch(searchParams.get('q') || '');
-    setTerm(searchParams.get('q') || '');
+    setSearch(searchQuery);
+    setTerm(searchQuery);
     setVisible(PAGE);
-  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   // The search box works as you type (no Enter needed) and is shared by all four tabs.
   const searchBoxRef = useRef(null);
@@ -182,26 +185,48 @@ export default function BrowseBriefs({ savedOnly = false }) {
     return `${c.title || ''} ${brand} ${c.description || ''}`.toLowerCase().includes(searchQ);
   }) : invites), [invites, searchQ]);
 
-  // Deep-link: open a specific brief's detail from a shared URL (?open=<id>).
-  useEffect(() => {
-    const openId = searchParams.get('open');
-    if (openId && briefs.length) {
-      const b = briefs.find((x) => String(x.id) === String(openId));
-      if (b) setOpenBrief(b);
-    }
-  }, [briefs, searchParams]);
-
   const closeDetail = () => {
-    setBidBrief(null);
-    setOpenBrief(null);
-    if (searchParams.get('open')) {
+    if (openId) {
       const next = new URLSearchParams(searchParams);
       next.delete('open');
+      const listQuery = next.toString();
+      const listUrl = `${location.pathname}${listQuery ? `?${listQuery}` : ''}`;
+      if (location.state?.briefListUrl === listUrl && window.history.state?.idx > 0) {
+        navigate(-1);
+        return;
+      }
+      // A shared detail URL may have no list entry behind it.
       setSearchParams(next, { replace: true });
+    } else {
+      setBidBrief(null);
+      setOpenBrief(null);
     }
   };
 
   const savedNormalized = useMemo(() => savedBriefs.map((b) => briefs.find((x) => String(x.id) === String(b.id)) || (b.brand ? b : normalizeBrief(b))), [briefs, savedBriefs]);
+  useEffect(() => { setBidBrief(null); }, [openId]);
+  // The URL drives the detail view, so browser Back/Forward and swipe-back
+  // open and close the same view as the on-page arrow, without skipping the list.
+  useEffect(() => {
+    if (!openId) { setOpenBrief(null); return undefined; }
+    const listed = briefs.find((b) => String(b.id) === openId)
+      || savedNormalized.find((b) => String(b.id) === openId);
+    const brief = listed?.campaign ? listed : detailCache.current.get(openId);
+    if (brief?.campaign) {
+      detailCache.current.set(openId, brief);
+      setOpenBrief(brief);
+      return undefined;
+    }
+    let cancelled = false;
+    setOpenBrief(null);
+    axios.get(`${API}/campaigns/${encodeURIComponent(openId)}`).then(({ data }) => {
+      if (cancelled) return;
+      const loaded = normalizeBrief(data, 0, data.bids?.some((bid) => bid.creator_id === user?.id) ? [data] : []);
+      detailCache.current.set(openId, loaded);
+      setOpenBrief(loaded);
+    }).catch(() => { if (!cancelled) toast.error('Could not load this brief. Please try again.'); });
+    return () => { cancelled = true; };
+  }, [openId, briefs, savedNormalized, user?.id]);
   const source = tab === 'saved' ? savedNormalized : briefs;
   const categories = [...new Set([...CATEGORIES, ...briefs.map(briefCategory), ...savedNormalized.map(briefCategory)].filter(Boolean))];
   const filtered = useMemo(() => filterBriefs(source, { search, category, budget: budgetFilter, deadline: deliveryFilter, sort: sortBy }), [source, search, category, sortBy, budgetFilter, deliveryFilter]);
@@ -245,13 +270,15 @@ export default function BrowseBriefs({ savedOnly = false }) {
   ];
 
   const toggleSave = (b) => { const s = toggleSavedBrief(b); toast.success(s ? 'Saved to your list' : 'Removed from saved'); };
-  const openCard = async (b) => {
+  const openCard = (b) => {
     if (!b.id) return toast.error('This brief is unavailable');
-    if (b.campaign) return setOpenBrief(b);
-    try {
-      const { data } = await axios.get(`${API}/campaigns/${b.id}`);
-      setOpenBrief(normalizeBrief(data, 0, data.bids?.some((bid) => bid.creator_id === user?.id) ? [data] : []));
-    } catch { toast.error('Could not load this brief. Please try again.'); }
+    if (String(b.id) === openId) return;
+    if (b.campaign) detailCache.current.set(String(b.id), b);
+    const next = new URLSearchParams(searchParams);
+    next.set('open', b.id);
+    const listQuery = searchParams.toString();
+    const briefListUrl = `${location.pathname}${listQuery ? `?${listQuery}` : ''}`;
+    setSearchParams(next, { state: { ...(location.state || {}), briefListUrl } });
   };
 
   return (
@@ -367,7 +394,7 @@ export default function BrowseBriefs({ savedOnly = false }) {
         ) : null}
         onBid={async (b) => {
           if (b.hasBid) {
-            setOpenBrief(null);
+            closeDetail();
             setViewBid(b);
             return;
           }

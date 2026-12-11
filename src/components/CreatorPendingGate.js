@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import CreatorGate, { GateCheck } from './CreatorGate';
 import { SUPPORT_EMAIL } from './ContactSupportBox';
 
@@ -7,6 +8,12 @@ import { SUPPORT_EMAIL } from './ContactSupportBox';
  * (board C16, state 1). Props: user, onLogout.
  */
 export default function CreatorPendingGate({ user, onLogout }) {
+  // New accounts already have approval_status=pending, before any submission.
+  // Browser Back can reach a gated tab during setup; resume the draft instead
+  // of claiming that an unfinished profile is with the review team.
+  if (user?.profile_completed === false) {
+    return <Navigate to="/profile-setup/creator" replace />;
+  }
   const email = user?.email;
   const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Question about my creator profile review')}`;
   return (

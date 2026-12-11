@@ -299,11 +299,11 @@ export default function CreatorSetup() {
           {user?.auth_provider === 'apple' && <div className={`ap-ob-f${err('contactEmail') ? ' is-error' : ''}`}><label htmlFor="social-email">Contact email</label><input id="social-email" className="ap-ob-in" type="email" value={data.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />{err('contactEmail') && <span className="ap-ob-err">Enter a valid email address</span>}</div>}
           <div className="ap-ob-f">
             <span className="ap-ob-lbl">Instagram profile <em>(Required)</em></span>
-            <div className={`ap-ob-link${(showErrors && linkError('instagram', data.links.instagram)) || err('links') ? ' is-error' : ''}`}>
+            <div className={`ap-ob-link${(showErrors && linkError('instagram', data.links.instagram)) || err('links') ? ' is-error' : ''}${igCheck?.status === 'valid' ? ' is-valid' : ''}`}>
               <span className="ap-ob-link-b" style={{ background: 'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)' }}><Instagram size={18} /></span>
               <input onBlur={checkInstagramLive} aria-label="Instagram profile link or username" autoCapitalize="none" autoCorrect="off" placeholder="@yourhandle or Instagram profile link" value={data.links.instagram} onChange={(e) => set('links', { ...data.links, instagram: e.target.value })} />
             </div>
-            {igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'ap-ob-err' : ''}>{igCheck.msg}</span>}
+            {igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'ap-ob-err' : igCheck.status === 'valid' ? 'ap-ob-ok' : ''}>{igCheck.status === 'valid' ? '\u2713 ' : ''}{igCheck.msg}</span>}
             {showErrors && linkError('instagram', data.links.instagram) && <span className="ap-ob-err">{linkError('instagram', data.links.instagram)}</span>}
             {extraLinks.map((l) => (
               <div key={l.id} className="ap-ob-link">

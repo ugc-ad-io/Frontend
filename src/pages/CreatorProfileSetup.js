@@ -425,7 +425,7 @@ export default function CreatorProfileSetup() {
                             const lerr = showErrors && linkError(key, data.links[key]);
                             return (
                               <div key={key}>
-                                <div className={`cui-s-link${lerr || err('links') ? ' is-error' : ''}`}>
+                                <div className={`cui-s-link${lerr || err('links') ? ' is-error' : ''}${key === 'instagram' && igCheck?.status === 'valid' ? ' is-valid' : ''}`}>
                                   <span className="cui-s-link-b" style={{ background: color }}><Icon size={18} /></span>
                                   <input
                                     ref={(el) => { linkRefs.current[key] = el; }}
@@ -437,7 +437,7 @@ export default function CreatorProfileSetup() {
                                   />
                                 </div>
                                 {lerr && <span className="cui-s-err">{lerr}</span>}
-                                {key === 'instagram' && igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'cui-s-err' : ''}>{igCheck.msg}</span>}
+                                {key === 'instagram' && igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'cui-s-err' : igCheck.status === 'valid' ? 'cui-s-ok' : ''}>{igCheck.status === 'valid' ? '\u2713 ' : ''}{igCheck.msg}</span>}
                               </div>
                             );
                           })}

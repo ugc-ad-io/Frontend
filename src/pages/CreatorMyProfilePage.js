@@ -63,7 +63,7 @@ export default function CreatorMyProfilePage() {
               asPage
               editable
               photo={user?.profile_photo || user?.profile_picture}
-              onClose={() => navigate('/settings', { replace: true })}
+              onClose={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/settings', { replace: true })}
             />
           </div>
           <aside className="cui-p-right">

@@ -243,10 +243,11 @@ export default function BrowseBriefs() {
   const filtersOn = category !== 'All Categories' || budgetFilter !== 'any' || deliveryFilter !== 'any';
 
   const setTab = (key) => {
+    if (key === tab) return;
     if (key === 'saved') { navigate(search.trim() ? `/saved?q=${encodeURIComponent(search.trim())}` : '/saved'); return; }
     const next = new URLSearchParams(searchParams);
     if (key === 'all') next.delete('tab'); else next.set('tab', key);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
   };
   const runSearch = (e) => {
     e.preventDefault();

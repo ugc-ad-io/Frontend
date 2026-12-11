@@ -1,6 +1,6 @@
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useMemo } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
 import { X } from 'lucide-react';
@@ -68,7 +68,15 @@ export function MyBidsContent({ onCount, query = '' }) {
   const [bids, setBids] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [tab, setTab] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusParam = searchParams.get('bidStatus');
+  const tab = TABS.some((t) => t.key === statusParam) ? statusParam : 'all';
+  const setTab = (key) => {
+    if (key === tab) return;
+    const next = new URLSearchParams(searchParams);
+    if (key === 'all') next.delete('bidStatus'); else next.set('bidStatus', key);
+    setSearchParams(next);
+  };
   const [selected, setSelected] = useState(null); // the bid item being viewed
   const [detail, setDetail] = useState(null); // full campaign fetched on open
   const [detailLoading, setDetailLoading] = useState(false);

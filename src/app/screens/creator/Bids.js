@@ -55,7 +55,15 @@ export function BidsContent({ onCount, query = '', onClearQuery }) {
   const [bids, setBids] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusParam = searchParams.get('bidStatus');
+  const filter = FILTERS.some((f) => f.key === statusParam) ? statusParam : 'all';
+  const setFilter = (key) => {
+    if (key === filter) return;
+    const next = new URLSearchParams(searchParams);
+    if (key === 'all') next.delete('bidStatus'); else next.set('bidStatus', key);
+    setSearchParams(next);
+  };
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);

@@ -117,6 +117,11 @@ export default function AppShell({ title, subtitle, back, right, tone = 'light',
   const goBack = () => {
     const st = window.history.state;
     const deep = !!st && st.idx > 0;
+    if (!isBrand) {
+      if (deep) navigate(-1);
+      else navigate(typeof back === 'string' ? back : home.to, { replace: true });
+      return;
+    }
     if (typeof back === 'string') { if (deep && st.ugcPrev === back) navigate(-1); else navigate(back); return; }
     if (deep) navigate(-1); else navigate(home.to, { replace: true });
   };
@@ -125,6 +130,8 @@ export default function AppShell({ title, subtitle, back, right, tone = 'light',
   const goTab = (t) => {
     const onTabRoot = tabs && !back && TABS.some((x) => isOn(x, pathname));
     if (onTabRoot && isOn(t, pathname)) { bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    // Creator tabs are visits: keep each one so Back retraces the actual route.
+    if (!isBrand) { navigate(t.to); return; }
     const fromHome = onTabRoot && isOn(home, pathname);
     if (t === home) {
       if (onTabRoot && location.state?.ugcFromHome && window.history.state?.idx > 0) navigate(-1);

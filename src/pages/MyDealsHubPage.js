@@ -119,13 +119,13 @@ export default function MyDealsHubPage() {
 
   // Deep-link a tab via ?tab=requested (booking-request notifications land here).
   const tabParam = searchParams.get('tab');
-  const [tab, setTab] = useState(TABS.some((t) => t.key === tabParam) ? tabParam : 'active');
+  const tab = TABS.some((t) => t.key === tabParam) ? tabParam : 'active';
 
   const openTab = (key) => {
-    setTab(key);
+    if (key === tab) return;
     const next = new URLSearchParams(searchParams);
     if (key === 'active') next.delete('tab'); else next.set('tab', key);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
   };
 
   useLiveEffect(() => {

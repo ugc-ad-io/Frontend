@@ -60,7 +60,7 @@ export default function CampaignView() {
   }, [canApply, isCreator]);
 
   const close = useCallback(() => {
-    if (window.history.length > 1) navigate(-1);
+    if (window.history.state?.idx > 0) navigate(-1);
     else navigate(user?.role === 'business' ? '/brand-home' : '/browse-briefs', { replace: true });
   }, [navigate, user?.role]);
   const toggleSave = (b) => { const s = toggleSavedBrief(b); setSavedIds(getSavedIds()); toast.success(s ? 'Saved to your list' : 'Removed from saved'); };
@@ -74,6 +74,7 @@ export default function CampaignView() {
       <>
         <AppShell back title="Brief" tabs={false}><span /></AppShell>
         <BriefDetail
+          routed
           brief={brief}
           saved={savedIds.has(String(brief.id))}
           onToggleSave={toggleSave}

@@ -163,7 +163,7 @@ function OrdersList() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const tabParam = searchParams.get('tab');
-  const [tab, setTab] = useState(TABS.some((t) => t.key === tabParam) ? tabParam : 'active');
+  const tab = TABS.some((t) => t.key === tabParam) ? tabParam : 'active';
   const fetching = useRef(false);
 
   const fetchDeals = async () => {
@@ -198,10 +198,10 @@ function OrdersList() {
   const awaitingReply = requested.filter((d) => bookingStatus(d) === 'pending_creator').length;
 
   const openTab = (key) => {
-    setTab(key);
+    if (key === tab) return;
     const next = new URLSearchParams(searchParams);
     if (key === 'active') next.delete('tab'); else next.set('tab', key);
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
   };
   const openDeal = (d, extra) => {
     const id = d?.campaign?.id || dealKey(d);

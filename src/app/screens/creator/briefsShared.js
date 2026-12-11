@@ -74,7 +74,7 @@ export function BriefTabs({ active, counts = {} }) {
   return (
     <div className="ap-bf-tabs" role="tablist" aria-label="Find briefs">
       {items.map(([key, label]) => (
-        <button key={key} type="button" role="tab" aria-selected={active === key} className={`ap-bf-tab${active === key ? ' is-on' : ''}`} onClick={() => active !== key && navigate(TAB_TO[key], { replace: true })}>
+        <button key={key} type="button" role="tab" aria-selected={active === key} className={`ap-bf-tab${active === key ? ' is-on' : ''}`} onClick={() => active !== key && navigate(TAB_TO[key])}>
           {label}{counts[key] != null && <i>{counts[key]}</i>}
         </button>
       ))}
@@ -162,8 +162,9 @@ const fmtDay = (d) => {
 const listVal = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));
 const filled = (rows) => rows.filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '');
 
-export function BriefDetail({ brief: b, saved, onToggleSave, onClose, onApply, applying = false }) {
-  useAppBack(true, onClose);
+export function BriefDetail({ brief: b, saved, onToggleSave, onClose, onApply, applying = false, routed = false }) {
+  // A routed brief already owns a history entry; only inline overlays need another.
+  useAppBack(!routed, onClose);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     const prev = document.body.style.overflow;

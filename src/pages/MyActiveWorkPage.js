@@ -1,6 +1,6 @@
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
 import { Clock } from 'lucide-react';
@@ -92,11 +92,20 @@ export default function MyActiveWorkPage() {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [tab, setTab] = useState('active');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab = TABS.some((t) => t.key === tabParam) ? tabParam : 'active';
   // Land on the Requests tab once if there's a booking waiting on the creator — the
   // whole point of the "New booking request" notification is to not miss it. Only
   // fires on the first load that has requests; manual tab switches stick after that.
-  const autoTabbed = useRef(false);
+  const autoTabbed = useRef(searchParams.has('tab'));
+  const setTab = (key) => {
+    autoTabbed.current = true;
+    if (key === tab) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', key);
+    setSearchParams(next);
+  };
 
   useLiveEffect(() => {
     if (user?.approval_status && user.approval_status !== 'approved') { setLoading(false); return undefined; }
@@ -119,12 +128,14 @@ export default function MyActiveWorkPage() {
   };
 
   useEffect(() => {
-    if (autoTabbed.current || loading) return;
+    if (autoTabbed.current || loading || searchParams.has('tab')) return;
+    autoTabbed.current = true;
     if (campaigns.some(needsCreatorResponse)) {
-      autoTabbed.current = true;
-      setTab('requests');
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'requests');
+      setSearchParams(next, { replace: true });
     }
-  }, [campaigns, loading]);
+  }, [campaigns, loading, searchParams, setSearchParams]);
 
   const counts = useMemo(() => {
     const o = {};

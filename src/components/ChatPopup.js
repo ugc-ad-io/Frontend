@@ -10,6 +10,7 @@ import CreatorProfileModal from './CreatorProfileModal';
 import { findContactInfo } from './RevisionRequestModal';
 import PhotoOrInitial from './PhotoOrInitial';
 import SafetyMenu from './SafetyMenu';
+import CreatorChatBadges from './CreatorChatBadges';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -58,24 +59,26 @@ function ActionCardMini({ card }) {
 export default function ChatPopup({ user, onClose, dealId = null, title = '' }) {
   const { user: me } = useAuth();
   // The opener sometimes passes a bare { id } (e.g. from a deal/conversation row)
-  // with no name/photo — fetch the peer's profile to fill both in.
+  // with no name/photo. Brands also need the profile's verification and level.
   const [peer, setPeer] = useState(null);
   useLiveEffect(() => {
     const needName = !user.name || user.name === 'Creator';
     const needPhoto = !user.photo;
-    if (!user.id || !(needName || needPhoto)) return undefined;
+    if (!user.id || !(needName || needPhoto || me?.role === 'business')) return undefined;
     let alive = true;
     axios.get(`${API}/profile/${user.id}`).then((r) => {
       if (!alive) return;
       const d = r.data || {};
       const prof = d.profile || {};
       setPeer({
+        ...d,
+        id: user.id,
         name: d.nickname || d.name || prof.full_name || prof.fullName || '',
         photo: d.profile_photo || d.profile_picture || prof.profile_photo || prof.profile_picture || '',
       });
     }).catch(() => {});
     return () => { alive = false; };
-  }, [user.id, user.name, user.photo]);
+  }, [user.id, user.name, user.photo, me?.role]);
 
   // Mark the body while the chat is open so the creator profile's fixed bottom
   // "Send Message" bar (if the profile is still mounted behind) can be hidden.
@@ -175,6 +178,7 @@ export default function ChatPopup({ user, onClose, dealId = null, title = '' }) 
         <span className="cpop-ava"><PhotoOrInitial src={photo} initial={initial(peerName)} /></span>
         <div className="cpop-head-id">
           <strong>{title || peerName}</strong>
+          {me?.role === 'business' && <CreatorChatBadges creator={{ ...user, ...(peer?.id === user.id ? peer : {}) }} />}
           {title
             ? <small>with {peerName}</small>
             : <small>Direct message</small>}
@@ -268,7 +272,7 @@ export default function ChatPopup({ user, onClose, dealId = null, title = '' }) 
         .cpop-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #EDEDF6}
         .cpop-ava{width:40px;height:40px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;background:#ECEDFA;color:#4E60E6;font-weight:700}
         .cpop-ava img{width:100%;height:100%;object-fit:cover}
-        .cpop-head-id{min-width:0}
+        .cpop-head-id{min-width:0;flex:1}
         .cpop-head-id strong{display:block;font-family:'Readex Pro','Plus Jakarta Sans',sans-serif;font-weight:500;font-size:16px;color:#07074E;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .cpop-head-id small{color:#6E6E96;font-size:12.5px;display:flex;align-items:center;gap:5px}
         .cpop-note{background:#F3F3FF;color:#6E6E96;font-size:12px;line-height:1.45;padding:9px 12px;border-radius:12px}

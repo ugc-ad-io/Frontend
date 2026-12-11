@@ -9,7 +9,7 @@ import {
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
-import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
+import CreatorChatBadges from '../../../components/CreatorChatBadges';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { uploadMedia } from '../../../utils/upload';
 import { apiErrorMessage } from '../../../utils/apiError';
@@ -320,7 +320,7 @@ function Inbox({ user, conversations, loading, error, muted, onOpen, onRetry }) 
                   <span className="ap-mc-av" style={{ background: avatarColor(name) }}>{initialOf(name)}</span>
                   <span className="ap-mc-cb">
                     <span className="ap-mc-top">
-                      <strong>{name}</strong>{isBusiness && <CreatorVerifiedBadge creator={c} />}
+                      <strong>{name}</strong>{isBusiness && <CreatorChatBadges creator={c} />}
                       {isMuted && <BellOff size={13} aria-label="Muted" />}
                       <em className={unread ? 'is-new' : ''}>{timeAgo(c.timestamp || last.timestamp)}</em>
                     </span>
@@ -737,7 +737,7 @@ function Chat({ selectedId, conv, user, muted, isBlockedUser, onToggleMute, back
       bare
       tabs={false}
       back={back}
-      title={peerName}
+      title={<>{peerName}{isBusiness && <> <CreatorChatBadges creator={conv} userId={selectedId} /></>}</>}
       subtitle={subtitle}
       right={<button type="button" className="ap-bar-btn" aria-label="Chat options" onClick={() => setSheet('options')}><MoreHorizontal size={22} /></button>}
     >

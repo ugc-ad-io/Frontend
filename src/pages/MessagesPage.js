@@ -1,4 +1,4 @@
-import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
+import CreatorChatBadges from '../components/CreatorChatBadges';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -1068,7 +1068,7 @@ export default function MessagesPage() {
                   </div>
                   <div className="msg-conv-body">
                     <div className="msg-conv-top">
-                      <strong>{peerLabel(conv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={conv} />}
+                      <strong>{peerLabel(conv)}</strong>{isBusiness && <CreatorChatBadges creator={conv} />}
                       {mutedIds.has(conv.user_id) && <BellOff size={13} aria-label="Muted" style={{ flex: 'none', color: '#9296ba' }} />}
                       <span className="msg-time-ago">{timeAgo(conv.timestamp || conv.last_message?.timestamp)}</span>
                     </div>
@@ -1109,7 +1109,7 @@ export default function MessagesPage() {
               </div>
               <div className="msg-header-info">
                 <div>
-                  <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={selectedConv} />}
+                  <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorChatBadges creator={selectedConv} userId={selectedId} />}
                 </div>
                 {(selectedConv?.associated_deal_status || isMuted) ? (
                   <small className="msg-online" style={{ color: '#585c7e' }}>
@@ -1360,7 +1360,7 @@ export default function MessagesPage() {
                 <div className="cui-m-who-row">
                   <span className="cui-m-who-av" style={{ background: avatarColor(peerLabel(selectedConv)) }}>{getInitial(peerLabel(selectedConv))}</span>
                   <div>
-                    <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={selectedConv} />}
+                    <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorChatBadges creator={selectedConv} userId={selectedId} />}
                     {selectedConv?.associated_deal_status ? <small>{selectedConv.associated_deal_status}</small> : null}
                   </div>
                 </div>

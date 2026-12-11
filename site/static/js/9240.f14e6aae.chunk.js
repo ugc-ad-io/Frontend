@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkfrontend=self.webpackChunkfrontend||[]).push([[6567,9240],{21094:(e,n,s)=>{s.r(n),s.d(n,{default:()=>d});var a=s(73891),t=s(44414);function d(){return(0,t.jsx)(a.default,{endpoint:"/admin/my-assigned",heading:"My Users",subheading:"Creators & brands in the categories assigned to you"})}}}]);

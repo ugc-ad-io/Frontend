@@ -42,6 +42,8 @@ ENV CI=false
 # Source maps roughly double the output size and expose readable source in
 # production. Flip to true if you need to debug a deployed bundle.
 ENV GENERATE_SOURCEMAP=false
+# Leave room inside the 2 GB build container for native allocations and npm.
+ENV NODE_OPTIONS=--max-old-space-size=1536
 
 COPY . .
 

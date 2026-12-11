@@ -34,7 +34,20 @@ const webpackConfig = {
     alias: {
       '@': path.resolve(__dirname, 'src'),
     },
-    configure: (webpackConfig) => {
+    configure: (webpackConfig, { env }) => {
+      if (env === 'production') {
+        // The deployment builder has 2 GB RAM. Extra minifier processes each
+        // allocate their own heap and can get the entire build OOM-killed.
+        for (const minimizer of webpackConfig.optimization.minimizer || []) {
+          if (minimizer.options && 'parallel' in minimizer.options) {
+            minimizer.options.parallel = false;
+          }
+        }
+        webpackConfig.parallelism = 4;
+        if (webpackConfig.cache?.type === 'filesystem') {
+          webpackConfig.cache.maxMemoryGenerations = 0;
+        }
+      }
 
       // Disable hot reload completely if environment variable is set
       if (config.disableHotReload) {

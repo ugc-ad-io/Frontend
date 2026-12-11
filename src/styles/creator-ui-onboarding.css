@@ -170,6 +170,7 @@
 .cui-s-rate b{display:block;font-size:14px}
 .cui-s-rate small{display:block;font-size:12px;color:var(--s-muted)}
 .cui-s-money{flex:none;width:148px;height:46px;border-radius:14px;background:var(--s-field);border:1.5px solid transparent;display:flex;align-items:center;gap:6px;padding:0 14px;font-weight:700;font-size:16px}
+.cui-s-money-add{display:flex;align-items:center;gap:8px;flex:none;font-weight:700}
 .cui-s-money:focus-within{background:#fff;border-color:var(--s-primary);box-shadow:0 0 0 3px rgba(115,135,255,.2)}
 .cui-s-money.is-error{border-color:var(--s-danger);background:#fff}
 .cui-s-money input{flex:1;min-width:0;width:100%;height:100%;border:0;outline:0;background:transparent;font:inherit;text-align:right;color:inherit;padding:0}
@@ -299,6 +300,8 @@
   .cui-s-foot>span{display:none}
   .cui-s-rate{flex-wrap:wrap}
   .cui-s-money{width:100%}
+  .cui-s-money-add{width:100%}
+  .cui-s-money-add .cui-s-money{flex:1;min-width:0;width:auto}
   .cui-s-formside{padding:68px 16px 32px}
   .cui-s main.cui-s-formside{padding-left:16px!important;padding-right:16px!important}
   .cui-s-help{font-size:0}.cui-s-help a{font-size:13px}.cui-s-tag{white-space:nowrap}

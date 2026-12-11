@@ -595,8 +595,11 @@ export default function CreatorProfileSetup() {
                         <label htmlFor="editing-payout"><b>Additional editing payout per video</b></label>
                         <small>Extra if you also edit it (optional)</small>
                       </div>
-                      <span className="cui-s-money">
-                        +₹<input id="editing-payout" type="number" min="0" inputMode="numeric" value={data.editingPayout} onChange={(e) => set('editingPayout', e.target.value)} />
+                      <span className="cui-s-money-add">
+                        <span aria-hidden="true">+</span>
+                        <span className="cui-s-money">
+                          ₹<input id="editing-payout" type="number" min="0" inputMode="numeric" value={data.editingPayout} onChange={(e) => set('editingPayout', e.target.value)} />
+                        </span>
                       </span>
                     </div>
                   </div>

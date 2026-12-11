@@ -415,7 +415,7 @@ export default function CreatorSetup() {
           {err('rawPayout') && <span className="ap-ob-err">Enter a payout above 0</span>}
           <div className="ap-ob-rate">
             <div><label htmlFor="editing-payout"><b>Additional editing payout</b></label><small>Extra if you also edit it (optional)</small></div>
-            <span className="ap-ob-money">+₹<input id="editing-payout" type="number" min="0" inputMode="numeric" value={data.editingPayout} onChange={(e) => set('editingPayout', e.target.value)} /></span>
+            <span className="ap-ob-money-add"><span aria-hidden="true">+</span><span className="ap-ob-money">₹<input id="editing-payout" type="number" min="0" inputMode="numeric" value={data.editingPayout} onChange={(e) => set('editingPayout', e.target.value)} /></span></span>
           </div>
           {Number(data.rawPayout) > 0 && (
             <p className="ap-ob-fine">Brands see: from <strong>{money(data.rawPayout)}</strong>{Number(data.editingPayout) > 0 ? <> · with your edit <strong>{money(Number(data.rawPayout) + Number(data.editingPayout))}</strong></> : null} per video.</p>

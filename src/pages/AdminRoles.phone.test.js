@@ -54,7 +54,7 @@ test('phone team list shows masked cards; founder row explains its lock', async 
 test('Sales is selectable and saves the sales role', async () => {
   await click($('staff-card-u2'));
   const roleSelect = $('staff-detail-role');
-  expect(Array.from(roleSelect.options).some((option) => option.value === 'sales' && option.textContent === 'Sales')).toBe(true);
+  expect(Array.from(roleSelect.options).some((option) => option.value === 'sales' && option.textContent === 'Sales Executive')).toBe(true);
   await setValue(roleSelect, 'sales');
   expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/admin/staff/role'), {
     user_id: 'u2', admin_role: 'sales',

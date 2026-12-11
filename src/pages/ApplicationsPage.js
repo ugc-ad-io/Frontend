@@ -1222,6 +1222,8 @@ function ApplicationsPage() {
       return true;
     });
     rows = rows.sort((a, b) => {
+      const priority = x => x.sales_priority_review && !['approved', 'rejected'].includes(x.approval_status) ? 1 : 0;
+      if (priority(a) !== priority(b)) return priority(b) - priority(a);
       const am = new Date(appSubmitted(a) || 0).getTime() || 0;
       const bm = new Date(appSubmitted(b) || 0).getTime() || 0;
       return sortOrder === 'oldest' ? am - bm : bm - am;

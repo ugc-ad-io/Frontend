@@ -92,6 +92,7 @@ const AdminFinancials = lazy(() => import('./pages/AdminFinancials'));
 const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminNotificationTemplates = lazy(() => import('./pages/AdminNotificationTemplates'));
 const AdminRoles = lazy(() => import('./pages/AdminRoles'));
+const AdminSales = lazy(() => import('./pages/AdminSales'));
 const AdminReports = lazy(() => import('./pages/AdminReports'));
 const AdminAuditLog = lazy(() => import('./pages/AdminAuditLog'));
 const AdminProfiles = lazy(() => import('./pages/AdminProfiles'));
@@ -232,6 +233,7 @@ const PUBLIC_PATHS = ['/', '/auth', '/creator', '/creator/signup', '/team/accept
 // Where each role lands after sign-in (mirrors routeForUser in pages/Auth.js).
 export function homeForUser(user) {
   const role = user?.role;
+  if (role === 'admin' && ['sales', 'sales_manager'].includes(user?.admin_role)) return '/dashboard/admin/sales';
   if (role === 'creator') return '/dashboard/creator';
   if (role === 'business') return '/brand-home';
   if (['admin', 'campaign_manager', 'support_staff'].includes(role)) return '/dashboard/admin';
@@ -427,6 +429,9 @@ function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to={homeForUser(user)} replace />;
   }
 
+  if (user.role === 'admin' && ['sales', 'sales_manager'].includes(user.admin_role) && pathname !== '/dashboard/admin/sales') {
+    return <Navigate to="/dashboard/admin/sales" replace />;
+  }
   return children;
 }
 
@@ -811,6 +816,10 @@ function App() {
             <Route
               path="/support"
               element={<ProtectedRoute allowedRoles={['creator', 'business']}><SupportCenter /></ProtectedRoute>}
+            />
+            <Route
+              path="/dashboard/admin/sales"
+              element={<ProtectedRoute allowedRoles={['admin']}><AdminSales /></ProtectedRoute>}
             />
             <Route
               path="/dashboard/admin/support"

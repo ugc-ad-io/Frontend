@@ -129,6 +129,7 @@ export default function Auth() {
   const { login, user } = useAuth();
   const online = useOnline();
   const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'signup');
+  const [salesReferral, setSalesReferral] = useState(() => searchParams.get('ref') || '');
   const [role, setRole] = useState(searchParams.get('role') === 'business' ? 'business' : 'creator');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
@@ -168,7 +169,7 @@ export default function Auth() {
   const socialLogin = async (provider, body, label) => {
     setLoading(true);
     try {
-      const { data } = await axios.post(`${API}/auth/${provider}`, body);
+      const { data } = await axios.post(`${API}/auth/${provider}`, { ...body, ...(body.role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}) });
       if (data.requires_2fa) {
         socialRef.current = { provider, body };
         setTotpCode('');
@@ -254,7 +255,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
+        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
       const { data } = await axios.post(`${API}${endpoint}`, payload);
       if (isLogin && data.requires_2fa) {
         socialRef.current = null;
@@ -533,6 +534,9 @@ export default function Auth() {
           <div className="ap-auth-pad">
             {google}
             {emailField('email', 'Work email')}
+            {role === 'business' && <Field id="sales-referral" label="Sales referral code (optional)">
+              <span className="ap-auth-box"><input id="sales-referral" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" /></span>
+            </Field>}
             <div className="ap-auth-phone">
               <Field id="dial" label="Code">
                 <span className="ap-auth-box">

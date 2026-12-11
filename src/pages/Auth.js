@@ -103,6 +103,7 @@ const authError = (error, fallback) => (error?.response
 export default function Auth() {
   const [searchParams] = useSearchParams();
   const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'signup');
+  const [salesReferral, setSalesReferral] = useState(() => searchParams.get('ref') || '');
   const [role, setRole] = useState(searchParams.get('role') === 'business' ? 'business' : 'creator');
   // Deep-link straight into code entry: the reset-code email links here as
   // ?view=reset&email=…, so a team member lands on "enter code + new password"
@@ -160,7 +161,7 @@ export default function Auth() {
   const socialLogin = async (provider, body, label) => {
     setLoading(true);
     try {
-      const { data } = await axios.post(`${API}/auth/${provider}`, body);
+      const { data } = await axios.post(`${API}/auth/${provider}`, { ...body, ...(body.role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}) });
       if (data.requires_2fa) {
         socialRef.current = { provider, body };
         setTotpCode('');
@@ -260,7 +261,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
+        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
 
       const { data } = await axios.post(`${API}${endpoint}`, payload);
 
@@ -563,6 +564,10 @@ export default function Auth() {
             />
           </motion.div>
 
+          {!isLogin && role === 'business' && <div className="ap-field">
+            <label className="ap-label" htmlFor="sales-referral">Sales referral code (optional)</label>
+            <input id="sales-referral" className="ap-input" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" />
+          </div>}
           {/* Mobile number — signup only, required, no OTP */}
           <AnimatePresence>
             {!isLogin && (

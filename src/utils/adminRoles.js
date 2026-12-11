@@ -2,14 +2,15 @@
 // ugc-b/Backend/utils/adminRoles.js. Used to gate sidebar tabs and action
 // buttons. Keep the two in sync.
 
-export const ADMIN_ROLES = ['founder', 'ops_senior', 'ops_regular', 'finance', 'sales', 'custom'];
+export const ADMIN_ROLES = ['founder', 'ops_senior', 'ops_regular', 'finance', 'sales', 'sales_manager', 'custom'];
 
 export const ROLE_LABELS = {
   founder: 'Founder / Admin',
   ops_senior: 'Ops (Senior)',
   ops_regular: 'Operations Team',
   finance: 'Finance',
-  sales: 'Sales',
+  sales: 'Sales Executive',
+  sales_manager: 'Sales Manager',
   custom: 'Custom Admin',
 };
 
@@ -19,6 +20,7 @@ export const DISPUTE_CAP = {
   ops_regular: 25000,
   finance: 0,
   sales: 0,
+  sales_manager: 0,
   custom: 25000,
 };
 
@@ -69,7 +71,8 @@ const CAPS = {
     'release_payouts', 'generate_reports', 'content_moderation', 'view_audit',
   ],
   finance: ['view_financials', 'generate_reports', 'export_tax', 'view_audit'],
-  sales: [], // Permissions will be defined with the sales workflow.
+  sales: ['manage_sales'],
+  sales_manager: ['manage_sales'],
   custom: [], // resolved from the user's own admin_caps
 };
 
@@ -119,8 +122,13 @@ export const ROLE_MATRIX = [
   },
   {
     role: 'sales',
-    canDo: 'Sales role reserved; functionality and access to be configured',
-    cannotDo: 'No feature permissions assigned yet',
+    canDo: 'Own leads, referred brands, recharge earnings, monthly targets and sales assets',
+    cannotDo: 'Other salespeople’s leads, creator payouts, platform margins, commission rates or discount approvals',
+  },
+  {
+    role: 'sales_manager',
+    canDo: 'Team leads, assignments, disputes, earnings, targets, leaderboard and sales assets',
+    cannotDo: 'Other teams, creator payouts, platform margins, commission rates or discount approvals',
   },
   {
     role: 'custom',

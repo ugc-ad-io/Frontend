@@ -24,6 +24,7 @@ const ROLE_TONE = {
   ops_regular: 'regular',
   finance: 'finance',
   sales: 'sales',
+  sales_manager: 'sales',
   custom: 'custom',
 };
 const ACCESS_MODE_LABELS = { view: 'View', edit: 'Edit', both: 'Both' };

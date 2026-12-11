@@ -34,10 +34,11 @@ test('Apple login exchanges the browser token and returns to the requested page'
 });
 
 test('brand Apple signup keeps the chosen role and starts profile setup', async () => {
-  mockParams = new URLSearchParams('mode=signup&role=business');
+  mockParams = new URLSearchParams('mode=signup&role=business&ref=UGCALICE');
   axios.post.mockResolvedValue({ data: { token: 'session', role: 'business', profile_completed: false } });
   await mount(); await clickApple();
   expect(axios.post.mock.calls[0][1].role).toBe('business');
+  expect(axios.post.mock.calls[0][1].referral_code).toBe('UGCALICE');
   expect(mockNavigate).toHaveBeenCalledWith('/profile-setup/business');
 });
 

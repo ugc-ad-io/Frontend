@@ -7,6 +7,7 @@ import { can, isFounder, ROLE_LABELS, normalizeRole } from '../utils/adminRoles'
 import useIsPhone from '../lib/useIsPhone';
 
 export const ADMIN_TABS = [
+  { id: 'sales', label: 'Sales', icon: TrendingUp, testId: 'tab-sales', slug: 'sales', cap: 'manage_sales' },
   { id: 'support', label: 'Support tickets', icon: MessageSquare, testId: 'tab-support', slug: 'support', cap: 'manage_support' },
   { id: 'stats',        label: 'Dashboard',      icon: TrendingUp,   testId: 'tab-stats',        slug: 'overview' },
   { id: 'applications', label: 'Applications',   icon: FileText,     testId: 'tab-applications', slug: 'applications', cap: 'review_applications' },
@@ -31,7 +32,7 @@ export const ADMIN_TABS = [
 
 // The modules this admin may open (same rules as the sidebar).
 export const visibleAdminTabs = (user) => ADMIN_TABS
-  .filter((tab) => !tab.cap || can(user, tab.cap))
+  .filter((tab) => ['sales', 'sales_manager'].includes(user?.admin_role) ? tab.id === 'sales' : (!tab.cap || can(user, tab.cap)))
   // "My Users" is for role-limited admins with assigned categories; a
   // founder already has the full "Users" tab, so hide it for founders.
   .filter((tab) => !(tab.id === 'assigned' && isFounder(user)));
@@ -71,14 +72,18 @@ const HOME_PATHS = ['/dashboard/admin', '/dashboard/admin/overview', '/dashboard
 export function AdminMobileNav({ onMore, moreOpen = false }) {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/$/, '');
-  const links = [
+  const { user } = useAuth();
+  const salesLogin = ['sales', 'sales_manager'].includes(user?.admin_role);
+  const links = salesLogin ? [
+    { to: '/dashboard/admin/sales', label: 'Sales', icon: TrendingUp, active: path === '/dashboard/admin/sales' },
+  ] : [
     { to: '/dashboard/admin', label: 'Home', icon: Home, active: HOME_PATHS.includes(path) },
     { to: '/dashboard/admin/applications', label: 'Reviews', icon: Inbox, active: REVIEW_PATHS.includes(path) },
     { to: '/dashboard/admin/deals', label: 'Deals', icon: Briefcase, active: path.startsWith('/dashboard/admin/deals') },
   ];
   const onMain = links.some((link) => link.active);
   return (
-    <nav className="admin-mobile-nav" aria-label="Admin">
+    <nav className="admin-mobile-nav" aria-label="Admin" style={salesLogin ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } : undefined}>
       {links.map(({ to, label, icon: Icon, active }) => {
         const on = active && !moreOpen;
         return (
@@ -100,7 +105,7 @@ export function AdminMobileNav({ onMore, moreOpen = false }) {
 const MORE_GROUPS = [
   ['People', ['users', 'assigned', 'kyc', 'gst', 'support']],
   ['Operations', ['briefs', 'disputes', 'shipping', 'editing']],
-  ['Management', ['financials', 'reports', 'chat', 'audit']],
+  ['Management', ['sales', 'financials', 'reports', 'chat', 'audit']],
   ['Platform', ['roles', 'showcase', 'notifications', 'settings']],
 ];
 

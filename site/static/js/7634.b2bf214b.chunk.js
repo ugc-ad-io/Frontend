@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkfrontend=self.webpackChunkfrontend||[]).push([[7634],{47634:(t,e,n)=>{n.r(e),n.d(e,{default:()=>i});var c=n(22662),s=n(36083),k=n(91748),r=n(44414);function i(){const[t]=(0,c.ok)();return(0,r.jsx)(s.A,{children:(0,r.jsx)(k.J,{context:{ticketId:t.get("ticket")}},t.get("ticket")||"list")})}}}]);

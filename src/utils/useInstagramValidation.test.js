@@ -24,8 +24,8 @@ test.each(['https://www.instagram.com/golden.filter/', '@golden.filter'])(
       await act(async () => root.render(<Form value={value} />));
       await act(async () => host.querySelector('button').click());
       expect(host.firstChild.dataset.allowed).toBe('true');
-      expect(host.querySelector('output').dataset.status).toBe('warning');
-      expect(host.textContent).toContain('you can still submit');
+      expect(host.querySelector('output').dataset.status).toBeUndefined();
+      expect(host.querySelector('output').textContent).toBe('');
       expect(axios.post).toHaveBeenCalledWith('/api/validate/instagram', { username: 'golden.filter' });
       await act(async () => host.querySelector('button').click());
       expect(axios.post).toHaveBeenCalledTimes(1); // blur and submit reuse the same check
@@ -36,8 +36,8 @@ test.each(['https://www.instagram.com/golden.filter/', '@golden.filter'])(
 test.each([
   [{ data: { valid: true } }, null, 'valid', 'true'],
   [{ data: { valid: false, reason: 'not_found' } }, null, 'invalid', 'false'],
-  [null, new Error('timeout'), 'warning', 'true'],
-  [null, { response: { status: 503 } }, 'warning', 'true'],
+  [null, new Error('timeout'), undefined, 'true'],
+  [null, { response: { status: 503 } }, undefined, 'true'],
   [null, { response: { status: 401 } }, 'invalid', 'false'],
   [null, { response: { status: 403 } }, 'invalid', 'false'],
 ])('distinguishes confirmed, missing and temporarily unavailable accounts', async (response, error, status, allowed) => {
@@ -49,6 +49,7 @@ test.each([
     await act(async () => host.querySelector('button').click());
     expect(host.firstChild.dataset.allowed).toBe(allowed);
     expect(host.querySelector('output').dataset.status).toBe(status);
+    if (status === undefined) expect(host.querySelector('output').textContent).toBe('');
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 

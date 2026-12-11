@@ -24,19 +24,21 @@ export default function useInstagramValidation(value, api) {
       next = data.valid === true
         ? { status: 'valid', msg: 'Instagram account found.' }
         : data.uncertain === true
-          ? { status: 'warning', msg: "Instagram link format is valid. We couldn't confirm the account right now, but you can still submit." }
+          ? { status: 'warning' }
         : { status: 'invalid', msg: data.reason === 'not_found'
           ? "This Instagram account doesn't exist. Check the username."
           : "We couldn't confirm this Instagram account. Please try again before submitting." };
     } catch (error) {
       next = [401, 403].includes(error.response?.status)
         ? { status: 'invalid', msg: 'Please sign in again to continue.' }
-        : { status: 'warning', msg: "Instagram checking is unavailable. Your link format is valid and you can still submit." };
+        : { status: 'warning' };
     }
     if (current.current === snapshot) setResult({ value: snapshot, ...next });
     const canSubmit = current.current === snapshot && ['valid', 'warning'].includes(next.status);
     if (canSubmit) accepted.current = snapshot;
     return canSubmit;
   };
-  return { check, status: result?.value === value ? result : null };
+  // Temporary verification failures stay internal: both brand and creator forms
+  // may submit a valid link without showing an account-check warning.
+  return { check, status: result?.value === value && result?.status !== 'warning' ? result : null };
 }

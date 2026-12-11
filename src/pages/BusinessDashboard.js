@@ -1,3 +1,5 @@
+import useBidShortlist from '../utils/useBidShortlist';
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -152,7 +154,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
   const bids = campaign.bids || [];
   const isHired = (b) => hiredIds.includes(String(b.creator_id));
   const [tab, setTab] = useState('all');
-  const [shortlist, setShortlist] = useState(() => new Set());
+  const [shortlist, toggleShortlist] = useBidShortlist(campaign);
   // Seed from the persisted bid status so a decline survives a page refresh.
   const [declined, setDeclined] = useState(
     () => new Set(bids.filter((b) => b.status === 'declined').map((b) => b.id ?? b.creator_id))
@@ -166,7 +168,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
 
   const counts = {
     all: bids.filter(b => !declined.has(idOf(b)) && !isHired(b)).length,
-    shortlisted: bids.filter(b => shortlist.has(idOf(b)) && !isHired(b)).length,
+    shortlisted: bids.filter(b => shortlist.has(idOf(b))).length,
     responded: bids.filter(b => hasResponded(b) && !declined.has(idOf(b)) && !isHired(b)).length,
     accepted: bids.filter(isHired).length,
     declined: bids.filter(b => declined.has(idOf(b))).length,
@@ -182,7 +184,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
 
   const visible = bids.filter(b => {
     const id = idOf(b);
-    if (tab === 'shortlisted') return shortlist.has(id) && !isHired(b);
+    if (tab === 'shortlisted') return shortlist.has(id);
     if (tab === 'responded') return hasResponded(b) && !declined.has(id) && !isHired(b);
     if (tab === 'accepted') return isHired(b);
     if (tab === 'declined') return declined.has(id);
@@ -228,11 +230,7 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
       toast.error(apiErrorMessage(e, 'Could not decline this bid'));
     }
   };
-  const toggleShortlist = (id) => setShortlist(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+
 
   // A raw 24-char hex string is a Mongo ObjectId, not a real handle — never show it.
   const isObjectId = (s) => /^[0-9a-f]{24}$/i.test(String(s || ''));
@@ -314,14 +312,14 @@ function BidsCampaignCard({ campaign, creatorsById = {}, onAccept, onViewCampaig
           const reviews = Number(d.review_count || 0);
           return (
             <article key={id} className="bui-bid-row">
-              <div className="bui-bid-poster">
+              <button type="button" className="bui-bid-poster" aria-label={`View ${handleOf(bid)} profile`} onClick={() => onViewProfile(campaign.id, bid)}>
                 {poster ? <img src={img(poster)} alt="" /> : <b>{initialOf(bid)}</b>}
-              </div>
+              </button>
               <div className="bui-bid-body">
                 <div className="bui-bid-who2">
                   <span className="bui-ava34">{avatar ? <img src={img(avatar)} alt="" /> : initialOf(bid)}</span>
-                  <b>{handleOf(bid)}</b>
-                  {d.kyc_verified && <BadgeCheck size={16} className="bui-gig-kyc" aria-label="Identity verified" />}
+                  <button type="button" className="bui-text-link" onClick={() => onViewProfile(campaign.id, bid)}>{handleOf(bid)}</button>
+                  <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                   {lvl && <span className={`bui-lvl${d.ugcad_approved ? ' bui-lvl--elite' : ''}`}>{lvl}</span>}
                   {isTop && <span className="bui-status bui-status--top">Top match</span>}
                 </div>
@@ -619,7 +617,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
   const [selectedCreatorProfile, setSelectedCreatorProfile] = useState(null);
   const [chatWith, setChatWith] = useState(null); // opens the in-page chat popup
   const [modalView, setModalView] = useState(null); // { type: 'campaign'|'review'|'shipment', id } -> opens a page in a modal
-  const [bidCampaignId, setBidCampaignId] = useState(null); // Creator Bids: which campaign's bids are shown
+  const [bidCampaignId, setBidCampaignId] = useState(() => new URLSearchParams(window.location.search).get('campaign')); // Creator Bids: which campaign's bids are shown
   const [creatorsById, setCreatorsById] = useState({}); // creator id -> directory profile (photo, level, rating) for the bid rows
   useEffect(() => {
     if (page !== 'pending-bids') return undefined;
@@ -1807,7 +1805,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                             {photo && <img src={photo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                           </span>
                           <div className="bui-sb-who-t">
-                            <div><strong>{String(b.creator_name || 'Creator').trim().split(/\s+/)[0]}</strong><span className="bui-kind">{b.type_label}</span></div>
+                            <div><strong>{String(b.creator_name || 'Creator').trim().split(/\s+/)[0]}</strong><CreatorVerifiedBadge creator={b} /><span className="bui-kind">{b.type_label}</span></div>
                             <small>{b.campaign_name || b.deliverable_summary || 'Untitled brief'}</small>
                           </div>
                         </div>
@@ -1835,7 +1833,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
             // A multi-creator brief keeps taking bids for its open slots after the
             // first hire — filtering out anything with ANY selected_creator hid the
             // whole campaign the moment the brand accepted just one of several creators.
-            const bidCampaigns = campaigns.filter(c => c.bids && c.bids.length > 0 && isOpenForBids(c));
+            const bidCampaigns = campaigns.filter(c => c.bids && c.bids.length > 0 && !['draft', 'pending_approval', 'rejected', 'cancelled', 'banned'].includes(c.status));
             const hasOpenBids = (c) => (c.bids || []).some(b => !selectedCreators(c).includes(String(b.creator_id)));
             const current = bidCampaigns.find(c => c.id === bidCampaignId) || bidCampaigns.find(hasOpenBids) || bidCampaigns[0];
             return (
@@ -2239,7 +2237,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                           <i className={transaction.direction === 'debit' ? 'out' : 'in'}>{transaction.direction === 'debit' ? '−' : '+'}</i>
                           <b>{transaction.type}</b>
                         </span>
-                        <span data-label="Reference" className="bui-tref">{transaction.reference || '—'}</span>
+                        <span data-label="Reference" className="bui-tref">{[transaction.campaign_title, transaction.creator_name].filter(Boolean).join(' / ') || transaction.reference || '—'}</span>
                         <b data-label="Amount" className={`bui-tr-r bui-tamt ${transaction.direction === 'debit' ? 'out' : 'in'}`}>
                           {transaction.direction === 'debit' ? '−' : '+'}{formatMoney(transaction.amount)}
                         </b>
@@ -2276,6 +2274,8 @@ export default function BusinessDashboard({ page = 'overview' }) {
                       <div className="bui-sum">
                         <div><span>Direction</span><b>{txnDetail.direction === 'debit' ? 'Debit (out)' : 'Credit (in)'}</b></div>
                         <div><span>Date</span><b>{formatWalletDate(txnDetail.date)}</b></div>
+                        {txnDetail.campaign_title && <div><span>Campaign</span><b>{txnDetail.campaign_title}</b></div>}
+                        {txnDetail.creator_name && <div><span>Creator</span><b>{txnDetail.creator_name}</b></div>}
                         {txnDetail.reference && <div><span>Campaign / ref</span><b>{txnDetail.reference}</b></div>}
                         <div><span>Transaction ID</span><b className="bui-mono">{txnDetail.id}</b></div>
                       </div>
@@ -2302,7 +2302,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
               {(() => {
                 const shipCampaigns = campaigns.filter((c) => c.requires_shipment || c.shipment_option === 'yes');
                 // One row per hired creator (a multi-creator brief ships to each of them).
-                const ship = shipCampaigns.flatMap((c) => {
+                const ship = shipCampaigns.filter((c) => selectedCreators(c).length > 0).flatMap((c) => {
                   const ids = selectedCreators(c);
                   return ids.length > 1
                     ? ids.map((cid) => ({ c, key: `${c.id}~${cid}`, creatorId: cid }))
@@ -2391,7 +2391,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                                   <td data-label="Creator">
                                     <span className="bui-cell bui-cell--sm">
                                       <span className="bui-ava30"><PhotoOrInitial src={photo ? (photo.startsWith('http') ? photo : `${BACKEND_URL}${photo}`) : ''} initial={cinit(r)} /></span>
-                                      <b>{cname(r)}</b>
+                                      <b>{cname(r)}</b><CreatorVerifiedBadge creator={bidOf(r)} />
                                     </span>
                                   </td>
                                   <td data-label="Campaign"><span className="bui-cell-t">{c.title}</span></td>

@@ -51,6 +51,17 @@ test('phone team list shows masked cards; founder row explains its lock', async 
   expect($('staff-detail')).toBeNull();
 });
 
+test('Sales is selectable and saves the sales role', async () => {
+  await click($('staff-card-u2'));
+  const roleSelect = $('staff-detail-role');
+  expect(Array.from(roleSelect.options).some((option) => option.value === 'sales' && option.textContent === 'Sales')).toBe(true);
+  await setValue(roleSelect, 'sales');
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/admin/staff/role'), {
+    user_id: 'u2', admin_role: 'sales',
+  });
+  expect($('access-editor')).toBeNull();
+});
+
 test('choosing Custom opens the per-capability editor and Save posts once', async () => {
   await click($('staff-card-u2'));
   await setValue($('staff-detail-role'), 'custom');

@@ -1,3 +1,5 @@
+import { instagramError } from '../../../utils/instagram';
+import useInstagramValidation from '../../../utils/useInstagramValidation';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -18,12 +20,12 @@ const API = `${BACKEND_URL}/api`;
 const LINK_RE = {
   youtube: /^(https?:\/\/)?(www\.)?(youtube\.com\/(@[\w.-]+|channel\/|c\/|user\/)[\w./-]*|youtu\.be\/[\w-]+)\/?(?:[?#][^\s]*)?$/i,
   linkedin: /^(https?:\/\/)?(www\.)?linkedin\.com\/(in|company|pub|school)\/[\w%.-]+\/?(?:[?#][^\s]*)?$/i,
-  // Full profile link only, no bare @handle: a handle alone can't be opened to verify the account.
   instagram: /^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+\/?(?:[?#][^\s]*)?|@[a-z0-9._]{1,30})$/i,
   tiktok: /^(https?:\/\/)?(www\.)?tiktok\.com\/@?[\w.-]+\/?(?:[?#][^\s]*)?$|^@?[a-z0-9._]{1,30}$/i,
 };
 const linkError = (key, value) => {
   const v = String(value || '').trim();
+  if (key === 'instagram') return instagramError(v);
   if (!v || LINK_RE[key].test(v)) return '';
   return key === 'instagram' ? 'Enter an Instagram profile link or @username' : `Enter a valid ${key} link or @handle`;
 };
@@ -62,6 +64,7 @@ export default function CreatorSetup() {
     if (!['google', 'apple'].includes(user?.auth_provider)) return;
     setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
   }, [user]);
+  const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(data.links.instagram, API);
   const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
   const toggleIn = (field, value) => setData((d) => ({ ...d, [field]: d[field].includes(value) ? d[field].filter((v) => v !== value) : [...d[field], value] }));
 
@@ -184,6 +187,11 @@ export default function CreatorSetup() {
       return;
     }
     setSubmitting(true);
+    if (data.links.instagram.trim() && !(await checkInstagramLive())) {
+      setSubmitting(false);
+      toast.error('Please enter an Instagram account we can confirm.');
+      return;
+    }
     const styleValue = (v) => (v === 'custom' ? (data.customStyle.trim() || 'Custom') : v);
     const styles = data.contentStyles.map(styleValue);
     const niches = data.contentCategories;
@@ -293,8 +301,9 @@ export default function CreatorSetup() {
             <span className="ap-ob-lbl">Instagram profile <em>(Required)</em></span>
             <div className={`ap-ob-link${(showErrors && linkError('instagram', data.links.instagram)) || err('links') ? ' is-error' : ''}`}>
               <span className="ap-ob-link-b" style={{ background: 'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)' }}><Instagram size={18} /></span>
-              <input aria-label="Instagram profile link or username" autoCapitalize="none" autoCorrect="off" placeholder="@yourhandle or Instagram profile link" value={data.links.instagram} onChange={(e) => set('links', { ...data.links, instagram: e.target.value })} />
+              <input onBlur={checkInstagramLive} aria-label="Instagram profile link or username" autoCapitalize="none" autoCorrect="off" placeholder="@yourhandle or Instagram profile link" value={data.links.instagram} onChange={(e) => set('links', { ...data.links, instagram: e.target.value })} />
             </div>
+            {igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'ap-ob-err' : ''}>{igCheck.msg}</span>}
             {showErrors && linkError('instagram', data.links.instagram) && <span className="ap-ob-err">{linkError('instagram', data.links.instagram)}</span>}
             {extraLinks.map((l) => (
               <div key={l.id} className="ap-ob-link">

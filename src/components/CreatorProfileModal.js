@@ -253,7 +253,7 @@ function RevClip({ src: rawSrc }) {
  * Rich creator profile — banner + avatar + stats + Videos/Details tabs.
  * Fetches /profile/:id. `asPage` renders it inline (no overlay) for the route page.
  */
-export default function CreatorProfileModal({ id, fallbackName, photo, onClose, onMessage, onBegin, onEdit, asPage = false, editable = false }) {
+function CreatorProfileContent({ id, fallbackName, photo, onClose, onMessage, onBegin, onEdit, asPage = false, editable = false }) {
   const { user: viewer } = useAuth();
   const navigate = useNavigate();
   const handleClose = () => {
@@ -1616,4 +1616,16 @@ export default function CreatorProfileModal({ id, fallbackName, photo, onClose, 
 
   if (asPage) return <div className="cpm-page">{content}</div>;
   return <div className="cpm-ov" onClick={handleClose}>{content}</div>;
+}
+
+
+// Every brand "View profile" action opens the same complete profile route.
+export default function CreatorProfileModal(props) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const fullPage = ['business', 'brand'].includes(user?.role) && !props.editable && Boolean(props.id);
+  useEffect(() => {
+    if (fullPage) navigate(`/dashboard/business/creator/${props.id}`);
+  }, [fullPage, props.id, navigate]);
+  return fullPage ? null : <CreatorProfileContent {...props} />;
 }

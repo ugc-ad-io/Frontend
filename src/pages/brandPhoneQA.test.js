@@ -89,10 +89,11 @@ describe('walletStatementCsv', () => {
   test('has a header, signs by direction and keeps free text from becoming a formula', () => {
     const csv = walletStatementCsv([
       { id: 't1', date: '2026-10-01T10:00:00Z', type: 'Wallet Recharge', reference: 'pay_1', amount: 10000, direction: 'credit', status: 'success' },
-      { id: 't2', date: '2026-10-02', type: 'Escrow', reference: '=HYPERLINK("x")', amount: 2500.5, direction: 'debit' },
+      { id: 't2', date: '2026-10-02', type: 'Escrow', campaign_title: 'Serum launch', creator_name: 'Arushi', reference: '=HYPERLINK("x")', amount: 2500.5, direction: 'debit' },
     ]).split('\r\n');
-    expect(csv[0]).toBe('Date,Type,Reference,Direction,Amount (INR),Status,Transaction ID');
-    expect(csv[1]).toBe('2026-10-01,Wallet Recharge,pay_1,Credit,10000.00,success,t1');
+    expect(csv[0]).toBe('Date,Type,Campaign,Creator,Reference,Direction,Amount (INR),Status,Transaction ID');
+    expect(csv[1]).toBe('2026-10-01,Wallet Recharge,,,pay_1,Credit,10000.00,success,t1');
+    expect(csv[2]).toContain('Escrow,Serum launch,Arushi,');
     expect(csv[2]).toContain(',Debit,2500.50,success,t2');
     expect(csv[2]).toContain('\'=HYPERLINK');
     expect(walletStatementCsv([]).split('\r\n')).toHaveLength(1);

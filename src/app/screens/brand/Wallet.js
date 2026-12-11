@@ -196,7 +196,7 @@ export default function BrandWallet() {
               <button key={t.id} type="button" className="ap-row ap-wl-trow" onClick={() => setDetail(t)}>
                 <span className="ap-wl-ic ap-wl-ic--sm">{t.direction === 'debit' ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}</span>
                 <span className="ap-row-t">
-                  <b>{t.type}{t.reference ? ` · ${t.reference}` : ''}</b>
+                  <b>{t.type}{t.campaign_title || t.creator_name ? ` · ${[t.campaign_title, t.creator_name].filter(Boolean).join(' / ')}` : t.reference ? ` · ${t.reference}` : ''}</b>
                   <small>{fmtDate(t.date)} <span className={`ap-pill ${pillFor(t.status)}`}>{cap(lc(t.status || 'success'))}</span></small>
                 </span>
                 <span className={`ap-wl-amt ${t.direction === 'debit' ? '' : 'ap-wl-in'}`}>{t.direction === 'debit' ? '−' : '+'}{money(t.amount)}</span>
@@ -262,6 +262,8 @@ export default function BrandWallet() {
             <dl className="ap-wl-dl">
               <div><dt>Direction</dt><dd>{detail.direction === 'debit' ? 'Debit (out)' : 'Credit (in)'}</dd></div>
               <div><dt>Date</dt><dd>{fmtDate(detail.date)}</dd></div>
+              {detail.campaign_title && <div><dt>Campaign</dt><dd>{detail.campaign_title}</dd></div>}
+              {detail.creator_name && <div><dt>Creator</dt><dd>{detail.creator_name}</dd></div>}
               {detail.reference ? <div><dt>Campaign / ref</dt><dd>{detail.reference}</dd></div> : null}
               <div><dt>Transaction ID</dt><dd className="ap-wl-mono">{detail.id}</dd></div>
             </dl>

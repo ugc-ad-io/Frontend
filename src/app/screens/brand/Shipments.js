@@ -6,6 +6,7 @@ import { AlertTriangle, Check, Info, Package } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
@@ -249,7 +250,7 @@ export default function BrandShipmentsApp() {
   };
 
   const rowsOf = (list) => list
-    .filter((c) => c.requires_shipment || c.shipment_option === 'yes')
+    .filter((c) => (c.requires_shipment || c.shipment_option === 'yes') && selectedCreators(c).length > 0)
     .flatMap((c) => {
       const ids = selectedCreators(c);
       const multi = ids.length > 1;
@@ -258,7 +259,7 @@ export default function BrandShipmentsApp() {
         const d = dir[cid] || {};
         const nm = String(d.handle || bid.creator_name || bid.creator_nickname || (cid ? 'Creator' : 'Not selected')).replace(/^@+/, '').trim();
         return {
-          c, creatorId: cid, multi, key: multi ? `${c.id}~${cid}` : c.id,
+          c, creatorId: cid, creator_kyc_verified: bid.creator_kyc_verified, multi, key: multi ? `${c.id}~${cid}` : c.id,
           name: cid ? (nm.split(/\s+/)[0] || nm) : nm,
           photo: d.avatar || bid.creator_photo || bid.profile_photo || '',
         };
@@ -368,7 +369,7 @@ export default function BrandShipmentsApp() {
                       <article key={r.key} className="ap-card" data-testid={`shipment-${r.key}`}>
                         <div className="ap-wk-ship-top">
                           <Avatar name={r.name} src={r.photo ? assetUrl(r.photo) : ''} size={40} />
-                          <div><b>{r.name}</b><small>{r.c.title}</small></div>
+                          <div><b>{r.name}</b><CreatorVerifiedBadge creator={r} /><small>{r.c.title}</small></div>
                           {eta ? <div className="ap-wk-ship-eta">{st === 'delivered' ? 'Delivered' : 'Arrives'}<br />{eta}</div> : <span className={`ap-pill ${pill.c}`}>{pill.t}</span>}
                         </div>
                         {real && st !== 'pending' ? (

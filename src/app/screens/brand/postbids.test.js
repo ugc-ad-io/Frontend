@@ -64,7 +64,7 @@ test('post a campaign: a complete draft reviews with the escrow total and publis
   localStorage.setItem('ugcad-brand-brief-draft-v2', JSON.stringify({
     campaignName: 'Glow Serum Launch', productType: 'physical', productName: 'Glow Serum 30ml', campaignHook: 'Start with a morning routine moment',
     category: 'Skincare', productDescription: 'A lightweight vitamin C serum for daily use.', keyMessage: 'Visible glow in two weeks', objectives: ['Awareness'],
-    targetAudience: 'Urban women aged 25-35 who care about clean skincare and follow beauty creators on Instagram daily.',
+    targetAudience: '30s',
     deliverables: [{ id: 'd1', type: 'Reel (9:16, under 30s)', quantity: 2, duration: '15-20 seconds', aspectRatios: ['9:16'], editedRequired: false, editedBy: 'creator' }],
     visibilitySeconds: '5 sec', productNames: 'Glow Serum', callToAction: 'Visit website', ctaLink: 'https://glowlabs.in', tones: ['Casual'], pacing: 'Medium',
     platforms: ["Brand's own Instagram"], rightsDuration: '3 months', exclusivity: 'None', modificationRights: 'No (use as-is)', creatorLevel: 'Any', qualityTier: 'A',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import BrandCreatorProfile from '../components/BrandCreatorProfile';
 import ChatPopup from '../components/ChatPopup';
@@ -11,8 +11,9 @@ import PlanBrief from './PlanBrief';
  */
 export default function CreatorProfilePage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const [chatWith, setChatWith] = useState(null);
-  const [briefOpen, setBriefOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(() => params.get('brief') === '1');
 
   return (
     <BrandTopNavLayout>

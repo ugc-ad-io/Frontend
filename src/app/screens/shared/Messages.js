@@ -9,6 +9,7 @@ import {
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { uploadMedia } from '../../../utils/upload';
 import { apiErrorMessage } from '../../../utils/apiError';
@@ -319,7 +320,7 @@ function Inbox({ user, conversations, loading, error, muted, onOpen, onRetry }) 
                   <span className="ap-mc-av" style={{ background: avatarColor(name) }}>{initialOf(name)}</span>
                   <span className="ap-mc-cb">
                     <span className="ap-mc-top">
-                      <strong>{name}</strong>
+                      <strong>{name}</strong>{isBusiness && <CreatorVerifiedBadge creator={c} />}
                       {isMuted && <BellOff size={13} aria-label="Muted" />}
                       <em className={unread ? 'is-new' : ''}>{timeAgo(c.timestamp || last.timestamp)}</em>
                     </span>
@@ -381,7 +382,8 @@ function Chat({ selectedId, conv, user, muted, isBlockedUser, onToggleMute, back
   const fetchMessages = async () => {
     try {
       const res = await axios.get(`${API}/chat/${selectedId}`);
-      setMessages(Array.isArray(res.data) ? res.data : []);
+      const incoming = Array.isArray(res.data) ? res.data : [];
+      setMessages((previous) => JSON.stringify(previous) === JSON.stringify(incoming) ? previous : incoming);
       setMsgError('');
     } catch (err) {
       setMsgError(offline(err, 'Could not load this conversation.'));
@@ -420,10 +422,9 @@ function Chat({ selectedId, conv, user, muted, isBlockedUser, onToggleMute, back
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
       return;
     }
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
     const added = messages.length - prevCount.current;
     prevCount.current = messages.length;
-    if (atBottom && !scrolledUp.current) endRef.current?.scrollIntoView?.({ behavior: Math.abs(added) > 2 ? 'auto' : 'smooth' });
+    if (added > 0 && !scrolledUp.current) el.scrollTo?.({ top: el.scrollHeight, behavior: added > 2 ? 'auto' : 'smooth' });
   }, [messages, typing]);
   const onScroll = () => {
     const el = boxRef.current;

@@ -1,4 +1,6 @@
 import { mediaUrl } from '../utils/mediaUrl';
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
+import CampaignResumeRequest from '../components/CampaignResumeRequest';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -755,8 +757,8 @@ export default function BrandCampaignDetail() {
   // ── Campaign detail (design board 05): stage bar, "your turn" banner, shipping, hired creator, open slots ──
   const dealIdxNow = deal ? dealStateIndex(deal.current_state) : -1;
   const baseStage = campaignStage(campaign, shipped);
-  const stageIdx = dealIdxNow >= 6 ? 5 : dealIdxNow >= 4 ? 4 : dealIdxNow >= 3 ? 3 : dealIdxNow >= 1 ? 2 : baseStage.idx;
-  const requiresShipHere = Boolean(campaign.requires_shipment || ship.required);
+  const stageIdx = baseStage.idx;
+  const requiresShipHere = Boolean(campaign.requires_shipment || campaign.shipment_required || campaign.shipment_option === 'yes');
   const stageLabels = stageLabelsFor(requiresShipHere);
   const shownStageIdx = stageIndexFor(stageIdx, requiresShipHere);
   const heroThumb = campaign.image_url || campaign.product_image || (campaign.product_images || [])[0] || campaign.cover_image || campaign.brand_logo_url || campaign.brand_logo;
@@ -765,7 +767,7 @@ export default function BrandCampaignDetail() {
   let turn = null;
   if (!isDraft) {
     if (stageIdx === 1 && openBids.length > 0) {
-      turn = { title: 'Your turn: pick a creator', sub: `${openBids.length} creator${openBids.length === 1 ? '' : 's'} applied. You're only charged when you pick someone.`, cta: 'Compare bids', run: () => navigate('/dashboard/business/pending-bids') };
+      turn = { title: 'Your turn: pick a creator', sub: `${openBids.length} creator${openBids.length === 1 ? '' : 's'} applied. You're only charged when you pick someone.`, cta: 'Compare bids', run: () => navigate(`/dashboard/business/pending-bids?campaign=${campaign.id}`) };
     } else if (stageIdx === 2 && requiresShipHere && creatorSelected && !shipped) {
       turn = { title: `Your turn: ship the product to ${creatorName}`, sub: 'Filming starts as soon as it arrives.', cta: 'Ship product', run: () => setShipmentOpen(true) };
     } else if (stageIdx === 4 && wsStatus === 'pending_review') {
@@ -788,7 +790,7 @@ export default function BrandCampaignDetail() {
             <span className="bui-dthumb">{heroThumb ? <img src={assetUrl(heroThumb)} alt="" /> : <b>{String(campaign.title || 'C').charAt(0).toUpperCase()}</b>}</span>
             <div className="bui-dhead-t">
               <div className="bui-dhead-meta">
-                <span className={`bui-status bui-status--${statusBadge(campaign.status).cls === 'live' || statusBadge(campaign.status).cls === 'done' ? 'ok' : statusBadge(campaign.status).cls === 'rejected' ? 'bad' : statusBadge(campaign.status).cls === 'review' ? 'warn' : 'muted'}`}>{statusBadge(campaign.status).label}</span>
+                <span className={`bui-status bui-status--${pill.tone}`}>{pill.text}</span>
                 <span className="bui-dhead-sub">CMP-{String(campaign.id || campaign._id || '').slice(-6).toUpperCase()} &middot; {isDraft ? 'Created' : 'Launched'} {fmtDate(campaign.createdAt || campaign.created_at)}{[campaign.product_category, campaign.video_format].filter(Boolean).length ? ` · ${[campaign.product_category, campaign.video_format].filter(Boolean).join(' · ')}` : ''}</span>
               </div>
               <h1 className="bui-h1 bui-h1--detail">{campaign.title}</h1>
@@ -805,6 +807,15 @@ export default function BrandCampaignDetail() {
           </div>
         </div>
 
+        <CampaignResumeRequest campaign={campaign} />
+
+        {!isDraft && !['paused', 'banned', 'cancelled', 'rejected', 'pending_approval'].includes(campaign.status) && (
+          <nav className="bui-campaign-actions" aria-label="Campaign actions">
+            <button type="button" className="bui-btn bui-btn--ghost" onClick={() => navigate(`/dashboard/business/pending-bids?campaign=${campaign.id}`)}>View bids</button>
+            {requiresShipHere && creatorSelected && <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setShipmentOpen(true)}>Shipment</button>}
+            <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setTab('work')}>{campaign.status === 'completed' ? 'Download files' : 'Work review'}</button>
+          </nav>
+        )}
         {/* UGC.ad-scripted brief waiting on the brand's sign-off. */}
         {campaign.status === 'awaiting_brand_confirmation' && (
           <ScriptConfirmCard campaign={campaign} onDone={load} />
@@ -1089,7 +1100,7 @@ export default function BrandCampaignDetail() {
                     <div className="bui-hired-tx">
                       <div className="bui-hired-name">
                         <span className="bui-ava30">{creatorPhoto(creator) ? <img src={creatorPhoto(creator)} alt="" /> : creatorName.charAt(0).toUpperCase()}</span>
-                        <b>{creatorName}</b>
+                        <button type="button" className="bui-text-link" onClick={() => navigate(`/dashboard/business/creator/${creator.id}`)}>{creatorName}</button><CreatorVerifiedBadge creator={creator} />
                       </div>
                       {creator.ugcad_approved
                         ? <span className="bui-badge bui-badge--choice">UGCAD.IO Choice</span>
@@ -1154,7 +1165,7 @@ export default function BrandCampaignDetail() {
                   )}
                 </div>
                 <div className="bui-btnrow">
-                  <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--grow" onClick={() => navigate('/dashboard/business/pending-bids')}>Compare bids</button>
+                  <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--grow" onClick={() => navigate(`/dashboard/business/pending-bids?campaign=${campaign.id}`)}>Compare bids</button>
                   {hiredIds.length > 0 && (
                     <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--grow bui-btn--quiet" onClick={finishHiring} disabled={finishing} data-testid="finish-hiring-btn">
                       {finishing ? 'Closing…' : `Finish with ${hiredIds.length}`}

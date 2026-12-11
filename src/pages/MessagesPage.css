@@ -755,7 +755,9 @@
     radial-gradient(rgba(7, 7, 78, 0.06) 1px, transparent 1px);
   background-size: 22px 22px;
   overscroll-behavior: contain;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+  direction: ltr;
 }
 
 .msg-bubble-row {

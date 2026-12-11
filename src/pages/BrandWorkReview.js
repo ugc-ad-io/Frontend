@@ -1,4 +1,5 @@
 import { mediaUrl } from '../utils/mediaUrl';
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -304,7 +305,7 @@ export default function BrandWorkReview() {
                       <h2 className="bui-wr-title">{it.title}</h2>
                       <div className="bui-wr-by">
                         <span className="bui-ava24"><PhotoOrInitial src={it.photo ? assetUrl(it.photo) : ''} initial="@" /></span>
-                        by <strong>{handleLabelSafe(it.creator)}</strong>
+                        by <strong>{handleLabelSafe(it.creator)}</strong><CreatorVerifiedBadge creator={it} />
                         <button type="button" className="bui-iconbtn-sq bui-iconbtn-sq--inline" aria-label={`Message ${handleLabelSafe(it.creator)}`} onClick={() => message(it)}><MessageSquare size={15} /></button>
                         <span>&middot; submitted {agoText(it.submittedAt)}</span>
                       </div>
@@ -314,8 +315,8 @@ export default function BrandWorkReview() {
                           <button key={`${f.kind}-${f.url}`} type="button" className="bui-fchip is-on" onClick={() => openFile({ ...it, files: [f.url] })}>{f.kind === 'raw' ? 'Raw file' : 'Edited file'}</button>
                         )) : (
                           <>
-                            <span className={`bui-fchip${hasRaw || it.stage === 'raw' ? ' is-on' : ''}`}>Raw file</span>
-                            <span className={`bui-fchip${hasEdited || (it.stage && it.stage !== 'raw') ? ' is-on' : ''}`}>Edited file</span>
+                            <button type="button" disabled={!(hasRaw || it.stage === 'raw')} className={`bui-fchip${hasRaw || it.stage === 'raw' ? ' is-on' : ''}`} onClick={() => openFile(it)}>Raw file</button>
+                            <button type="button" disabled={!(hasEdited || (it.stage && it.stage !== 'raw'))} className={`bui-fchip${hasEdited || (it.stage && it.stage !== 'raw') ? ' is-on' : ''}`} onClick={() => openFile(it)}>Edited file</button>
                           </>
                         )}
                       </div>

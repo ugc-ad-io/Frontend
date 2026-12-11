@@ -1,3 +1,5 @@
+import { instagramHandle, instagramError } from '../utils/instagram';
+import useInstagramValidation from '../utils/useInstagramValidation';
 ﻿import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -12,19 +14,7 @@ const API = `${BACKEND_URL}/api`;
 
 // Only accept genuine platform links / handles — no random URLs.
 const URL_RE = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i;                       // any valid website
-const IG_HANDLE_RE = /^@?[a-z0-9._]{1,30}$/i;
 
-const instagramHandle = (value) => String(value || '')
-  .trim()
-  .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
-  .replace(/^@/, '')
-  // A link copied from the app carries ?igsh=/&utm_source= tracking params; drop
-  // them (and any /reel/... path) or the leftovers fail IG_HANDLE_RE.
-  .replace(/[?#].*$/, '')
-  .replace(/\/.*$/, '')
-  .replace(/\/+$/, '');
-
-// iso = flagcdn country code (flags are image-based so they render on Windows too).
 const DIAL_CODES = [
   { iso: 'in', label: 'IN', code: '+91' },
   { iso: 'us', label: 'US', code: '+1' },
@@ -127,7 +117,7 @@ export default function BusinessProfileSetup() {
   // Live "is this real?" checks — the backend actually resolves the website and
   // looks up the Instagram handle. {status:'checking'|'valid'|'invalid'|'uncertain', msg}
   const [webCheck, setWebCheck] = useState(null);
-  const [igCheck, setIgCheck] = useState(null);
+  const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(form.instagram, API);
 
   const checkWebsiteLive = async () => {
     const v = form.website.trim();
@@ -141,18 +131,7 @@ export default function BusinessProfileSetup() {
     } catch { setWebCheck(null); }
   };
 
-  const checkInstagramLive = async () => {
-    const v = form.instagram.trim();
-    if (!v || !IG_HANDLE_RE.test(v)) { setIgCheck(null); return; }
-    const handle = instagramHandle(v);
-    setIgCheck({ status: 'checking' });
-    try {
-      const { data } = await axios.post(`${API}/validate/instagram`, { username: handle });
-      if (data.valid) setIgCheck({ status: 'valid', msg: 'Instagram account found.' });
-      else if (data.reason === 'not_found') setIgCheck({ status: 'invalid', msg: "This Instagram username doesn't exist." });
-      else setIgCheck({ status: 'uncertain', msg: "Format looks fine, but Instagram blocks automated checks so we can't confirm it exists." });
-    } catch { setIgCheck(null); }
-  };
+
 
   // Small status line rendered under the website / instagram fields.
   const CheckNote = ({ c }) => {
@@ -166,9 +145,7 @@ export default function BusinessProfileSetup() {
     website: !form.website.trim()
       ? 'Website is required'
       : (!URL_RE.test(form.website.trim()) ? 'Enter a valid website URL.' : ''),
-    instagram: form.instagram.trim() && !IG_HANDLE_RE.test(form.instagram.trim())
-      ? 'Enter a valid Instagram username, for example @yourbrand.'
-      : '',
+    instagram: instagramError(form.instagram),
     phone: !form.phone.trim() ? 'Phone number is required' : '',
     country: !form.country ? 'Country is required.' : '',
   };
@@ -176,6 +153,7 @@ export default function BusinessProfileSetup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) {
       toast.error('Please fill in the required fields');
@@ -187,6 +165,11 @@ export default function BusinessProfileSetup() {
       return;
     }
     setSubmitting(true);
+    if (form.instagram.trim() && !(await checkInstagramLive())) {
+      setSubmitting(false);
+      toast.error('Please enter an Instagram account we can confirm, or clear the optional field.');
+      return;
+    }
     // Backend validates website/instagram as URLs — a bare "www.business.com" (no scheme) fails
     // with a 422, so prepend https:// when the user omitted it.
     const withScheme = (u) => {
@@ -297,13 +280,13 @@ export default function BusinessProfileSetup() {
             <input
               id="bp-ig"
               className={inputCls('instagram', igCheck?.status === 'valid' ? ' su-input--ok' : '')}
-              placeholder="@yourbrand"
+              placeholder="@yourbrand or Instagram profile URL"
               value={form.instagram}
-              onChange={(e) => { set('instagram', e.target.value); setIgCheck(null); }}
+              onChange={(e) => { set('instagram', e.target.value); }}
               onBlur={checkInstagramLive}
             />
             <Err f="instagram" />
-            <CheckNote c={igCheck?.status === 'uncertain' ? null : igCheck} />
+            <CheckNote c={igCheck} />
           </div>
 
           <div className="su-row su-row--3">

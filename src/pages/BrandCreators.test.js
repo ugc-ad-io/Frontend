@@ -11,8 +11,9 @@ jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }))
 jest.mock('../components/BrandTopNavLayout', () => ({ children }) => <div>{children}</div>);
 jest.mock('../components/ChatPopup', () => () => null);
 let mockSearch = '';
+const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
-  useNavigate: () => jest.fn(),
+  useNavigate: () => mockNavigate,
   useSearchParams: () => [new URLSearchParams(mockSearch), jest.fn()],
   Link: ({ children, to, ...rest }) => <a href={typeof to === 'string' ? to : (to.search || '')} {...rest}>{children}</a>,
 }));
@@ -42,6 +43,25 @@ beforeAll(() => {
 });
 beforeEach(() => { jest.clearAllMocks(); mockSearch = ''; axios.get.mockResolvedValue({ data: creators }); });
 
+test('language filter selects several languages and visibly marks the active filter', async () => {
+  axios.get.mockResolvedValue({ data: [
+    { ...creators[0], languages: ['English'] },
+    { ...creators[1], languages: ['Hindi'] },
+    { id: 'c3', first_name: 'Zoya', languages: ['Tamil'] },
+  ] });
+  const { host, done } = await mount();
+  const filter = [...host.querySelectorAll('.bui-fbtn')].find((b) => b.textContent.includes('Language'));
+  await act(async () => filter.click());
+  const pick = (text) => [...document.querySelectorAll('.bui-chip')].find((b) => b.textContent === text);
+  await act(async () => pick('English').click());
+  await act(async () => pick('Hindi').click());
+  expect(pick('English').getAttribute('aria-pressed')).toBe('true');
+  expect(pick('Hindi').getAttribute('aria-pressed')).toBe('true');
+  expect(filter.classList.contains('is-on')).toBe(true);
+  expect([...host.querySelectorAll('.bui-reel-name')].map((n) => n.textContent)).toEqual(['Devanshika', 'Asha']);
+  await done();
+});
+
 test('creator card shows the whole name and the price per video, never a delivered count', async () => {
   const { host, done } = await mount();
   const names = [...host.querySelectorAll('.bui-reel-name')].map((n) => n.textContent);
@@ -52,10 +72,11 @@ test('creator card shows the whole name and the price per video, never a deliver
   await done();
 });
 
-test('no delivery data: no delivery text and the bar keeps the ID verified switch', async () => {
+test('verification remains available inside Creator details when delivery data is absent', async () => {
   const { host, done } = await mount();
   expect(host.querySelectorAll('.bui-reel-deliv')).toHaveLength(0);
-  expect(host.textContent).toContain('ID verified');
+  await act(async () => [...host.querySelectorAll('.bui-fbtn')].find((b) => b.textContent.includes('Creator details')).click());
+  expect(host.querySelector('[role="dialog"]').textContent).toContain('ID verified');
   expect(host.textContent).not.toContain('Delivers in 3 days');
   await done();
 });
@@ -64,8 +85,8 @@ test('delivery_days on the card shows "N-day delivery" and the Delivers in 3 day
   axios.get.mockResolvedValue({ data: [{ ...creators[0], delivery_days: 2 }, { ...creators[1], delivery_days: 5 }] });
   const { host, done } = await mount();
   expect([...host.querySelectorAll('.bui-reel-deliv')].map((n) => n.textContent)).toEqual(['· 2-day delivery', '· 5-day delivery']);
-  expect(host.textContent).not.toContain('ID verified');
-  const sw = [...host.querySelectorAll('button[role="switch"]')].find((b) => b.textContent.includes('Delivers in 3 days'));
+  await act(async () => [...host.querySelectorAll('.bui-fbtn')].find((b) => b.textContent.includes('Creator details')).click());
+  const sw = host.querySelector('.bui-filter-check input');
   await act(async () => sw.click());
   expect([...host.querySelectorAll('.bui-reel-name')].map((n) => n.textContent)).toEqual(['Devanshika']);
   await done();
@@ -93,5 +114,61 @@ test('the name row carries no category chips', async () => {
   const { host, done } = await mount();
   expect(host.querySelectorAll('.bui-reel-who .cat-rail')).toHaveLength(0);
   expect(host.querySelectorAll('.bui-reel-top .bui-badge').length).toBeGreaterThan(0);
+  await done();
+});
+
+
+test('all creator filters live within exactly four dropdowns; categories preserve search', async () => {
+  mockSearch = 'q=beauty&category=Fashion';
+  const { host, done } = await mount();
+  const tabs = [...host.querySelectorAll('.bui-fbtn')];
+  expect(tabs.map((b) => b.textContent)).toEqual(['Content style', 'Creator details', 'Budget', 'Language']);
+  expect(host.querySelector('.bsh-category-row')).toBeNull();
+  expect(host.querySelector('[role="switch"]')).toBeNull();
+  expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
+  await act(async () => tabs[0].click());
+  const dropdown = host.querySelector('[role="dialog"]');
+  expect(dropdown.textContent).toContain('Genres & categories');
+  const beauty = [...dropdown.querySelectorAll('button')].find((b) => b.textContent === 'Beauty');
+  await act(async () => beauty.click());
+  const params = new URLSearchParams(mockNavigate.mock.calls.at(-1)[0].search);
+  expect(params.get('category')).toBe('Beauty');
+  expect(params.get('q')).toBe('beauty');
+  await done();
+});
+
+test('dropdown closes on Escape or outside click and preserves selected values', async () => {
+  axios.get.mockResolvedValue({ data: [{ ...creators[0], languages: ['English'] }] });
+  const { host, done } = await mount();
+  const language = [...host.querySelectorAll('.bui-fbtn')].find((b) => b.textContent === 'Language');
+  await act(async () => language.click());
+  await act(async () => [...host.querySelectorAll('.bui-chip')].find((b) => b.textContent === 'English').click());
+  await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(language.getAttribute('aria-expanded')).toBe('false');
+  expect(language.getAttribute('aria-pressed')).toBe('true');
+  expect(document.activeElement).toBe(language);
+  await act(async () => language.click());
+  expect([...host.querySelectorAll('.bui-chip')].find((b) => b.textContent === 'English').getAttribute('aria-pressed')).toBe('true');
+  await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+  await done();
+});
+
+test('outside profile preview uses the banner card and opens the brief or full profile', async () => {
+  axios.get.mockImplementation(async (url) => ({ data: url.includes('/profile/') ? {
+    ...creators[0], kyc_verified: true, public_creator_id: 'UGC-42',
+    profile: { banner: '/banner.jpg', languages: ['English', 'Hindi'] },
+  } : creators }));
+  const { host, done } = await mount();
+  await act(async () => host.querySelector('.bui-reel-glass').click());
+  const card = document.querySelector('.bcq-profile-preview .creator-profile-card');
+  expect(card).not.toBeNull();
+  expect(card.querySelector('.cpc-banner img').getAttribute('src')).toContain('/banner.jpg');
+  expect(card.textContent).toContain('2 languages');
+  expect(card.textContent).toContain('Verified');
+  await act(async () => [...card.querySelectorAll('button')].find((b) => b.textContent === 'Send a brief').click());
+  expect(mockNavigate).toHaveBeenCalledWith('/dashboard/business/creator/c1?brief=1');
+  await act(async () => [...document.querySelectorAll('.bcq-actions button')].find((b) => b.textContent === 'View profile').click());
+  expect(mockNavigate).toHaveBeenCalledWith('/dashboard/business/creator/c1');
   await done();
 });

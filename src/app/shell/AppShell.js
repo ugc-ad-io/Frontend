@@ -34,7 +34,7 @@ const CREATOR_TABS = [
 // "More" sheet (opened from the avatar): everything that has no tab.
 const BRAND_MORE = [
   { label: 'Wallet', to: '/dashboard/business/wallet', icon: Wallet },
-  { label: 'Saved creators', to: '/dashboard/business/saved-creators', icon: Heart },
+  { label: 'Saved creators', to: '/dashboard/business/saved-creators', icon: Bookmark },
   { label: 'Work review', to: '/dashboard/business/work-review', icon: ClipboardCheck },
   { label: 'Creator bids', to: '/dashboard/business/pending-bids', icon: Users },
   { label: 'Sent briefs', to: '/dashboard/business/sent-briefs', icon: Send },

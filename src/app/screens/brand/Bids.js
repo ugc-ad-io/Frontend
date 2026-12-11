@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Star, BadgeCheck, MessageCircle, Info, Users } from 'lucide-react';
 import { useAuth } from '../../../App';
+import useBidShortlist from '../../../utils/useBidShortlist';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { isOpenForBids, selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../../../utils/campaignCreators';
@@ -46,12 +48,12 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
   const [tab, setTab] = useState('all');
   const [sort, setSort] = useState('match');
   // Shortlist is a local, per-visit helper (the website does not persist it either).
-  const [shortlist, setShortlist] = useState(() => new Set());
+  const [shortlist, toggleShortlist] = useBidShortlist(campaign);
   const hasResponded = (b) => !!(b.proposal && b.proposal.trim());
 
   const counts = {
     all: bids.filter((b) => !declined.has(idOf(b)) && !isHired(b)).length,
-    shortlisted: bids.filter((b) => shortlist.has(idOf(b)) && !isHired(b)).length,
+    shortlisted: bids.filter((b) => shortlist.has(idOf(b))).length,
     responded: bids.filter((b) => hasResponded(b) && !declined.has(idOf(b)) && !isHired(b)).length,
     accepted: bids.filter(isHired).length,
     declined: bids.filter((b) => declined.has(idOf(b))).length,
@@ -59,7 +61,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
 
   const visible = bids.filter((b) => {
     const id = idOf(b);
-    if (tab === 'shortlisted') return shortlist.has(id) && !isHired(b);
+    if (tab === 'shortlisted') return shortlist.has(id);
     if (tab === 'responded') return hasResponded(b) && !declined.has(id) && !isHired(b);
     if (tab === 'accepted') return isHired(b);
     if (tab === 'declined') return declined.has(id);
@@ -75,7 +77,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
       return sort === 'price-high' ? bv - av : av - bv;
     });
   }
-  const toggleShort = (id) => setShortlist((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleShort = toggleShortlist;
 
   const wanted = creatorsWanted(campaign);
   const pickBy = fmtDay(campaign.due_date || campaign.deadline);
@@ -154,7 +156,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
                     <div className="ap-cp-bid-who">
                       <span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}>{avatar ? <img src={assetUrl(avatar)} alt="" /> : initialOf(name)}</span>
                       <button type="button" className="ap-cp-namebtn" onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>{first}</button>
-                      {d.kyc_verified && <BadgeCheck size={16} color="#4e60e6" aria-label="Identity verified" />}
+                      <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                     </div>
                     {line && <div className="ap-cp-sub">{line}</div>}
                     <div className="ap-cp-bid-price">
@@ -167,6 +169,7 @@ function BidsBoard({ campaign, creatorsById, act, declined }) {
                 {isHired(bid) ? (
                   <div className="ap-cp-bid-act">
                     <span className="ap-pill ap-pill--ok">Accepted</span>
+                    <button type="button" className={`ap-cp-circ${isShort ? ' is-on' : ''}`} aria-label={isShort ? 'Remove from shortlist' : 'Shortlist'} aria-pressed={isShort} onClick={() => toggleShort(id)}><Star size={18} fill={isShort ? 'currentColor' : 'none'} /></button>
                     <button type="button" className="ap-btn ap-cp-42 ap-cp-soft" style={{ marginLeft: 'auto' }} onClick={() => navigate(ROUTES.chat(bid.creator_id))}><MessageCircle size={16} /> Chat</button>
                   </div>
                 ) : declined.has(id) ? (
@@ -197,7 +200,7 @@ function Bids() {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [campaignId, setCampaignId] = useState(null);
+  const [campaignId, setCampaignId] = useState(() => new URLSearchParams(window.location.search).get('campaign'));
   const [creatorsById, setCreatorsById] = useState({});
   // Bids declined this visit (seeded from persisted status below so a decline survives a refresh).
   const [declinedNow, setDeclinedNow] = useState(() => new Set());
@@ -232,7 +235,7 @@ function Bids() {
   });
 
   // A multi-creator brief keeps taking bids for its open slots after the first hire.
-  const bidCampaigns = useMemo(() => campaigns.filter((c) => c.bids && c.bids.length > 0 && isOpenForBids(c)), [campaigns]);
+  const bidCampaigns = useMemo(() => campaigns.filter((c) => c.bids && c.bids.length > 0 && !['draft', 'pending_approval', 'rejected', 'cancelled', 'banned'].includes(c.status)), [campaigns]);
   const hasOpenBids = (c) => (c.bids || []).some((b) => !selectedCreators(c).includes(String(b.creator_id)));
   const current = bidCampaigns.find((c) => c.id === campaignId) || bidCampaigns.find(hasOpenBids) || bidCampaigns[0];
   const declined = useMemo(() => {

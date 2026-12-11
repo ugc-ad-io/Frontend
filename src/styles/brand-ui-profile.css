@@ -141,3 +141,5 @@
   .bui-pf-tabs{top:0;padding:0 2px}
   .bui-pf-sec{scroll-margin-top:60px}
 }
+.bui-pf-hero{position:relative;flex-wrap:wrap;overflow:hidden}
+.bui-pf-cover{flex-basis:100%;width:100%;height:170px;object-fit:cover;border-radius:12px;margin-bottom:16px}

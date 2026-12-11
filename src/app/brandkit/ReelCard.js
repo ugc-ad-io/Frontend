@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Heart, VideoOff, Play, BadgeCheck } from 'lucide-react';
+import CreatorVerifiedBadge from '../../components/CreatorVerifiedBadge';
+import { Bookmark, VideoOff, Play, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { toggleSavedCreator, useSavedCreatorIds } from '../../utils/savedCreators';
 import PhotoOrInitial from '../../components/PhotoOrInitial';
@@ -41,7 +42,7 @@ export default function ReelCard({ c, onView, onPlay, onInvite }) {
     <article className="ap-rc">
       <div className="ap-rc-media">
         {hasVideo ? (
-          <button type="button" className="ap-rc-play" aria-label={`Play ${name}'s video`} onClick={() => onPlay?.({ src: browserCompatibleVideoUrl(original), name })}>
+          <button type="button" className="ap-rc-play" aria-label={`Preview ${name}`} onClick={() => onView?.(c)}>
             <video
               src={`${media}#t=0.5`}
               poster={poster || undefined}
@@ -59,12 +60,12 @@ export default function ReelCard({ c, onView, onPlay, onInvite }) {
         )}
         <span className={`ap-rc-badge ap-rc-badge--${badge}`}>{REEL_BADGE[badge]}</span>
         <button type="button" className={`ap-rc-save${saved ? ' is-on' : ''}`} aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`} aria-pressed={saved} onClick={toggle}>
-          <span><Heart size={14} fill={saved ? 'currentColor' : 'none'} /></span>
+          <span><Bookmark size={14} fill={saved ? 'currentColor' : 'none'} /></span>
         </button>
         <button type="button" className="ap-rc-who" onClick={() => onView?.(c)}>
           <span className="ap-rc-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
           <span className="ap-rc-nm">
-            <b>{name}{c.kyc_verified && <BadgeCheck size={12} color="#4E60E6" aria-label="Identity verified" />}</b>
+            <b>{name}<CreatorVerifiedBadge creator={c} size={14} /></b>
             <small>
               {rating > 0 && reviews > 0 ? `★ ${rating.toFixed(1)}` : 'New on UGCad'}
               {days ? ` · ${days}d` : ''}

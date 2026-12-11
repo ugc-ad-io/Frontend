@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import { creatorSearchUrl } from '../utils/creatorSearch';
 import useAutoSearch, { markSearchFocus, takeSearchFocus } from '../utils/useAutoSearch';
@@ -69,9 +69,9 @@ export default function BrandPageHead({ title, subtitle, lead, action, hideSearc
           />
         </form>
       )}
-      <span className="bsh-bell"><NotificationBell /></span>
       {action}
       {children}
+      <span className="bsh-bell"><NotificationBell /></span>
     </div>
   );
 }
@@ -79,13 +79,23 @@ export default function BrandPageHead({ title, subtitle, lead, action, hideSearc
 /** Horizontally scrolling category chips: only the Creators page renders this. */
 export function BrandCategoryChips() {
   const navigate = useNavigate();
+  const strip = useRef(null);
   const cur = (new URLSearchParams(window.location.search).get('category') || '').toLowerCase();
+  const choose = (category) => {
+    const params = new URLSearchParams(window.location.search);
+    if (category) params.set('category', category); else params.delete('category');
+    navigate(`/dashboard/business/browse-creator?${params}`);
+  };
   return (
-    <nav className="bsh-cats" aria-label="Categories">
-      <button type="button" className={!cur ? 'is-on' : ''} onClick={() => navigate('/dashboard/business/browse-creator')}>All</button>
+    <div className="bsh-category-row">
+    <button type="button" className="bsh-category-arrow" aria-label="Previous categories" onClick={() => strip.current?.scrollBy({ left: -280, behavior: 'smooth' })}><ChevronLeft size={18} /></button>
+    <nav ref={strip} className="bsh-cats" aria-label="Categories">
+      <button type="button" aria-pressed={!cur} className={!cur ? 'is-on' : ''} onClick={() => choose('')}>All</button>
       {CATEGORIES.map((c) => (
-        <button key={c} type="button" className={cur === c.toLowerCase() ? 'is-on' : ''} onClick={() => navigate(`/dashboard/business/browse-creator?category=${encodeURIComponent(c)}`)}>{c}</button>
+        <button key={c} type="button" aria-pressed={cur === c.toLowerCase()} className={cur === c.toLowerCase() ? 'is-on' : ''} onClick={() => choose(c)}>{c}</button>
       ))}
     </nav>
+    <button type="button" className="bsh-category-arrow" aria-label="Next categories" onClick={() => strip.current?.scrollBy({ left: 280, behavior: 'smooth' })}><ChevronRight size={18} /></button>
+    </div>
   );
 }

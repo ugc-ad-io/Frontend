@@ -1,3 +1,5 @@
+import { instagramError } from '../utils/instagram';
+import useInstagramValidation from '../utils/useInstagramValidation';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -32,6 +34,7 @@ const LINK_RE = {
 const linkError = (key, value) => {
   const v = String(value || '').trim();
   if (!v) return '';
+  if (key === 'instagram') return instagramError(v);
   if (LINK_RE[key].test(v)) return '';
   return key === 'instagram' ? 'Enter an Instagram profile link or @username' : `Enter a valid ${key} link or @handle`;
 };
@@ -72,6 +75,7 @@ export default function CreatorProfileSetup() {
     setData((d) => ({ ...d, name: d.name || String(user?.nickname || user?.full_name || '').trim().split(/\s+/)[0], phone: d.phone || user?.profile?.phone || user?.phone || '', contactEmail: d.contactEmail || user?.profile?.contact_email || '' }));
   }, [user]);
   const pfIdRef = useRef(1);
+  const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(data.links.instagram, API);
   const set = (field, value) => setData((d) => ({ ...d, [field]: value }));
   const toggleIn = (field, value) => setData((d) => ({
     ...d, [field]: d[field].includes(value) ? d[field].filter((v) => v !== value) : [...d[field], value],
@@ -242,6 +246,11 @@ export default function CreatorProfileSetup() {
       return;
     }
     setSubmitting(true);
+    if (data.links.instagram.trim() && !(await checkInstagramLive())) {
+      setSubmitting(false);
+      toast.error('Please enter an Instagram account we can confirm.');
+      return;
+    }
     const styleValue = (v) => (v === 'custom' ? (data.customStyle.trim() || 'Custom') : v);
     const styles = data.contentStyles.map(styleValue);
     const niches = data.contentCategories;
@@ -424,9 +433,11 @@ export default function CreatorProfileSetup() {
                                     placeholder={key === 'instagram' ? '@yourhandle or Instagram profile link' : `${label} profile`}
                                     value={data.links[key]}
                                     onChange={(e) => setLink(key, e.target.value)}
+                                    onBlur={key === 'instagram' ? checkInstagramLive : undefined}
                                   />
                                 </div>
                                 {lerr && <span className="cui-s-err">{lerr}</span>}
+                                {key === 'instagram' && igCheck && <span role="status" className={igCheck.status === 'invalid' ? 'cui-s-err' : ''}>{igCheck.msg}</span>}
                               </div>
                             );
                           })}

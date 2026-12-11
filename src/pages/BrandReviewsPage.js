@@ -1,3 +1,4 @@
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -200,7 +201,7 @@ export default function BrandReviewsPage() {
                               )}
                               <Stars rating={review.rating} />
                               <b>{(review.rating || 0).toFixed(1)}</b>
-                              <span className="bui-rv-tag">Verified</span>
+                              <CreatorVerifiedBadge creator={reviewer} />
                               <span className="bui-rv-when">{relTime(review.created_at)}</span>
                             </div>
                             <div className="bui-rv-camp">Campaign: {campaignTitle}</div>

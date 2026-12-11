@@ -1,3 +1,5 @@
+import { languageSelected, toggleLanguage, matchesLanguages } from '../../../utils/creatorLanguages';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import useAutoSearch from '../../../utils/useAutoSearch';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -41,7 +43,7 @@ function Preview({ c, onClose, onMessage, onFull, onPlay }) {
     <BottomSheet
       open
       onClose={onClose}
-      title={name}
+      title={<>{name} <CreatorVerifiedBadge creator={c} /></>}
       footer={(
         <>
           <button type="button" className="ap-btn ap-btn--ghost" style={{ flex: 1 }} onClick={onMessage}>Message</button>
@@ -103,7 +105,7 @@ function BrandAppCreators() {
   const [fStyle, setFStyle] = useState('any');
   const [fDetails, setFDetails] = useState('any');
   const [fBudget, setFBudget] = useState('any');
-  const [fLang, setFLang] = useState('any');
+  const [fLang, setFLang] = useState([]);
   const [fElite, setFElite] = useState(false);
   const [fVerified, setFVerified] = useState(false);
   const [fFast, setFFast] = useState(false);
@@ -153,7 +155,7 @@ function BrandAppCreators() {
     if (!approvedMode && categoryLabel && !matchesCategory(cats, categoryLabel)) return false;
     if (!matchesCreatorSearch(c, q, cats)) return false;
     if (fStyle !== 'any' && contentStyleKey(c.content_style) !== fStyle) return false;
-    if (fLang !== 'any' && !(c.languages || []).includes(fLang)) return false;
+    if (!matchesLanguages(c, fLang)) return false;
     if (!BUDGET_OPTIONS.find((o) => o.key === fBudget).test(budgetOf(c))) return false;
     if (!DETAIL_OPTIONS.find((o) => o.key === fDetails).test(c)) return false;
     if (fElite && String(c.level).toLowerCase() !== 'elite') return false;
@@ -166,7 +168,7 @@ function BrandAppCreators() {
 
   // Active filters as removable chips (and the badge on the filter button).
   const active = [
-    ...GROUPS.filter((g) => g.value !== 'any').map((g) => ({ key: g.id, label: g.options.find((o) => o.key === g.value)?.label || g.value, clear: () => g.set('any') })),
+    ...GROUPS.filter((g) => Array.isArray(g.value) ? g.value.length : g.value !== 'any').map((g) => ({ key: g.id, label: Array.isArray(g.value) ? g.value.map(titleCase).join(', ') : g.options.find((o) => o.key === g.value)?.label || g.value, clear: () => g.set(g.id === 'language' ? [] : 'any') })),
     ...(fElite ? [{ key: 'elite', label: 'Elite', clear: () => setFElite(false) }] : []),
     ...(fVerified ? [{ key: 'ver', label: 'ID verified', clear: () => setFVerified(false) }] : []),
     ...(fFast ? [{ key: 'fast', label: '≤ 3 days', clear: () => setFFast(false) }] : []),
@@ -327,7 +329,7 @@ function BrandAppCreators() {
             <legend>{g.label}</legend>
             <div className="ap-cr-opts">
               {g.options.map((o) => (
-                <button key={o.key} type="button" aria-pressed={g.value === o.key} className={`ap-cr-opt${g.value === o.key ? ' is-on' : ''}`} onClick={() => g.set(o.key)}>{o.label}</button>
+                <button key={o.key} type="button" aria-pressed={g.id === 'language' ? languageSelected(g.value, o.key) : g.value === o.key} className={`ap-cr-opt${(g.id === 'language' ? languageSelected(g.value, o.key) : g.value === o.key) ? ' is-on' : ''}`} onClick={() => g.set(g.id === 'language' ? toggleLanguage(g.value, o.key) : o.key)}>{o.label}</button>
               ))}
             </div>
           </fieldset>

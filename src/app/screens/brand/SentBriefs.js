@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Plus } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { API, Avatar, LoadError, Skeletons, assetUrl, firstWord, loadErrorText, money, shortDate } from './workShared';
 import './work.css';
@@ -122,7 +123,7 @@ export default function BrandSentBriefsApp() {
                     <div className="ap-wk-sb-h">
                       <Avatar name={name} src={b.creator_photo ? assetUrl(b.creator_photo) : ''} size={42} />
                       <div className="ap-wk-sb-t">
-                        <b>{name}{b.type_label ? <span style={{ fontWeight: 500, color: 'var(--ap-muted)', fontSize: 12 }}> · {b.type_label}</span> : null}</b>
+                        <b>{name}<CreatorVerifiedBadge creator={b} />{b.type_label ? <span style={{ fontWeight: 500, color: 'var(--ap-muted)', fontSize: 12 }}> · {b.type_label}</span> : null}</b>
                         <small>{b.campaign_name || b.deliverable_summary || 'Untitled brief'}</small>
                       </div>
                       <span className={`ap-pill ${meta.tone}`}>{meta.label}</span>

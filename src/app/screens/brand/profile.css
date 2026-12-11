@@ -88,3 +88,5 @@
 .ap-pf-msg{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:#eef0ff;color:var(--ap-ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .ap-pf-brief{flex:1;min-width:0;height:52px;border-radius:999px;border:0;background:var(--ap-grad);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .ap-pf-msg:disabled,.ap-pf-brief:disabled{opacity:.55}
+.ap-pf-hero{flex-wrap:wrap}
+.ap-pf-cover{width:100%;flex-basis:100%;height:140px;object-fit:cover;border-radius:12px}

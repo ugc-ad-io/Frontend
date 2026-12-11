@@ -1,3 +1,5 @@
+import { instagramHandle, instagramError } from '../../../utils/instagram';
+import useInstagramValidation from '../../../utils/useInstagramValidation';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -16,14 +18,6 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'
 const API = `${BACKEND_URL}/api`;
 
 const URL_RE = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i;
-const IG_HANDLE_RE = /^@?[a-z0-9._]{1,30}$/i;
-const instagramHandle = (value) => String(value || '')
-  .trim()
-  .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
-  .replace(/^@/, '')
-  .replace(/[?#].*$/, '')
-  .replace(/\/.*$/, '')
-  .replace(/\/+$/, '');
 
 const DIAL_CODES = [
   { iso: 'in', label: 'IN', code: '+91' }, { iso: 'us', label: 'US', code: '+1' }, { iso: 'gb', label: 'GB', code: '+44' },
@@ -160,7 +154,7 @@ export default function BrandSignup() {
   const [prefill, setPrefill] = useState('loading'); // loading | ok | error
   const prefilledRef = useRef(false);
   const [webCheck, setWebCheck] = useState(null);
-  const [igCheck, setIgCheck] = useState(null);
+  const { status: igCheck, check: checkInstagramLive } = useInstagramValidation(form.instagram, API);
 
   // Prefill from the profile already on file (a brand asked for "more info" doesn't retype everything).
   // /auth/me is read (not the context user) because the login response carries no `profile`.
@@ -208,22 +202,12 @@ export default function BrandSignup() {
         : { status: 'invalid', msg: "We couldn't reach this website - check the address." });
     } catch { setWebCheck(null); }
   };
-  const checkInstagramLive = async () => {
-    const v = form.instagram.trim();
-    if (!v || !IG_HANDLE_RE.test(v)) { setIgCheck(null); return; }
-    setIgCheck({ status: 'checking' });
-    try {
-      const { data } = await axios.post(`${API}/validate/instagram`, { username: instagramHandle(v) });
-      if (data.valid) setIgCheck({ status: 'valid', msg: 'Instagram account found.' });
-      else if (data.reason === 'not_found') setIgCheck({ status: 'invalid', msg: "This Instagram username doesn't exist." });
-      else setIgCheck({ status: 'uncertain', msg: "Format looks fine, but Instagram blocks automated checks so we can't confirm it exists." });
-    } catch { setIgCheck(null); }
-  };
+
 
   const errors = {
     businessName: !form.businessName.trim() ? 'Business name is required.' : '',
     website: !form.website.trim() ? 'Website is required' : (!URL_RE.test(form.website.trim()) ? 'Enter a valid website URL.' : ''),
-    instagram: form.instagram.trim() && !IG_HANDLE_RE.test(form.instagram.trim()) ? 'Enter a valid Instagram username, for example @yourbrand.' : '',
+    instagram: instagramError(form.instagram),
     phone: !form.phone.trim() ? 'Phone number is required' : '',
     country: !form.country ? 'Country is required.' : '',
   };
@@ -237,6 +221,11 @@ export default function BrandSignup() {
     if (Object.values(errors).some(Boolean)) { toast.error('Please fill in the required fields'); return; }
     if (webCheck?.status === 'invalid') { toast.error("That website doesn't seem to be reachable. Please enter a valid business website."); return; }
     setSubmitting(true);
+    if (form.instagram.trim() && !(await checkInstagramLive())) {
+      setSubmitting(false);
+      toast.error('Please enter an Instagram account we can confirm, or clear the optional field.');
+      return;
+    }
     const withScheme = (u) => { const v = (u || '').trim(); return !v || /^https?:\/\//i.test(v) ? v : `https://${v}`; };
     // business_description + product_type are required by the backend model but not collected here: send empty strings.
     const payload = {
@@ -381,12 +370,12 @@ export default function BrandSignup() {
                 <span className={box(err('instagram'))}>
                   <Instagram size={18} color="#8e8eb2" />
                   <input
-                    id="bp-ig" autoCapitalize="none" value={form.instagram} placeholder="@yourbrand"
-                    onChange={(e) => { set('instagram', e.target.value); setIgCheck(null); }} onBlur={checkInstagramLive}
+                    id="bp-ig" autoCapitalize="none" value={form.instagram} placeholder="@yourbrand or Instagram profile URL"
+                    onChange={(e) => { set('instagram', e.target.value); }} onBlur={checkInstagramLive}
                   />
                 </span>
                 {err('instagram') && <span className="ap-auth-err" role="alert">{err('instagram')}</span>}
-                <Check c={igCheck?.status === 'uncertain' ? null : igCheck} />
+                <Check c={igCheck} />
               </div>
               <div className="ap-bsu-f">
                 <label htmlFor="bp-gstin">GSTIN <em>Optional</em></label>

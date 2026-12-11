@@ -1,6 +1,7 @@
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -43,7 +44,7 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
 }
 
 function dueText(c) {
@@ -64,8 +65,11 @@ export default function BrandCampaigns() {
   // Non-empty when the last load FAILED, so a broken request can say so instead of
   // masquerading as an empty account.
   const [loadError, setLoadError] = useState('');
-  const [tab, setTab] = useState('all');
-  const [query, setQuery] = useState('');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('status') || 'all';
+  const setTab = (key) => setParams((p) => { const next = new URLSearchParams(p); next.set('status', key); return next; });
+  const query = params.get('q') || '';
+  const setQuery = (value) => setParams((p) => { const next = new URLSearchParams(p); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true });
   const [briefOpen, setBriefOpen] = useState(false);
   // Id of the draft being edited in the modal, null when writing a fresh brief.
   const [editingDraftId, setEditingDraftId] = useState(null);
@@ -214,7 +218,7 @@ export default function BrandCampaigns() {
                   const bids = (c.bids || []).length;
                   const st = campaignStage(c);
                   const pill = campaignPill(c);
-                  const cta = c.status === 'draft' ? { label: 'Edit' } : campaignCta(c);
+                  const cta = { label: c.status === 'draft' ? 'Edit' : 'View' };
                   const thumb = c.image_url || c.product_image || (c.product_images || [])[0] || c.cover_image || c.brand_logo_url || c.logo;
                   const title = c.title || c.product_name || 'Untitled campaign';
                   const meta = [c.product_category, c.video_format].filter(Boolean).join(' · ');
@@ -225,7 +229,7 @@ export default function BrandCampaigns() {
                         <div className="bui-cell">
                           <span className="bui-thumb bui-thumb--sm">{thumb ? <img src={assetUrl(thumb)} alt="" /> : <b>{title.charAt(0).toUpperCase()}</b>}</span>
                           <div>
-                            <div className="bui-cell-t">{title}</div>
+                            <button type="button" className="bui-cell-t bui-text-link" onClick={() => openCampaign(c)}>{title}</button>
                             <div className="bui-cell-s">{meta || ' '}</div>
                           </div>
                         </div>
@@ -235,7 +239,7 @@ export default function BrandCampaigns() {
                           {hired ? (
                             <>
                               <span className="bui-ava30">{hired.photo ? <img src={assetUrl(hired.photo)} alt="" /> : hired.name.charAt(0)}</span>
-                              <b>{hired.name}</b>
+                              <b>{hired.name}</b><CreatorVerifiedBadge creator={hired} />
                             </>
                           ) : (
                             <b className="bui-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
@@ -251,14 +255,14 @@ export default function BrandCampaigns() {
                             <Trash2 size={15} />
                           </button>
                         )}
-                        <button type="button" className={`bui-cta${ghost ? ' bui-cta--ghost' : ''}`} onClick={() => (cta.to && c.status !== 'draft' ? navigate(cta.to) : openCampaign(c))}>{cta.label}</button>
+                        <button type="button" className={`bui-cta${ghost ? ' bui-cta--ghost' : ''}`} onClick={() => openCampaign(c)}>{cta.label}</button>
                       </td>
                     </tr>,
                     <tr key={`${cid}-track`}>
                       <td colSpan={6} className="bui-trackcell">
                         <div className="bui-track6" style={{ '--n': st.labels.length }} role="list" aria-label={`Progress for ${title}`}>
                           {st.labels.map((name, i) => {
-                            const done = i < st.shownIdx;
+                            const done = c.status === 'completed' || i < st.shownIdx;
                             const now = i === st.shownIdx && c.status !== 'completed';
                             return (
                               <div key={name} role="listitem" className={done ? 'is-done' : now ? 'is-now' : ''}>

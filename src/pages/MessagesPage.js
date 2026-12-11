@@ -1,3 +1,4 @@
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -334,13 +335,18 @@ export default function MessagesPage() {
     if (convId) setSelectedId(convId);
   }, [searchParams]);
 
+  // Reset scrolling only when switching chats, never on a live refresh.
+  useEffect(() => {
+    justOpenedRef.current = true;
+    userScrolledUpRef.current = false;
+    prevCountRef.current = 0;
+  }, [selectedId]);
+
   // Fetch messages when conversation selected
   useLiveEffect(() => {
     if (!selectedId) return;
     // Opening a (different) conversation: the next messages render should land at
     // the bottom, and any "user scrolled up" state from the previous chat resets.
-    justOpenedRef.current = true;
-    userScrolledUpRef.current = false;
     setMsgError('');
     fetchMessages(selectedId);
     fetchTyping(selectedId);
@@ -374,14 +380,12 @@ export default function MessagesPage() {
       return;
     }
 
-    const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
-
     // Only a single new message glides into view; a whole chat arriving at once (long history,
     // switching chats) jumps, so a long conversation never visibly "scrolls down from the top".
     const added = messages.length - prevCountRef.current;
     prevCountRef.current = messages.length;
-    if (isAtBottom && !userScrolledUpRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: Math.abs(added) > 2 ? 'auto' : 'smooth' });
+    if (added > 0 && !userScrolledUpRef.current) {
+      container.scrollTo({ top: container.scrollHeight, behavior: added > 2 ? 'auto' : 'smooth' });
     }
   }, [messages]);
 
@@ -438,10 +442,14 @@ export default function MessagesPage() {
     }
   };
 
+  const activeChatRef = useRef(selectedId);
+  activeChatRef.current = selectedId;
   const fetchMessages = async (otherId) => {
     try {
       const res = await axios.get(`${API}/chat/${otherId}`);
-      setMessages(Array.isArray(res.data) ? res.data : []);
+      if (activeChatRef.current !== otherId) return;
+      const incoming = Array.isArray(res.data) ? res.data : [];
+      setMessages((previous) => JSON.stringify(previous) === JSON.stringify(incoming) ? previous : incoming);
       setMsgError('');
     } catch (err) {
       setMsgError(err?.response ? 'Could not load this conversation.' : "You're offline. Check your connection and try again.");
@@ -1060,7 +1068,7 @@ export default function MessagesPage() {
                   </div>
                   <div className="msg-conv-body">
                     <div className="msg-conv-top">
-                      <strong>{peerLabel(conv)}</strong>
+                      <strong>{peerLabel(conv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={conv} />}
                       {mutedIds.has(conv.user_id) && <BellOff size={13} aria-label="Muted" style={{ flex: 'none', color: '#9296ba' }} />}
                       <span className="msg-time-ago">{timeAgo(conv.timestamp || conv.last_message?.timestamp)}</span>
                     </div>
@@ -1101,7 +1109,7 @@ export default function MessagesPage() {
               </div>
               <div className="msg-header-info">
                 <div>
-                  <strong>{peerLabel(selectedConv)}</strong>
+                  <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={selectedConv} />}
                 </div>
                 {(selectedConv?.associated_deal_status || isMuted) ? (
                   <small className="msg-online" style={{ color: '#585c7e' }}>
@@ -1124,7 +1132,7 @@ export default function MessagesPage() {
                     <>
                       <div className="msg-more-backdrop" onClick={() => setHeaderMenuOpen(false)} />
                       <div className="msg-more-menu" role="menu">
-                        <button type="button" onClick={() => { setHeaderMenuOpen(false); setProfileOpen(true); }}><User size={15} /> View profile</button>
+                        <button type="button" onClick={() => { setHeaderMenuOpen(false); if (isBusiness) navigate(`/dashboard/business/creator/${selectedId}`); else setProfileOpen(true); }}><User size={15} /> View profile</button>
                         <button type="button" onClick={toggleMute}><BellOff size={15} /> {isMuted ? 'Unmute chat' : 'Mute chat'}</button>
                         <button type="button" className="danger" onClick={() => { setHeaderMenuOpen(false); setReport({ reason: '', details: '' }); }}><Flag size={15} /> Report user</button>
                         <button type="button" className="danger" data-testid="block-user-row" onClick={() => { setHeaderMenuOpen(false); setSafety({ initial: selectedBlocked ? 'menu' : 'block' }); }}><ShieldAlert size={15} /> {selectedBlocked ? 'Unblock user' : 'Block user'}</button>
@@ -1352,7 +1360,7 @@ export default function MessagesPage() {
                 <div className="cui-m-who-row">
                   <span className="cui-m-who-av" style={{ background: avatarColor(peerLabel(selectedConv)) }}>{getInitial(peerLabel(selectedConv))}</span>
                   <div>
-                    <strong>{peerLabel(selectedConv)}</strong>
+                    <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorVerifiedBadge creator={selectedConv} />}
                     {selectedConv?.associated_deal_status ? <small>{selectedConv.associated_deal_status}</small> : null}
                   </div>
                 </div>

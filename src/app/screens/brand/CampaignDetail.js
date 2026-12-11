@@ -7,10 +7,12 @@ import {
   Pencil, Trash2, Clock, ShieldCheck, Check, BadgeCheck, ChevronRight, ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../../../App';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
+import CampaignResumeRequest from '../../../components/CampaignResumeRequest';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { findCreatorDeal, getDealMessages } from '../../../utils/dealMessages';
 import { downloadDeliverable } from '../../../utils/downloadDeliverable';
-import { campaignStage, stageLabelsFor, stageIndexFor } from '../../../utils/campaignStage';
+import { campaignPill, campaignStage, stageLabelsFor, stageIndexFor } from '../../../utils/campaignStage';
 import { draftTotalBudget } from '../../../utils/budgetLabel';
 import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel } from '../../../utils/campaignCreators';
 import { creatorFirstName } from '../../../utils/displayName';
@@ -495,13 +497,14 @@ function CampaignDetail() {
   const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
   const shippingAllowed = !['rejected', 'cancelled', 'banned'].includes(campaign.status) && campaign.booking_status !== 'declined';
-  const requiresShipHere = Boolean(campaign.requires_shipment || ship.required);
+  const requiresShipHere = Boolean(campaign.requires_shipment || campaign.shipment_required || campaign.shipment_option === 'yes');
   const stageLabels = stageLabelsFor(requiresShipHere);
   const dealIdxNow = deal ? dealStateIndex(deal.current_state) : -1;
   const baseStage = campaignStage(campaign, shipped);
-  const stageIdx = dealIdxNow >= 6 ? 5 : dealIdxNow >= 4 ? 4 : dealIdxNow >= 3 ? 3 : dealIdxNow >= 1 ? 2 : baseStage.idx;
+  const stageIdx = baseStage.idx;
   const shownStageIdx = stageIndexFor(stageIdx, requiresShipHere);
-  const badge = statusBadge(campaign.status);
+  const pill = campaignPill(campaign);
+  const badge = { label: pill.text, tone: pill.tone };
   const creatorName = creator ? creatorFirstName(creator).replace(/^@+/, '') : 'the creator';
   const budgetMax = Number(campaign.budget_max || campaign.per_video_budget || 0);
   const deliverList = (() => {
@@ -610,6 +613,7 @@ function CampaignDetail() {
     >
       <div className="ap-cp-page">
         <OfflineStrip />
+        <CampaignResumeRequest key={campaign.id} campaign={campaign} app />
 
         {/* header + progress */}
         <section className="ap-card ap-cp-dhead">
@@ -676,7 +680,7 @@ function CampaignDetail() {
                   <button type="button" className="ap-cp-hcard-main" onClick={() => { setActiveCreatorId(c.id); setTab('creators'); }}>
                     <Avatar src={creatorPhoto(c)} name={nm} size={46} />
                     <span className="ap-cp-grow">
-                      <b>{nm}{c.kyc_verified && <BadgeCheck size={15} color="#4e60e6" aria-label="Identity verified" />}</b>
+                      <b>{nm}<CreatorVerifiedBadge creator={c} /></b>
                       <small>{sub || 'Hired'}</small>
                     </span>
                   </button>

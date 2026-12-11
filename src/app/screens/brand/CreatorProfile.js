@@ -2,7 +2,8 @@ import { useState, lazy, Suspense } from 'react';
 import { useParams, useNavigate, useLocation, matchPath } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Heart, MessageSquare, BadgeCheck, ShieldCheck, Star, Play, Camera, AlertCircle, WifiOff, User, MapPin, Sparkles, Clapperboard, Wallet as WalletIcon } from 'lucide-react';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
+import { Bookmark, MessageSquare, BadgeCheck, ShieldCheck, Star, Play, Camera, AlertCircle, WifiOff, User, MapPin, Sparkles, Clapperboard, Wallet as WalletIcon } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import withBrandGate from '../../brandkit/withBrandGate';
 import BottomSheet from '../../shell/BottomSheet';
@@ -237,7 +238,7 @@ function BrandAppCreatorProfile() {
 
   const heart = (
     <button type="button" className={`ap-bar-btn ap-pf-heart${saved ? ' is-on' : ''}`} onClick={toggleSave} aria-label={saved ? `Remove ${name || 'creator'} from saved` : `Save ${name || 'creator'}`} aria-pressed={saved} disabled={loading && !data}>
-      <Heart size={22} fill={saved ? 'currentColor' : 'none'} />
+      <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
     </button>
   );
 
@@ -262,6 +263,7 @@ function BrandAppCreatorProfile() {
   return (
     <AppShell title={loading ? '' : name} back tabs={false} right={<>{heart}<SafetyMenu userId={id} name={name} /></>}>
       <section className="ap-pf-hero">
+        {(data?.banner || p.banner) && <img className="ap-pf-cover" src={assetUrl(data?.banner || p.banner)} alt="" />}
         <span className="ap-pf-ava">
           {loading ? <span className="ap-skel" style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%' }} /> : <PhotoOrInitial src={avatar} initial={name.charAt(0).toUpperCase()} />}
         </span>
@@ -270,7 +272,7 @@ function BrandAppCreatorProfile() {
             <><span className="ap-skel" style={{ display: 'block', width: 150, height: 26 }} /><span className="ap-skel" style={{ display: 'block', width: 200, height: 14, marginTop: 10 }} /></>
           ) : (
             <>
-              <h2>{name}{data?.kyc_verified && <BadgeCheck size={20} color="#4E60E6" aria-label="Identity verified" />}</h2>
+              <h2>{name}<CreatorVerifiedBadge creator={data} size={18} /></h2>
               {choice ? <span className="ap-pf-badge ap-pf-badge--choice">UGCAD.IO Choice</span>
                 : levelLabel ? <span className="ap-pf-badge">{levelLabel}</span> : null}
               <div className="ap-pf-meta">

@@ -2,13 +2,14 @@
 // ugc-b/Backend/utils/adminRoles.js. Used to gate sidebar tabs and action
 // buttons. Keep the two in sync.
 
-export const ADMIN_ROLES = ['founder', 'ops_senior', 'ops_regular', 'finance', 'custom'];
+export const ADMIN_ROLES = ['founder', 'ops_senior', 'ops_regular', 'finance', 'sales', 'custom'];
 
 export const ROLE_LABELS = {
   founder: 'Founder / Admin',
   ops_senior: 'Ops (Senior)',
   ops_regular: 'Operations Team',
   finance: 'Finance',
+  sales: 'Sales',
   custom: 'Custom Admin',
 };
 
@@ -17,6 +18,7 @@ export const DISPUTE_CAP = {
   ops_senior: 100000,
   ops_regular: 25000,
   finance: 0,
+  sales: 0,
   custom: 25000,
 };
 
@@ -64,6 +66,7 @@ const CAPS = {
     'release_payouts', 'generate_reports', 'content_moderation', 'view_audit',
   ],
   finance: ['view_financials', 'generate_reports', 'export_tax', 'view_audit'],
+  sales: [], // Permissions will be defined with the sales workflow.
   custom: [], // resolved from the user's own admin_caps
 };
 
@@ -110,6 +113,11 @@ export const ROLE_MATRIX = [
     role: 'finance',
     canDo: 'View all financial data, generate reports, export tax docs',
     cannotDo: 'User management, dispute rulings, content moderation',
+  },
+  {
+    role: 'sales',
+    canDo: 'Sales role reserved; functionality and access to be configured',
+    cannotDo: 'No feature permissions assigned yet',
   },
   {
     role: 'custom',

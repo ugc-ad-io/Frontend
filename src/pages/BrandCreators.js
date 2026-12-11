@@ -1,11 +1,14 @@
+import CreatorProfileCard from '../components/CreatorProfileCard';
 import { useLiveEffect } from '../lib/liveUpdates';
+import { languageSelected, toggleLanguage, matchesLanguages } from '../utils/creatorLanguages';
+import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { createPortal } from 'react-dom';
 import { Play, X, Star, VideoOff, BadgeCheck, Bookmark, MessageSquare, Heart, ChevronDown, Check, TrendingUp, Crown } from 'lucide-react';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
-import BrandPageHead, { BrandCategoryChips } from '../components/BrandPageHead';
+import BrandPageHead, { CATEGORIES } from '../components/BrandPageHead';
 import ChatPopup from '../components/ChatPopup';
 import { matchesCreatorSearch } from '../utils/creatorSearch';
 import '../styles/creator-marketplace.css';
@@ -177,195 +180,58 @@ function CategoryChips({ c, chipClass, railClass }) {
   );
 }
 
-// Quick-preview card: a peek at a creator (big video + a few details). Hovering a
-// "Recent work" thumbnail plays that clip on the big left screen.
-function QuickPreview({ c, onClose, onMessage, onFull, onExpand }) {
-  const name = nameOf(c).replace('@', '');
-  const category = catOf(c);
-  const media = previewVideoUrl(creatorVideoUrl(c));
-  // Real uploaded clips only — never stock fallbacks. Portfolio items arrive as
-  // plain URLs or as rich objects, so unwrap both before rendering.
-  const realClips = (Array.isArray(c.portfolio) ? c.portfolio : [])
-    .map(pfUrl)
-    .filter((u) => u && (isVideo(u) || playable(u)));
-  const previewClip = (media && playable(media))
-    ? media
-    : (realClips[0] ? previewVideoUrl(realClips[0]) : '');
-  const hasVideo = !!previewClip;
-  const baseVid = hasVideo ? `${previewClip}#t=0.5` : '';
-  const clips = realClips.length ? realClips : (previewClip ? [creatorVideoUrl(c)] : []);
-  const thumbs = Array.from(new Set(clips)).slice(0, 6);
-  const rating = c.avg_rating || c.rating;
-  const [bigVid, setBigVid] = useState(baseVid);
-  const [bigPlaying, setBigPlaying] = useState(false);
-  const bigRef = useRef(null);
-  const thumbsRef = useRef(null); // Recent-work row (mobile auto-scroll)
+// The preview and full profile share the same banner card and creator facts.
+function QuickPreview({ c: initialCreator, onClose, onMessage, onFull, onBegin, onExpand }) {
+  const [c, setCreator] = useState(initialCreator);
+  useEffect(() => {
+    let active = true;
+    setCreator(initialCreator);
+    axios.get(`${API}/profile/${initialCreator.id}`).then(({ data }) => {
+      if (active && data && !Array.isArray(data)) setCreator({ ...initialCreator, ...data, profile: { ...initialCreator.profile, ...data.profile } });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [initialCreator]);
+  const name = creatorFirstName(c);
   const saved = useSavedCreatorIds().has(String(c.id));
-  // Keep the large preview idle until hover; on phones, tap a recent-work thumb.
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 560px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 560px)');
-    const on = () => setIsMobile(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-
-  // Mobile: two Recent-work thumbs per row; more than two gently auto-scrolls the
-  // strip so the rest are discoverable. Pauses whenever the user touches/scrolls it.
-  useEffect(() => {
-    const el = thumbsRef.current;
-    if (!el) return;
-    if (!window.matchMedia('(max-width: 560px)').matches || thumbs.length <= 2) return;
-    let raf, dir = 1, paused = false, resumeTimer, pos = el.scrollLeft;
-    const step = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      if (!paused && max > 0) {
-        pos += dir * 0.4; // ~24px/sec — "a bit slow"
-        if (pos >= max) { pos = max; dir = -1; }
-        else if (pos <= 0) { pos = 0; dir = 1; }
-        el.scrollLeft = pos;
-      }
-      raf = requestAnimationFrame(step);
-    };
-    const pause = () => {
-      paused = true;
-      clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(() => { pos = el.scrollLeft; paused = false; }, 2500);
-    };
-    raf = requestAnimationFrame(step);
-    el.addEventListener('pointerdown', pause);
-    el.addEventListener('touchstart', pause, { passive: true });
-    el.addEventListener('wheel', pause, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(resumeTimer);
-      el.removeEventListener('pointerdown', pause);
-      el.removeEventListener('touchstart', pause);
-      el.removeEventListener('wheel', pause);
-    };
-  }, [thumbs.length, isMobile]);
-
+  const profile = { ...c, ...c.profile };
+  const languages = Array.isArray(profile.languages) ? profile.languages : String(profile.languages || '').split(',').map((v) => v.trim()).filter(Boolean);
+  const clips = [...new Set((Array.isArray(c.portfolio) ? c.portfolio : []).map(pfUrl).filter((u) => u && (isVideo(u) || playable(u))))];
+  if (!clips.length && creatorVideoUrl(c)) clips.push(creatorVideoUrl(c));
   const toggleSave = async () => {
-    const was = saved;
     const now = await toggleSavedCreator({ id: c.id });
-    if (now !== was) toast.success(now ? 'Creator saved to your list' : 'Removed from saved');
+    if (now !== saved) toast.success(now ? 'Creator saved to your list' : 'Removed from saved');
   };
-
-  useEffect(() => {
-    const video = bigRef.current;
-    if (!video) return;
-    if (bigPlaying) video.play().catch(() => setBigPlaying(false));
-    else video.pause();
-  }, [bigVid, bigPlaying]);
-
-  const previewBigVideo = (src) => {
-    setBigVid(src);
-    setBigPlaying(true);
-  };
-  const stopBigVideo = () => {
-    setBigPlaying(false);
-    setBigVid(baseVid);
-  };
-  const bigVideoOriginal = [...realClips, creatorVideoUrl(c)].find(
-    (clip) => clip && [previewVideoUrl(clip), browserCompatibleVideoUrl(clip)].includes(bigVid.split('#')[0]),
-  ) || creatorVideoUrl(c) || realClips[0] || '';
-  const bigPoster = videoPoster(bigVideoOriginal);
-  // No small clip yet (just uploaded): play the original instead of a black box.
-  const bigFallback = () => {
-    const original = `${browserCompatibleVideoUrl(bigVideoOriginal)}#t=0.5`;
-    if (bigVideoOriginal && original !== bigVid) setBigVid(original);
-  };
-
+  const days = deliveryDaysOf(c);
   return createPortal(
     <div className="bcq-overlay" onClick={onClose}>
-      <div className="bcq-card" onClick={(e) => e.stopPropagation()}>
+      <div className="bcq-card bcq-profile-preview" role="dialog" aria-modal="true" aria-label={`${name} preview`} onClick={(e) => e.stopPropagation()}>
         <button type="button" className="bcq-close" aria-label="Close" onClick={onClose}><X size={18} /></button>
-        {!isMobile && (
-          <div className="bcq-video" onMouseEnter={() => setBigPlaying(true)} onMouseLeave={stopBigVideo}>
-            {hasVideo ? (
-              <video
-                key={bigVid}
-                ref={bigRef}
-                src={`${bigVid.split('#')[0]}#t=0.1`}
-                poster={bigPoster || undefined}
-                onError={bigFallback}
-                muted
-                loop
-                playsInline
-                preload="none"
-              />
-            ) : (
-              <div className="bc-novideo"><VideoOff size={30} /><span>No video yet</span></div>
-            )}
-          </div>
-        )}
-        <div className="bcq-body">
-          <div className="bcq-head">
-            <span className="bcq-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
-            <div className="bcq-id">
-              <div className="bcq-name-row">
-                <strong>{name}</strong>
-                <button type="button" className={`bcq-save ${saved ? 'is-saved' : ''}`} onClick={toggleSave} aria-label={saved ? 'Saved' : 'Save creator'} title={saved ? 'Saved' : 'Save creator'}>
-                  <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
-                </button>
-              </div>
-              <CategoryChips c={c} chipClass="bcq-cat" railClass="cat-rail-quick" />
-            </div>
-          </div>
-          <p className="bcq-bio">{c.bio || c.description || `${category} creator crafting scroll-stopping UGC for brands. Authentic, on-brief, and delivered fast.`}</p>
-          <div className="bcq-facts">
-            <div><label>Price</label><strong>{priceTextOf(c)}</strong></div>
-            <div><label>Rating</label><strong>{rating ? `★ ${Number(rating).toFixed(1)}` : 'New'}</strong></div>
-            <div><label>Deliverables</label><strong>{c.deliverables_completed || 0}</strong></div>
-            <div><label>Location</label><strong>{c.city_tier || c.location_region || 'India'}</strong></div>
-          </div>
-          {thumbs.length > 0 && (
-            <div className="bcq-work">
-              <label>Recent work {!isMobile && <small>· hover to preview</small>}</label>
-              <div className="bcq-thumbs" ref={thumbsRef}>
-                {thumbs.map((tv, k) => {
-                  const src = `${previewVideoUrl(tv)}#t=0.5`;
-                  const poster = videoPoster(tv);
-                  return (
-                    <button
-                      type="button"
-                      key={k}
-                      className={`bcq-thumb ${bigVid === src ? 'on' : ''}`}
-                      onMouseEnter={isMobile ? undefined : () => previewBigVideo(src)}
-                      onMouseLeave={isMobile ? undefined : stopBigVideo}
-                      onClick={() => onExpand({ src: browserCompatibleVideoUrl(tv), name })}
-                    >
-                      {poster ? (
-                        <img src={poster} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
-                      ) : (
-                        <span className="bcq-thumb-empty">
-                          <Play size={18} fill="currentColor" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          <div className="bcq-actions">
-            <button type="button" className="bcq-ghost" onClick={onMessage}>Message</button>
-            <button type="button" className="bcq-primary" onClick={onFull}>View full details</button>
-          </div>
+        <CreatorProfileCard creator={c} name={name} publicId={c.public_creator_id || String(c.id || '').slice(0, 12)} categories={(profile.content_categories || profile.contentCategories || catsOf(c)).map(titleCase)} languages={languages}
+          location={[profile.city || c.location_region, profile.country || 'India'].filter(Boolean).join(', ')}
+          deliverables={profile.deliverables_completed || 0} price={budgetOf(profile) ? inr(budgetOf(profile)) : 'On request'} delivery={days ? `${days} day${days === 1 ? '' : 's'}` : undefined}
+          rating={c.avg_rating || c.rating} reviewCount={c.review_count || 0} saved={saved} onSave={toggleSave} onBegin={onBegin} onMessage={onMessage} />
+        <div className="bcq-profile-content">
+          {(c.bio || c.description) && <p className="bcq-bio">{c.bio || c.description}</p>}
+          {clips.length > 0 && <div className="bcq-work"><label>Recent work</label><div className="bcq-thumbs">
+            {clips.slice(0, 6).map((url) => <button key={url} type="button" className="bcq-thumb" aria-label={`Play ${name}'s video`} onClick={() => onExpand({ src: browserCompatibleVideoUrl(url), name })}>
+              {videoPoster(url) ? <img src={videoPoster(url)} alt="" loading="lazy" /> : <span className="bcq-thumb-empty"><Play size={18} fill="currentColor" /></span>}
+            </button>)}
+          </div></div>}
+          <div className="bcq-actions"><button type="button" className="bcq-primary" onClick={onFull}>View profile</button></div>
         </div>
       </div>
     </div>, document.body,
   );
 }
 
-// ───────────────────────── GigCard (design board 03) ─────────────────────────
 const titleCase = (v) => String(v || '').replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase());
 const budgetOf = (c) => {
-  const raw = c.budget_range || c.price || c.rate || c.expected_payout || (c.rate_card || {}).expected_payout || '';
+  const raw = c.budget_range || c.price || c.rate || c.expected_payout || c.expectedPayout || c.rate_card?.expected_payout || c.profile?.rate_card?.expected_payout || '';
   const n = parseInt(String(raw).replace(/[^0-9]/g, ''), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+
 const LEVEL_BADGE = { new: 'New', verified: 'Verified', l1: 'Level 1', l2: 'Level 2', elite: 'Elite' };
 const LEVEL_RANK = { new: 0, verified: 0, l1: 1, l2: 2, elite: 3 };
 // Delivery time in days. The directory does not return it yet (backend creator_directory_public_view
@@ -385,7 +251,7 @@ const BUDGET_OPTIONS = [
 ];
 const DETAIL_OPTIONS = [
   { key: 'any', label: 'Any', test: () => true },
-  { key: 'verified', label: 'Verified', test: (c) => !!c.kyc_verified },
+  { key: 'verified', label: 'ID verified', test: (c) => !!c.kyc_verified },
   { key: 'l1', label: 'Level 1+', test: (c) => (LEVEL_RANK[String(c.level).toLowerCase()] || 0) >= 1 },
   { key: 'l2', label: 'Level 2+', test: (c) => (LEVEL_RANK[String(c.level).toLowerCase()] || 0) >= 2 },
   { key: 'elite', label: 'Elite', test: (c) => String(c.level).toLowerCase() === 'elite' },
@@ -528,7 +394,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
 
   return (
     <article className="bui-reel"data-clone-start={cloneStart ? 'true' : undefined}>
-      <div className="bui-reel-media" onMouseEnter={hasVideo ? hoverPlay : undefined} onMouseLeave={hasVideo ? hoverPause : undefined}>
+      <div className="bui-reel-media" onClickCapture={(e) => { if (!e.target.closest('button')) { e.stopPropagation(); onView(c); } }} onMouseEnter={hasVideo ? hoverPlay : undefined} onMouseLeave={hasVideo ? hoverPause : undefined}>
         {videoEl}
         {count > 1 && (
           <div className="bui-reel-bars">
@@ -554,7 +420,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
               toast.success(now ? 'Saved to your creators' : 'Removed from saved');
             }}
           >
-            <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+            <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
           </button>
         </div>
         {hasVideo && duration && (
@@ -565,7 +431,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
         <button type="button" className="bui-reel-glass" onClick={() => onView(c)}>
           <span className="bui-reel-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
           <span className="bui-reel-who">
-            <span className="bui-reel-name">{name}{c.kyc_verified && <BadgeCheck size={14} color="#4E60E6" aria-label="Identity verified" />}</span>
+            <span className="bui-reel-name">{name}<CreatorVerifiedBadge creator={c} /></span>
             <span className="bui-reel-meta">
               {rating > 0 && reviews > 0 ? (<><Star size={12} fill="#07074E" color="#07074E" /><strong>{rating.toFixed(1)}</strong><span>({reviews})</span></>) : null}
               {!(rating > 0 && reviews > 0) && <span>New on UGCad</span>}
@@ -624,7 +490,7 @@ export function GigCard({ c, onView, onExpand }) {
             toast.success(now ? 'Saved to your creators' : 'Removed from saved');
           }}
         >
-          <Heart size={16} fill={saved ? 'currentColor' : 'none'} />
+          <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
         </button>
         {hasVideo && (
           <button type="button" className="bui-gig-dur" aria-label="Expand video" onClick={expand}>
@@ -637,7 +503,7 @@ export function GigCard({ c, onView, onExpand }) {
       <button type="button" className="bui-gig-who" onClick={() => onView(c)}>
         <span className="bui-gig-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
         <span className="bui-gig-name">{name}</span>
-        {c.kyc_verified && <BadgeCheck size={14} className="bui-gig-kyc" aria-label="Identity verified" />}
+        <CreatorVerifiedBadge creator={c} />
         <span className={`bui-lvl bui-lvl--${levelKey}`}>{LEVEL_BADGE[levelKey]}</span>
       </button>
 
@@ -665,27 +531,13 @@ export function GigCard({ c, onView, onExpand }) {
 }
 
 // ───────────────────────── Filter pop-up (design board 03) ─────────────────────────
-function FilterModal({ title, options, value, onPick, onClear, onClose }) {
-  return createPortal(
-    <div className="bui-modal-ov" onClick={onClose}>
-      <div className="bui-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="bui-modal-x" aria-label="Close" onClick={onClose}><X size={15} /></button>
-        <h2 className="bui-modal-h">{title}</h2>
-        <div className="bui-modal-body">
-          <div className="bui-chips">
-            {options.map((o) => (
-              <button key={o.key} type="button" className={`bui-chip${value === o.key ? ' is-on' : ''}`} onClick={() => onPick(o.key)}>{o.label}</button>
-            ))}
-          </div>
-          <div className="bui-modal-foot">
-            <button type="button" className="bui-btn bui-btn--ghost" onClick={onClear}>Clear</button>
-            <button type="button" className="bui-btn" onClick={onClose}>Show creators</button>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
+function FilterOptions({ options, value, onPick, multiple = false }) {
+  return <div className="bui-chips">
+    {options.map((o) => {
+      const selected = multiple ? languageSelected(value, o.key) : value === o.key;
+      return <button key={o.key} type="button" aria-pressed={selected} className={`bui-chip${selected ? ' is-on' : ''}`} onClick={() => onPick(multiple ? toggleLanguage(value, o.key) : o.key)}>{o.label}</button>;
+    })}
+  </div>;
 }
 
 export default function BrandCreators() {
@@ -750,14 +602,34 @@ export default function BrandCreators() {
   const [fStyle, setFStyle] = useState('any');
   const [fDetails, setFDetails] = useState('any');
   const [fBudget, setFBudget] = useState('any');
-  const [fLang, setFLang] = useState('any');
-  const [fElite, setFElite] = useState(false);
-  const [fVerified, setFVerified] = useState(false);
+  const [fLang, setFLang] = useState([]);
   const [fFast, setFFast] = useState(false);
-  // The "Delivers in 3 days" switch only exists once the directory reports delivery times; until then
-  // the bar keeps "ID verified" (also available under Creator details).
   const hasDelivery = useMemo(() => creators.some((c) => deliveryDaysOf(c)), [creators]);
-  const [openFilter, setOpenFilter] = useState(null); // 'style' | 'details' | 'budget' | 'language'
+  const [openFilter, setOpenFilter] = useState(null);
+  const filterBar = useRef(null);
+  useEffect(() => {
+    if (!openFilter) return undefined;
+    const dismiss = (event) => {
+      if (!filterBar.current?.contains(event.target)) setOpenFilter(null);
+    };
+    const escape = (event) => {
+      if (event.key === 'Escape') {
+        setOpenFilter(null);
+        filterBar.current?.querySelector(`[data-filter="${openFilter}"]`)?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [openFilter]);
+  const chooseCategory = (category) => {
+    const params = new URLSearchParams(searchParams);
+    if (category) params.set('category', category); else params.delete('category');
+    navigate({ search: params.toString() ? `?${params}` : '' }, { replace: true });
+  };
 
   const styleOptions = useMemo(() => [
     { key: 'any', label: 'Any' },
@@ -771,17 +643,15 @@ export default function BrandCreators() {
   const filtered = useMemo(() => creators.filter((c) => {
     if (approvedMode && !c.ugcad_approved) return false;
     const cats = catsOf(c);
-    if (!approvedMode && categoryLabel && !matchesCategory(cats, categoryLabel)) return false;
+    if (categoryLabel && !matchesCategory(cats, categoryLabel)) return false;
     if (!matchesCreatorSearch(c, q, cats)) return false;
     if (fStyle !== 'any' && contentStyleKey(c.content_style) !== fStyle) return false;
-    if (fLang !== 'any' && !(c.languages || []).includes(fLang)) return false;
+    if (!matchesLanguages(c, fLang)) return false;
     if (!BUDGET_OPTIONS.find((o) => o.key === fBudget).test(budgetOf(c))) return false;
     if (!DETAIL_OPTIONS.find((o) => o.key === fDetails).test(c)) return false;
-    if (fElite && String(c.level).toLowerCase() !== 'elite') return false;
-    if (fVerified && !c.kyc_verified) return false;
     if (fFast && !(deliveryDaysOf(c) > 0 && deliveryDaysOf(c) <= 3)) return false;
     return true;
-  }), [creators, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fElite, fVerified, fFast]);
+  }), [creators, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fFast]);
 
   // No-results helpers (board 30): the most common real categories + a few popular creators.
   const noResultCats = useMemo(() => {
@@ -801,7 +671,13 @@ export default function BrandCreators() {
     { id: 'budget', label: 'Budget', options: BUDGET_OPTIONS, value: fBudget, set: setFBudget },
     { id: 'language', label: 'Language', options: langOptions, value: fLang, set: setFLang },
   ];
-  const activeFilter = FILTERS.find((f) => f.id === openFilter);
+  const isFilterActive = (f) => (Array.isArray(f.value) ? f.value.length > 0 : f.value !== 'any')
+    || (f.id === 'style' && Boolean(categoryLabel)) || (f.id === 'details' && fFast);
+  const clearFilter = (f) => {
+    f.set(f.id === 'language' ? [] : 'any');
+    if (f.id === 'style') chooseCategory('');
+    if (f.id === 'details') setFFast(false);
+  };
   const pageTitle = approvedMode ? 'Preferred Creators by the UGCAD Team' : (categoryLabel ? `${categoryLabel} creators` : 'All creators');
   const pageSub = approvedMode
     ? 'Hand-picked by the UGCad team for your next campaign.'
@@ -812,28 +688,36 @@ export default function BrandCreators() {
       <div className="bui-main bui-main--tight">
 
         <BrandPageHead title={pageTitle} subtitle={pageSub} />
-        <BrandCategoryChips />
 
-        <div className="bui-filterbar">
+        <div className="bui-filterbar bui-creator-filters" ref={filterBar} onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenFilter(null);
+        }}>
           {FILTERS.map((f) => (
-            <button key={f.id} type="button" className={`bui-fbtn${f.value !== 'any' ? ' is-on' : ''}`} onClick={() => setOpenFilter(f.id)}>
-              {f.label}
-              <ChevronDown size={14} strokeWidth={2.4} />
-            </button>
+            <div key={f.id} className="bui-filter-anchor">
+              <button type="button" data-filter={f.id} aria-pressed={isFilterActive(f)} aria-expanded={openFilter === f.id} aria-haspopup="dialog" aria-controls={`creator-filter-${f.id}`} className={`bui-fbtn${isFilterActive(f) ? ' is-on' : ''}`} onClick={() => setOpenFilter((current) => current === f.id ? null : f.id)}>
+                {f.label}<ChevronDown size={14} strokeWidth={2.4} />
+              </button>
+              {openFilter === f.id && (
+                <div id={`creator-filter-${f.id}`} className="bui-filter-dropdown" role="dialog" aria-label={`${f.label} filters`}>
+                  <div className="bui-filter-section">
+                    <h3>{f.id === 'style' ? 'Content style' : f.id === 'details' ? 'Creator level & verification' : f.id === 'budget' ? 'Budget per video' : 'Languages (select multiple)'}</h3>
+                    <FilterOptions options={f.options} value={f.value} onPick={f.set} multiple={f.id === 'language'} />
+                  </div>
+                  {f.id === 'style' && <div className="bui-filter-section">
+                    <h3>Genres & categories</h3>
+                    <FilterOptions options={[{ key: '', label: 'All genres' }, ...CATEGORIES.map((c) => ({ key: c, label: c }))]} value={CATEGORIES.find((c) => c.toLowerCase() === categoryLabel.toLowerCase()) || ''} onPick={chooseCategory} />
+                  </div>}
+                  {f.id === 'details' && hasDelivery && <div className="bui-filter-section">
+                    <label className="bui-filter-check"><input type="checkbox" checked={fFast} onChange={(event) => setFFast(event.target.checked)} />Delivers in 3 days</label>
+                  </div>}
+                  <div className="bui-filter-footer">
+                    <button type="button" className="bui-btn bui-btn--ghost" onClick={() => clearFilter(f)}>Clear</button>
+                    <button type="button" className="bui-btn" onClick={() => setOpenFilter(null)}>Show creators</button>
+                  </div>
+                </div>
+              )}
+            </div>
           ))}
-          <span className="bui-grow" />
-          <button type="button" role="switch" aria-checked={fElite} className="bui-toggle" onClick={() => setFElite((v) => !v)}>
-            <span className={`bui-track${fElite ? ' is-on' : ''}`}><span /></span>Elite creators
-          </button>
-          {hasDelivery ? (
-            <button type="button" role="switch" aria-checked={fFast} className="bui-toggle" onClick={() => setFFast((v) => !v)}>
-              <span className={`bui-track${fFast ? ' is-on' : ''}`}><span /></span>Delivers in 3 days
-            </button>
-          ) : (
-            <button type="button" role="switch" aria-checked={fVerified} className="bui-toggle" onClick={() => setFVerified((v) => !v)}>
-              <span className={`bui-track${fVerified ? ' is-on' : ''}`}><span /></span>ID verified
-            </button>
-          )}
         </div>
 
         <div className="bui-countrow">
@@ -880,17 +764,6 @@ export default function BrandCreators() {
         )}
       </div>
 
-      {activeFilter && (
-        <FilterModal
-          title={activeFilter.label === 'Budget' ? 'Budget per video' : activeFilter.label}
-          options={activeFilter.options}
-          value={activeFilter.value}
-          onPick={activeFilter.set}
-          onClear={() => activeFilter.set('any')}
-          onClose={() => setOpenFilter(null)}
-        />
-      )}
-
       {/* Portaled to <body> so the expanded video always sits above the quick-preview
           card (.bc-modal-ov), the nav and every other fixed layer. */}
       {videoCard && createPortal(
@@ -910,6 +783,7 @@ export default function BrandCreators() {
           onClose={() => setPreview(null)}
           onMessage={() => { setPreview(null); openChat(preview); }}
           onFull={() => navigate(`/dashboard/business/creator/${preview.id}`)}
+          onBegin={() => navigate(`/dashboard/business/creator/${preview.id}?brief=1`)}
           onExpand={setVideoCard}
         />
       )}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { mediaUrl as assetUrl } from '../../../utils/mediaUrl';
 import { downloadDeliverable } from '../../../utils/downloadDeliverable';
@@ -634,7 +635,7 @@ export default function BrandWorkReviewApp() {
                           <div className="ap-wk-title">{it.title}</div>
                           <span className={`ap-pill ${st.tone}`}><span>{st.label}{it.status === 'pending_review' ? ` · ${it.stage === 'raw' ? 'raw cut' : 'edited cut'}` : ''}</span></span>
                         </div>
-                        <div className="ap-wk-by"><Avatar name={name} src={it.photo ? assetUrl(it.photo) : ''} size={20} />{name}</div>
+                        <div className="ap-wk-by"><Avatar name={name} src={it.photo ? assetUrl(it.photo) : ''} size={20} />{name}<CreatorVerifiedBadge creator={it} /></div>
                         <div className="ap-wk-meta">Submitted {agoText(it.submittedAt) || 'recently'}{it.version ? ` · v${it.version}` : ''}</div>
                         <button type="button" className="ap-wk-camp" onClick={() => navigate(`/dashboard/business/campaign/${campaignOf(it)}`)}>{it.campaign} →</button>
                         {note ? <div className="ap-wk-meta">{note}</div> : null}

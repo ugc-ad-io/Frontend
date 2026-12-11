@@ -1,3 +1,5 @@
+import CreatorProfileCard from './CreatorProfileCard';
+import CreatorVerifiedBadge from './CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
 import {  } from 'react-router-dom';
@@ -5,7 +7,7 @@ import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
-  X, Play, MessageSquare, Heart, ChevronLeft, ChevronRight, ShieldCheck, Check, BadgeCheck,
+  X, Play, MessageSquare, Bookmark, ChevronLeft, ChevronRight, ShieldCheck, Check, BadgeCheck,
   User, MapPin, Sparkles, Clapperboard, Wallet, Camera, Star,
 } from 'lucide-react';
 import { useAuth } from '../App';
@@ -331,34 +333,11 @@ export default function BrandCreatorProfile({ id, onMessage, onBegin }) {
 
       <div className="bui-pf-grid">
         <div className="bui-pf-main">
-          <section className="bui-card bui-pf-hero">
-            <span className="bui-pf-ava">
-              {loading ? <Skeleton width="100%" height="100%" radius="50%" /> : <PhotoOrInitial src={avatar} initial={name.charAt(0).toUpperCase()} />}
-            </span>
-            <div className="bui-pf-who">
-              <div className="bui-pf-namerow">
-                <h1 className="bui-h1">{loading ? <Skeleton width={170} height={30} /> : name}</h1>
-                {data?.kyc_verified && <BadgeCheck size={22} color="#4E60E6" aria-label="Identity verified" />}
-                {!loading && <SafetyMenu userId={id} name={name} label />}
-                {choice ? (
-                  <span className="bui-badge bui-badge--choice"><span className="bui-badge-mark" style={{ backgroundImage: `url(${process.env.PUBLIC_URL}/ugcad-mark.png)` }} aria-hidden="true" /><span>UGCAD.IO Choice</span></span>
-                ) : levelLabel ? (
-                  <span className={`bui-badge bui-badge--${level}`}><span>{levelLabel}</span></span>
-                ) : null}
-              </div>
-              <div className="bui-pf-meta">
-                {loading ? <Skeleton width={260} height={14} /> : (
-                  <>
-                    {reviewCount > 0 && <span><Star size={14} fill="#07074E" color="#07074E" /> <strong>{avgRating.toFixed(1)}</strong> ({reviewCount} review{reviewCount > 1 ? 's' : ''})</span>}
-                    {deliverables > 0 && <span>{deliverables} deliverables</span>}
-                    {(city || country) && <span>{[city, country].filter(Boolean).join(', ')}</span>}
-                    {languages.length > 0 && <span>{languages.join(' · ')}</span>}
-                    <span>ID {publicId}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
+          <CreatorProfileCard creator={data || {}} name={name} avatar={avatar} publicId={publicId}
+            categories={hlCategories.split(',').map((v) => v.trim())} languages={languages} location={[city, country].filter(Boolean).join(', ')}
+            deliverables={deliverables} price={basePrice} delivery={days ? hlDelivery : undefined} rating={avgRating} reviewCount={reviewCount}
+            saved={saved} onSave={toggleSave} onBegin={onBegin} onMessage={onMessage} loading={loading} heading="h1"
+            extra={!loading ? <SafetyMenu userId={id} name={name} label /> : null} />
 
           <nav className="bui-pf-tabs" aria-label="Profile sections">
             <button type="button" className={tab === 'videos' ? 'is-on' : ''} onClick={() => goTab('videos')}>Videos</button>
@@ -418,7 +397,7 @@ export default function BrandCreatorProfile({ id, onMessage, onBegin }) {
                 {onMessage && <button type="button" className="bui-btn bui-btn--ghost" onClick={onMessage} disabled={loading}><MessageSquare size={16} /> Message</button>}
                 {viewer?.role === 'business' && (
                   <button type="button" className={`bui-btn bui-btn--ghost bui-pf-save${saved ? ' is-saved' : ''}`} onClick={toggleSave} aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`} title={saved ? 'Saved' : 'Save creator'}>
-                    <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+                    <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
                   </button>
                 )}
               </div>

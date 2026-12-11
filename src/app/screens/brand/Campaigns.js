@@ -1,9 +1,10 @@
 import { useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Search, Trash2, Megaphone, X } from 'lucide-react';
 import { useAuth } from '../../../App';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators } from '../../../utils/campaignCreators';
@@ -33,7 +34,7 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
 }
 
 function dueText(c) {
@@ -53,7 +54,9 @@ function Campaigns() {
   const [loading, setLoading] = useState(true);
   // Non-empty when the last load FAILED, so a broken request never masquerades as an empty account.
   const [loadError, setLoadError] = useState('');
-  const [tab, setTab] = useState('all');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('status') || 'all';
+  const setTab = (key) => setParams((p) => { const next = new URLSearchParams(p); next.set('status', key); return next; });
   const [query, setQuery] = useState('');
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -157,9 +160,9 @@ function Campaigns() {
               const bids = (c.bids || []).length;
               // The script gate is not a delivery: the shared stage helper maps it to "Review", so name it properly here.
               const script = c.status === 'awaiting_brand_confirmation';
-              const st = script ? { idx: 0 } : campaignStage(c);
+              const st = campaignStage(c);
               const pill = script ? { text: 'Script ready', tone: 'warn' } : campaignPill(c);
-              const cta = c.status === 'draft' ? { label: 'Edit' } : script ? { label: 'Review script', to: ROUTES.campaign(cid) } : campaignCta(c);
+              const cta = { label: c.status === 'draft' ? 'Edit' : 'View', to: ROUTES.campaign(cid) };
               const title = c.title || c.product_name || 'Untitled campaign';
               const meta = [c.product_category, c.video_format].filter(Boolean).join(' · ');
               const ghost = c.status === 'completed' || c.status === 'draft';
@@ -178,7 +181,7 @@ function Campaigns() {
 
                   <div className="ap-cp-camp-meta">
                     {hired ? (
-                      <span className="ap-cp-who"><Avatar src={hired.photo} name={hired.name} size={24} /><b>{hired.name}</b></span>
+                      <span className="ap-cp-who"><Avatar src={hired.photo} name={hired.name} size={24} /><b>{hired.name}</b><CreatorVerifiedBadge creator={hired} /></span>
                     ) : (
                       <b className="ap-cp-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                     )}

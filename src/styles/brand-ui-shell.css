@@ -86,6 +86,11 @@ body .bsh-app main.bsh-main:has(> .bui-main),body .bsh-app main.bsh-main:has(> .
 .bsh-cats button{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid #c9c9e2;background:#fff;color:var(--bsh-ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .bsh-cats button:hover{background:var(--bsh-bg)}
 .bsh-cats button.is-on{background:var(--bsh-ink);border-color:var(--bsh-ink);color:#fff}
+.bsh-category-row{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.bsh-category-row .bsh-cats{flex:1;min-width:0;margin:0;padding:2px 0}
+.bsh-category-arrow{display:grid;place-items:center;flex:none;width:36px;height:40px;border:1px solid #c9c9e2;border-radius:10px;background:#fff;color:var(--bsh-ink);cursor:pointer}
+.bsh-head .bsh-bell{order:10;flex:none}
+.bsh-head .bui-campsel{order:-1;flex-basis:100%;align-items:flex-start}
 
 /* Desktop: the sidebar replaces the old pinned header, so sticky offsets are small. */
 @media (min-width:901px){

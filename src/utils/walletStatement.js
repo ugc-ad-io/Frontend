@@ -1,7 +1,7 @@
 // Brand wallet statement. The backend has no invoice / receipt download for brands (a recharge
 // receipt is only emailed, GST invoices live in db.invoices for admins), so the one thing a
 // brand can keep from the website is its own transaction history, exported here as CSV.
-const HEAD = ['Date', 'Type', 'Reference', 'Direction', 'Amount (INR)', 'Status', 'Transaction ID'];
+const HEAD = ['Date', 'Type', 'Campaign', 'Creator', 'Reference', 'Direction', 'Amount (INR)', 'Status', 'Transaction ID'];
 
 // Quote a cell, and neutralise spreadsheet formulas (=, +, -, @) that came from free text.
 const cell = (v) => {
@@ -14,6 +14,8 @@ export function walletStatementCsv(transactions = []) {
   const rows = transactions.map((t) => [
     t.date ? String(t.date).slice(0, 10) : '',
     t.type,
+    t.campaign_title,
+    t.creator_name,
     t.reference,
     t.direction === 'debit' ? 'Debit' : 'Credit',
     Number(t.amount || 0).toFixed(2),

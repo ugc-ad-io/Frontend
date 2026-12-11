@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ArrowRight } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import { useAuth } from '../../../App';
+import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { creatorFirstName } from '../../../utils/displayName';
 import { API, Avatar, LoadError, Skeletons, assetUrl, loadErrorText } from './workShared';
@@ -147,7 +148,7 @@ export default function BrandReviewsApp() {
                       <button type="button" className="ap-wk-rv-who" onClick={openProfile} aria-label={`View ${creatorName}'s profile`}>
                         <Avatar name={creatorName} src={photo} size={40} bg={avaColor(creatorName)} />
                         <span>
-                          <b>{creatorName}</b>
+                          <b>{creatorName}</b><CreatorVerifiedBadge creator={reviewer} />
                           <small>{campaign?.title || 'Campaign'} · {relTime(review.created_at)}</small>
                         </span>
                       </button>

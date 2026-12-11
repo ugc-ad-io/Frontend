@@ -6,7 +6,9 @@
 .cui-b-dtop{display:flex;align-items:center;gap:8px;padding:26px 34px 0;font-size:14px;color:#6e6e96}
 .cui-b-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px 0 0;margin:-10px 0;background:none;border:0;font:inherit;font-size:14px;color:#6e6e96;cursor:pointer}
 .cui-b-back:hover{color:#07074e}
-.cui-b-back svg{display:none}
+.cui-b-back svg{display:block}
+.cui-b-detail-save{margin-left:auto}
+.cui-b-detail{--cui-ink:#07074e;--cui-bg:#f3f3ff}
 .cui-b-dtitle{min-width:0;color:#07074e;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cui-b-dgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start;padding:22px 34px 60px}
 .cui-b-dmain{display:flex;flex-direction:column;gap:20px;min-width:0}

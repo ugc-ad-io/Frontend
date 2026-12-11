@@ -44,7 +44,7 @@ export function briefFacts(b) {
   const format = items.length ? `${qty} ${type || 'video'}${qty > 1 && type && !/s$/i.test(type) ? 's' : ''}` : (b?.deliverables || '');
   const length = items.map((d) => d?.duration).find(Boolean) || '';
   const lang = Array.isArray(c.language) ? c.language.join(' / ') : (c.language || '');
-  const product = c.requires_shipment === true ? 'Shipped to you' : (c.requires_shipment === false ? 'No shipment' : '');
+  const product = c.requires_shipment === true ? 'Will be shipped' : (c.requires_shipment === false ? 'No shipment' : '');
   return [['Format', format], ['Length', length], ['Language', lang], ['Product', product]].filter(([, v]) => v);
 }
 

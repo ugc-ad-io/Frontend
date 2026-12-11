@@ -79,7 +79,7 @@ export function deliveryWindowDays(c) {
 export default function normalizeBrief(c, index = 0, myBids = []) {
   const objectives = Array.isArray(c.objectives) ? c.objectives.filter(Boolean) : [];
   const hasBid = myBids.some((b) => b.id === c.id);
-  const budgetMax = Number(c.budget_max ?? c.budget ?? 0);
+  const budgetMax = Number(c.budget_max ?? c.budget_min ?? c.budget ?? 0);
   const matchScore = Math.min(98, 76 + objectives.length * 4 + (c.requires_shipment ? 3 : 0) + (index % 3) * 2);
   const d = deliveryWindowDays(c);
   return {
@@ -105,5 +105,6 @@ export default function normalizeBrief(c, index = 0, myBids = []) {
     hasBid,
     createdAt: c.created_at ? new Date(c.created_at).getTime() : 0,
     industryType: (c.industry_type || '').toLowerCase(),
+    category: c.product_category || c.category || c.industry_type || '',
   };
 }

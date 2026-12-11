@@ -76,6 +76,7 @@ export default function AppShell({ title, subtitle, back, right, tone = 'light',
   const bodyRef = useRef(null);
   useAppPlatform();
   const isBrand = user?.role === 'business';
+  back = back ?? !isBrand;
   const TABS = isBrand ? BRAND_TABS : CREATOR_TABS;
   const MORE = isBrand ? BRAND_MORE : CREATOR_MORE;
   const pr = user?.profile || {}; // creators keep the photo under profile.* (see utils/mediaUrl.js userPhoto)

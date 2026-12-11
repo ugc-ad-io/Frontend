@@ -39,11 +39,11 @@ export default function BriefCard({ brief: b, saved, onOpen, onToggleSave, busy 
           <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
-      <div className="cui-b-card-body">
+      <a className="cui-b-card-body" href={`/browse-briefs?open=${encodeURIComponent(b.id)}`} onClick={(e) => { e.stopPropagation(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(); }}>
         {b.createdAt ? <div className="cui-b-posted">Posted {timeAgo(b.createdAt)}</div> : null}
         <h3>{b.title}</h3>
         {b.description ? <p>{b.description}</p> : null}
-      </div>
+      </a>
       {facts.length > 0 && (
         <div className="cui-b-facts">
           {facts.map(([k, v]) => (
@@ -56,13 +56,13 @@ export default function BriefCard({ brief: b, saved, onOpen, onToggleSave, busy 
           <b>{briefPay(b)}</b>
           <span>{meta.join(' · ')}</span>
         </div>
-        <button
-          type="button"
+        <a
+          href={`/browse-briefs?open=${encodeURIComponent(b.id)}`}
           className={`cui-b-pill-btn${b.hasBid ? ' is-soft' : ''}`}
-          onClick={(e) => { e.stopPropagation(); open(); }}
+          onClick={(e) => { e.stopPropagation(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(); }}
         >
           {label}
-        </button>
+        </a>
       </div>
     </article>
   );

@@ -4,6 +4,7 @@
 // instantly; toggles ALSO write through to the backend (/saved-briefs) so the
 // saved set is durable and syncs across devices/cache-clears.
 import axios from 'axios';
+import normalizeBrief from './normalizeBrief';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -70,13 +71,14 @@ export const hydrateSavedFromServer = async () => {
     const serverIds = Array.isArray(data?.campaign_ids) ? data.campaign_ids.map(String) : [];
     const local = read();
     const localIds = new Set(local.map(briefId));
-    const missing = serverIds.filter((id) => !localIds.has(id));
+    const missing = serverIds.filter((id) => !localIds.has(id) || local.find((b) => briefId(b) === id)?.budgetMax == null || !Object.prototype.hasOwnProperty.call(local.find((b) => briefId(b) === id) || {}, 'category'));
     const fetched = await Promise.all(
-      missing.map((id) => axios.get(`${API}/campaigns/${id}`).then((r) => ({ ...r.data, id, savedAt: Date.now() })).catch(() => null))
+      missing.map((id) => axios.get(`${API}/campaigns/${id}`).then((r) => ({ ...normalizeBrief(r.data), id, savedAt: local.find((b) => briefId(b) === id)?.savedAt || Date.now() })).catch(() => null))
     );
     // Keep only briefs still saved on the server; add the newly fetched ones.
     const serverSet = new Set(serverIds);
-    const merged = [...local.filter((b) => serverSet.has(briefId(b))), ...fetched.filter(Boolean)];
+    const refreshed = new Map(fetched.filter(Boolean).map((b) => [briefId(b), b]));
+    const merged = [...local.filter((b) => serverSet.has(briefId(b))).map((b) => refreshed.get(briefId(b)) || b), ...fetched.filter((b) => b && !localIds.has(briefId(b)))];
     write(merged);
     return merged;
   } catch {

@@ -22,6 +22,8 @@ import { useBidGate } from '../components/BidGate';
 import { toggleSavedBrief, getSavedIds, hydrateSavedFromServer } from '../utils/savedBriefs';
 import { maxCampaignBid, bidOverBudgetMessage } from '../utils/bidBudget';
 import { apiErrorMessage } from '../utils/apiError';
+import { briefCategory, filterBriefs } from '../utils/briefFilters';
+import { getSavedBriefs } from '../utils/savedBriefs';
 import '../styles/creator-ui-briefs.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -42,13 +44,13 @@ function Chip({ label, value, display, active, onChange, children }) {
   );
 }
 
-export default function BrowseBriefs() {
+export default function BrowseBriefs({ savedOnly = false }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   // Tabs of the Find briefs page: all briefs / invites / applied (Saved has its own page).
   const tabParam = searchParams.get('tab');
-  const tab = tabParam === 'applied' || tabParam === 'invites' ? tabParam : 'all';
+  const tab = savedOnly ? 'saved' : ['applied', 'invites', 'saved'].includes(tabParam) ? tabParam : 'all';
 
   const [availableCampaigns, setAvailableCampaigns] = useState([]);
   const [myBids, setMyBids] = useState([]);
@@ -67,6 +69,7 @@ export default function BrowseBriefs() {
   const [openBrief, setOpenBrief] = useState(null); // brief object shown in the detail view
   const [viewBid, setViewBid] = useState(null); // existing bid shown without leaving this page
   const [savedIds, setSavedIds] = useState(() => getSavedIds()); // ids of saved briefs
+  const [savedBriefs, setSavedBriefs] = useState(() => getSavedBriefs());
   // Bid form — opened straight from the detail so no redirect to another page.
   const [bidBrief, setBidBrief] = useState(null);   // brief being bid on
   const [bidAmount, setBidAmount] = useState('');
@@ -117,7 +120,7 @@ export default function BrowseBriefs() {
 
   // Keep the bookmark state in sync if saves change here or on the Saved page.
   useLiveEffect(() => {
-    const sync = () => setSavedIds(getSavedIds());
+    const sync = () => { setSavedIds(getSavedIds()); setSavedBriefs(getSavedBriefs()); };
     window.addEventListener('ugc-saved-changed', sync);
     // The local saved list is not tied to a login: reconcile it with this creator's server list once,
     // so the "Saved" count never shows another account's leftovers.
@@ -198,53 +201,17 @@ export default function BrowseBriefs() {
     }
   };
 
-  const filtered = useMemo(() => {
-    const cat = category.toLowerCase();
-    const inBudget = (v) => {
-      switch (budgetFilter) {
-        case '0-2000': return v < 2000;
-        case '2000-5000': return v >= 2000 && v <= 5000;
-        case '5000-10000': return v > 5000 && v <= 10000;
-        case '10000+': return v > 10000;
-        default: return true;
-      }
-    };
-    const inDelivery = (d) => {
-      if (d == null) return true;   // brief states no deadline — don't hide it behind a filter
-      switch (deliveryFilter) {
-        case '3': return d <= 3;
-        case '5': return d <= 5;
-        case '7': return d <= 7;
-        case '7+': return d > 7;
-        default: return true;
-      }
-    };
-    const q = search.trim().toLowerCase();
-    return briefs
-      .filter((b) => {
-        if (category !== 'All Categories') {
-          const hay = `${b.industryType} ${b.tags.join(' ')} ${b.title}`.toLowerCase();
-          if (!hay.includes(cat)) return false;
-        }
-        if (q) {
-          const hay = `${b.title} ${b.brand} ${b.description} ${b.industryType} ${b.tags.join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return inBudget(b.budgetMax) && inDelivery(b.deliveryDays);
-      })
-      .sort((a, b) => {
-        if (sortBy === 'highest') return b.budgetMax - a.budgetMax;
-        if (sortBy === 'newest') return b.createdAt - a.createdAt;
-        return b.matchScore - a.matchScore;
-      });
-  }, [briefs, search, category, sortBy, budgetFilter, deliveryFilter]);
+  const savedNormalized = useMemo(() => savedBriefs.map((b) => briefs.find((x) => String(x.id) === String(b.id)) || (b.brand ? b : normalizeBrief(b))), [briefs, savedBriefs]);
+  const source = tab === 'saved' ? savedNormalized : briefs;
+  const categories = [...new Set([...CATEGORIES, ...briefs.map(briefCategory), ...savedNormalized.map(briefCategory)].filter(Boolean))];
+  const filtered = useMemo(() => filterBriefs(source, { search, category, budget: budgetFilter, deadline: deliveryFilter, sort: sortBy }), [source, search, category, sortBy, budgetFilter, deliveryFilter]);
 
   const shown = filtered.slice(0, visible);
   const filtersOn = category !== 'All Categories' || budgetFilter !== 'any' || deliveryFilter !== 'any';
 
   const setTab = (key) => {
     if (key === tab) return;
-    if (key === 'saved') { navigate(search.trim() ? `/saved?q=${encodeURIComponent(search.trim())}` : '/saved'); return; }
+    if (savedOnly) { navigate(`/browse-briefs?${new URLSearchParams({ ...(search.trim() ? { q: search.trim() } : {}), ...(key === 'all' ? {} : { tab: key }) })}`); return; }
     const next = new URLSearchParams(searchParams);
     if (key === 'all') next.delete('tab'); else next.set('tab', key);
     setSearchParams(next);
@@ -267,6 +234,7 @@ export default function BrowseBriefs() {
     all: loading ? '' : `${availableCampaigns.length} open ${availableCampaigns.length === 1 ? 'brief' : 'briefs'}${invites.length ? ` · ${invites.length} ${invites.length === 1 ? 'brand' : 'brands'} invited you directly` : ''}`,
     applied: `${appliedCount ?? myBids.length} applied · track every application here.`,
     invites: invites.length ? `${invites.length} ${invites.length === 1 ? 'brand' : 'brands'} invited you directly — price already set.` : 'Direct invites from brands show up here.',
+    saved: `${savedIds.size} saved briefs`,
   }[tab];
 
   const TABS = [
@@ -277,7 +245,14 @@ export default function BrowseBriefs() {
   ];
 
   const toggleSave = (b) => { const s = toggleSavedBrief(b); toast.success(s ? 'Saved to your list' : 'Removed from saved'); };
-  const openCard = (b) => (b.id ? setOpenBrief(b) : toast.error('This brief is unavailable'));
+  const openCard = async (b) => {
+    if (!b.id) return toast.error('This brief is unavailable');
+    if (b.campaign) return setOpenBrief(b);
+    try {
+      const { data } = await axios.get(`${API}/campaigns/${b.id}`);
+      setOpenBrief(normalizeBrief(data, 0, data.bids?.some((bid) => bid.creator_id === user?.id) ? [data] : []));
+    } catch { toast.error('Could not load this brief. Please try again.'); }
+  };
 
   return (
     <CreatorTopNavLayout notifications={0}>
@@ -292,9 +267,9 @@ export default function BrowseBriefs() {
             </label>
             <button type="submit" className="cui-b-searchbtn">Search</button>
           </form>
-          {tab === 'all' && (<div className="cui-b-chips">
+          {['all', 'saved'].includes(tab) && (<div className="cui-b-chips">
             <Chip label="Category" value={category} display={category === 'All Categories' ? 'All' : category} active={category !== 'All Categories'} onChange={changeFilter(setCategory)}>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c === 'All Categories' ? 'All' : c}</option>)}
+              {categories.map((c) => <option key={c} value={c}>{c === 'All Categories' ? 'All' : c}</option>)}
             </Chip>
             <Chip label="Pay" value={budgetFilter} display={{ any: 'Any', '0-2000': 'Under ₹2k', '2000-5000': '₹2k–5k', '5000-10000': '₹5k–10k', '10000+': '₹10k+' }[budgetFilter]} active={budgetFilter !== 'any'} onChange={changeFilter(setBudgetFilter)}>
               <option value="any">Any</option>
@@ -323,7 +298,7 @@ export default function BrowseBriefs() {
             </button>
           ))}
         </div>
-        {tab === 'all' && (
+        {['all', 'saved'].includes(tab) && (
           <label className="cui-b-sort">Sort:
             <select aria-label="Sort briefs" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="newest">Newest</option>
@@ -341,7 +316,7 @@ export default function BrowseBriefs() {
         <BriefInvites invites={invitesShown} loading={loading && !deals.length && !dealsError} error={dealsError} onRetry={fetchData} />
       ))}
 
-      {tab === 'all' && (
+      {['all', 'saved'].includes(tab) && (
         <>
           {search.trim() && (
             <div className="cui-b-note">
@@ -360,10 +335,10 @@ export default function BrowseBriefs() {
             <div className="cui-b-grid">
               {Array.from({ length: 6 }).map((_, i) => <BriefCardSkeleton key={i} />)}
             </div>
-          ) : loadError ? (
+          ) : loadError && tab !== 'saved' ? (
             <EmptyState title="Could not load campaigns" message={loadError} action={{ label: 'Retry', onClick: () => { setLoading(true); fetchData(); } }} />
           ) : (
-            <EmptyState title="No campaigns found" message="No campaigns match your search or filters right now. Try a different category or check back soon." />
+            <EmptyState title={tab === 'saved' && !savedNormalized.length ? 'No saved briefs yet' : 'No briefs match'} message={tab === 'saved' && !savedNormalized.length ? 'Save a brief to find it here later.' : 'No briefs match your search or filters. Try a different category or deadline.'} />
           )}
 
           {visible < filtered.length && (

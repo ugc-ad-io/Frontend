@@ -17,6 +17,8 @@ import { maxCampaignBid, bidOverBudgetMessage } from '../utils/bidBudget';
 import { selectedCreators, isSelectedCreator, creatorsWanted, slotsLeft, needsEditSplit, bidSplitLabel } from '../utils/campaignCreators';
 import SplitBidFields, { EMPTY_SPLIT, splitPayload } from '../components/SplitBidFields';
 import { useBidGate, BidFeeNotice } from '../components/BidGate';
+import normalizeBrief from '../utils/normalizeBrief';
+import { isBriefSaved, toggleSavedBrief } from '../utils/savedBriefs';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -52,6 +54,12 @@ function renderBrief(text) {
 export default function CampaignDetails({ embedId, onClose }) {
   const params = useParams();
   const id = embedId || params.id;
+  const [saved, setSaved] = useState(() => isBriefSaved(id));
+  useEffect(() => {
+    const sync = () => setSaved(isBriefSaved(id));
+    sync(); window.addEventListener('ugc-saved-changed', sync);
+    return () => window.removeEventListener('ugc-saved-changed', sync);
+  }, [id]);
   const navigate = useNavigate();
   const goBack = () => (onClose ? onClose() : navigate(-1));
   const { user } = useAuth();
@@ -324,6 +332,7 @@ export default function CampaignDetails({ embedId, onClose }) {
           <div className="campaign-info-card">
             <div className="campaign-title-section">
               <h1>{campaign.title}</h1>
+              {user?.role === 'creator' && <button type="button" className="cui-btn cui-btn--ghost" aria-pressed={saved} onClick={() => toggleSavedBrief(normalizeBrief(campaign))}>{saved ? 'Saved' : 'Save brief'}</button>}
               <span className={`badge badge-${campaign.status}`}>{campaign.status.replace('_', ' ')}</span>
             </div>
 

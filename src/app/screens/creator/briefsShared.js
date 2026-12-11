@@ -68,13 +68,13 @@ export function NoMatches({ q, onClear }) {
   );
 }
 
-export function BriefTabs({ active, counts = {} }) {
+export function BriefTabs({ active, counts = {}, onSelect }) {
   const navigate = useNavigate();
   const items = [['all', 'For you'], ['invites', 'Invites'], ['saved', 'Saved'], ['applied', 'Applied']];
   return (
     <div className="ap-bf-tabs" role="tablist" aria-label="Find briefs">
       {items.map(([key, label]) => (
-        <button key={key} type="button" role="tab" aria-selected={active === key} className={`ap-bf-tab${active === key ? ' is-on' : ''}`} onClick={() => active !== key && navigate(TAB_TO[key])}>
+        <button key={key} type="button" role="tab" aria-selected={active === key} className={`ap-bf-tab${active === key ? ' is-on' : ''}`} onClick={() => (onSelect ? onSelect(key) : active !== key && navigate(TAB_TO[key]))}>
           {label}{counts[key] != null && <i>{counts[key]}</i>}
         </button>
       ))}
@@ -278,7 +278,7 @@ export function BriefDetail({ brief: b, saved, onToggleSave, onClose, onApply, a
             <div>
               <small>{due ? 'Deliver in' : 'Creators'}</small>
               <b>{due || (open < needed ? `${open} of ${needed}` : needed)}</b>
-              {c.requires_shipment === true ? <em className="ok">Product shipped to you</em> : c.requires_shipment === false ? <em>No product shipment</em> : <em />}
+              {c.requires_shipment === true ? <em className="ok">Product will be shipped to you</em> : c.requires_shipment === false ? <em>No product shipment</em> : <em />}
             </div>
           </div>
         </div>

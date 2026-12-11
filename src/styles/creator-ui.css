@@ -27,6 +27,19 @@
 .cui-side{flex:none;width:248px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;background:var(--cui-side);color:#fff;padding:26px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px;scrollbar-width:none}
 .cui-side>*{flex-shrink:0} /* same squash/overlap fix as the brand sidebar */
 .cui-side::-webkit-scrollbar{display:none}
+@media (min-width:901px){
+  .cui-app{padding-left:248px}
+  .cui-side{position:fixed;left:0;top:0;bottom:0;height:100dvh;z-index:70;overscroll-behavior:contain}
+}
+.cui-page-back{flex:none}
+.cui-page-back .ugc-back-row{margin:0}
+.cui-main:has(> .ugc-back-row) > .cui-page-back{display:none}
+.cui-main:has(.cui-head) > .cui-page-back{display:none}
+.cui-main:has(.page-header .back-btn) > .cui-page-back{display:none}
+.cui-head-t{display:flex;align-items:center;gap:12px}
+.cui-head-t > .ugc-back-row{margin:0;flex:none}
+.cui-head-copy{min-width:0}
+.cui-main--flush > .cui-page-back{padding:12px 16px 0}
 .cui-logo{display:flex;align-items:center;gap:9px;padding:0 8px;background:none;border:0;color:#fff;cursor:pointer}
 .cui-logo-mark{display:block;width:23px;height:30px;flex:none;background-repeat:no-repeat;background-position:center;background-size:contain;filter:brightness(0) invert(1)}
 .cui-logo-mark--dark{filter:none}

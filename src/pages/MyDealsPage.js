@@ -42,6 +42,7 @@ import '../styles/creator-ui-orders.css';
 import '../styles/creator-ui-room.css';
 import '../styles/creator-ui-mobile-orders.css';
 import BackButton from '../components/BackButton';
+import uniqueBriefSections from '../utils/uniqueBriefSections';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -1010,9 +1011,9 @@ export default function MyDealsPage() {
             <section className="cui-o-card cui-r-late">
               <div className="cui-o-h"><span>Brief</span></div>
               <div className="cui-r-brief">
-                {(deal?.brief_sections || []).length ? deal.brief_sections.map((s) => (
+                {!(briefOpen && fullBriefRows.length) && uniqueBriefSections(deal?.brief_sections).map((s) => (
                   <div key={s.title}><h3>{s.title}</h3><BriefContent content={s.content} /></div>
-                )) : <EmptyPanel text="Brief details not available." />}
+                ))}
                 {briefOpen && (
                   briefLoading ? (
                     <p>Loading full brief…</p>
@@ -1030,21 +1031,7 @@ export default function MyDealsPage() {
               )}
             </section>
 
-            <section className="cui-o-card cui-r-late">
-              <div className="cui-o-h"><span>Activity</span></div>
-              <div className="cui-r-list">
-                {activity.length ? visibleActivity.map((ev) => (
-                  <div key={ev.id} className="cui-r-item">
-                    <CheckCircle size={16} color="#13774f" />
-                    <span><strong>{ev.actor_name || ev.actor_type}</strong> &middot; {ev.message}</span>
-                    <em>{formatDateTime(ev.timestamp)}</em>
-                  </div>
-                )) : <EmptyPanel text="No activity yet." />}
-              </div>
-              {hiddenActivityCount > 0 && (
-                <button type="button" className="cui-o-link" style={{ marginTop: 10, minHeight: 44 }} onClick={() => setShowAllActivity(true)}>Show {hiddenActivityCount} more</button>
-              )}
-            </section>
+
           </div>
 
           <aside className="cui-r-side">
@@ -1086,6 +1073,22 @@ export default function MyDealsPage() {
               <div className="cui-r-pnote">{payNote}</div>
               {isPaid && (
                 <button type="button" className="cui-o-btn ghost sm" style={{ marginTop: 12 }} onClick={handleArchiveDeal}><Archive size={15} /> Archive order</button>
+              )}
+            </section>
+
+            <section className="cui-o-card cui-r-late">
+              <div className="cui-o-h"><span>Recent activity</span></div>
+              <div className="cui-r-list">
+                {activity.length ? visibleActivity.map((ev) => (
+                  <div key={ev.id} className="cui-r-item">
+                    <CheckCircle size={16} color="#13774f" />
+                    <span><strong>{ev.actor_name || ev.actor_type}</strong> &middot; {ev.message}</span>
+                    <em>{formatDateTime(ev.timestamp)}</em>
+                  </div>
+                )) : <EmptyPanel text="No activity yet." />}
+              </div>
+              {hiddenActivityCount > 0 && (
+                <button type="button" className="cui-o-link" style={{ marginTop: 10, minHeight: 44 }} onClick={() => setShowAllActivity(true)}>Show {hiddenActivityCount} more</button>
               )}
             </section>
 
@@ -1333,7 +1336,7 @@ function ShippingBlock({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitR
           </>
         )}
 
-        {deal?.can_report_damage && !damaged && !received && (
+        {deal?.can_report_damage && !damaged && (received || shipment.courier_status === 'delivered') && (
           <button type="button" className="cui-o-link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => onActionCard('Damage Report')}>Report a problem with the product</button>
         )}
       </div>

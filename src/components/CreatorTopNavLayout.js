@@ -11,6 +11,7 @@ import { userPhoto } from '../utils/mediaUrl';
 import CreatorPendingGate from './CreatorPendingGate';
 import RejectedGate from './RejectedGate';
 import MoreInfoGate from './MoreInfoGate';
+import BackButton from './BackButton';
 import '../styles/creator-marketplace.css';
 import '../styles/creator-ui.css';
 
@@ -155,6 +156,7 @@ export default function CreatorTopNavLayout({ children }) {
       )}
 
       <main className={`cui-main${isMessages ? ' cui-main--flush' : ''}`}>
+        <div className="cui-page-back"><BackButton fallback="/dashboard/creator" /></div>
         {showKycBanner && (
           <button type="button" className={`cui-kyc ${kb.tone}`} onClick={() => navigate('/kyc')}>
             <BadgeCheck size={18} />

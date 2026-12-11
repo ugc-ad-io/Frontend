@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { ArrowLeft, Check, X, Download, Play } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, Check, X, Download, Play, Bookmark } from 'lucide-react';
+import { isBriefSaved, toggleSavedBrief } from '../utils/savedBriefs';
 import briefDeliveryLabel from '../utils/briefDeliveryLabel';
 import { creatorsWanted, slotsLeft } from '../utils/campaignCreators';
 import { maxCampaignBid } from '../utils/bidBudget';
@@ -72,16 +74,26 @@ const fmtDay = (d) => {
 };
 
 export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel }) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    const sync = () => setSaved(isBriefSaved(brief?.id));
+    sync();
+    window.addEventListener('ugc-saved-changed', sync);
+    return () => window.removeEventListener('ugc-saved-changed', sync);
+  }, [brief?.id]);
   // Esc closes; the page behind stops scrolling while the detail is open.
   const isOpen = Boolean(brief);
   useEffect(() => {
     if (!isOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current(); };
     const prev = document.body.style.overflow;
+    const scrollY = window.scrollY;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [isOpen, onClose]);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; window.scrollTo(0, scrollY); };
+  }, [isOpen]); // The close callback may change while applying or saving; retain the original scroll position.
 
   if (!brief) return null;
 
@@ -97,7 +109,7 @@ export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel })
       ['Product', c.product_name],
       ['Product type', [c.product_type, c.product_type_detail].filter(Boolean).join(' - ')],
       ['Category', c.product_category || c.category],
-      ['Description', c.product_description],
+      ['Description', c.product_description === b.description ? '' : c.product_description],
       ['Hook', c.campaign_hook],
       ['Key message', c.key_message],
       ['Target audience', c.target_audience],
@@ -190,14 +202,13 @@ export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel })
   const pay = briefPay(b);
   const cta = b.hasBid ? 'View your bid' : 'Apply now';
 
-  return (
+  return createPortal(
     <div className="cui-b-detail" role="dialog" aria-modal="true" aria-label={b.title}>
       <div className="cui-b-dtop">
         <button type="button" className="cui-b-back" onClick={onClose} aria-label="Back to briefs">
-          <ArrowLeft size={20} /><span>Find briefs</span>
+          <ArrowLeft size={20} /><span>Back</span>
         </button>
-        <span className="cui-b-crumb" aria-hidden="true">›</span>
-        <span className="cui-b-dtitle">{b.title}</span>
+        <button type="button" className="cui-btn cui-btn--ghost cui-b-detail-save" aria-label={saved ? 'Remove from saved' : 'Save brief'} aria-pressed={saved} onClick={() => toggleSavedBrief(b)}><Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />{saved ? 'Saved' : 'Save brief'}</button>
       </div>
 
       <div className="cui-b-dgrid">
@@ -206,7 +217,7 @@ export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel })
             <div className="cui-b-dbrand">
               <BriefLogo name={b.brand} src={b.logo} className="cui-b-logo cui-b-logo--lg" />
               <div><strong>{b.brand}</strong>{b.industryType ? <small>{b.industryType}</small> : null}</div>
-              {c.requires_shipment ? <span className="cui-b-flag">Product shipped</span> : null}
+              {c.requires_shipment ? <span className="cui-b-flag">Product will be shipped</span> : null}
             </div>
             <h2>{b.title}</h2>
             {b.description && b.description !== 'Create engaging UGC content for this brand.' ? <p className="cui-b-lead">{b.description}</p> : null}
@@ -328,6 +339,6 @@ export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel })
           <button type="button" className="cui-b-cta" onClick={() => onBid(b)}>{cta}</button>
         </div>
       )}
-    </div>
+    </div>, document.body
   );
 }

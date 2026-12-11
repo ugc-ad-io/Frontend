@@ -1,3 +1,4 @@
+import uniqueBriefSections from '../../../utils/uniqueBriefSections';
 // Creator app: order room (deal room). Ported from src/pages/MyDealsPage.js (+ the quick form in WorkSubmission.js).
 // Route: /my-deals?campaign=<id> (or ?deal=<id>); the legacy /work/submit?campaign=<id> opens the same room.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -682,7 +683,7 @@ export default function OrderRoom() {
                   {!deal.can_mark_received && <p className="ap-or-note" style={{ margin: 0 }}>{['shipped', 'in_transit', 'delivered'].includes(shipment.courier_status) ? 'Waiting for the brand to confirm delivery. This updates automatically.' : 'Waiting for the brand to mark the package shipped.'}</p>}
                 </>
               ) : <p className="ap-or-note" style={{ margin: 0 }}>Tracking appears here once the brand ships your product.</p>}
-              {deal?.can_report_damage && !damaged && !received && (
+              {deal?.can_report_damage && !damaged && (received || shipment.courier_status === 'delivered') && (
                 <button type="button" className="ap-or-link" style={{ alignSelf: 'flex-start' }} onClick={() => setSheet('receipt-bad')}>Report a problem with the product</button>
               )}
             </div>
@@ -714,7 +715,7 @@ export default function OrderRoom() {
 
         <section className="ap-or-c ap-or-brief">
           <div className="ap-or-c-h"><b>Brief</b></div>
-          {(deal?.brief_sections || []).length ? deal.brief_sections.map((s) => <div key={s.title}><h3>{s.title}</h3><BriefContent content={s.content} /></div>) : <p className="ap-or-note">Brief details not available.</p>}
+          {!(briefOpen && fullRows.length) && uniqueBriefSections(deal?.brief_sections).length ? uniqueBriefSections(deal?.brief_sections).map((s) => <div key={s.title}><h3>{s.title}</h3><BriefContent content={s.content} /></div>) : null}
           {briefOpen && (briefLoading ? <p className="ap-or-note">Loading full brief…</p> : fullRows.length ? fullRows.map(([k, v]) => <div key={k}><h3>{k}</h3><p>{String(v)}</p></div>) : <p className="ap-or-note">No additional brief details available.</p>)}
           {deal?.campaign?.id && <button type="button" className="ap-or-link" onClick={toggleBrief}>{briefOpen ? 'Show less ↑' : 'View full brief ↓'}</button>}
         </section>

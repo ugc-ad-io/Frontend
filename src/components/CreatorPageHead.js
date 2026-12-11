@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAutoSearch, { markSearchFocus, takeSearchFocus } from '../utils/useAutoSearch';
 import { Search } from 'lucide-react';
 import NotificationBell from './NotificationBell';
+import BackButton from './BackButton';
 import '../styles/creator-ui.css';
 
 /**
@@ -30,8 +31,11 @@ export default function CreatorPageHead({ title, subtitle, action, hideSearch = 
   return (
     <div className="cui-head">
       <div className="cui-head-t">
+        <BackButton fallback="/dashboard/creator" />
+        <div className="cui-head-copy">
         <h1>{title}</h1>
         {subtitle ? <p>{subtitle}</p> : null}
+        </div>
       </div>
       {!hideSearch && (
         <form className="cui-search" role="search" onSubmit={run}>

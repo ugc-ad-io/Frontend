@@ -1,3 +1,5 @@
+import { briefCategory, filterBriefs } from '../../../utils/briefFilters';
+import { getSavedBriefs } from '../../../utils/savedBriefs';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -27,12 +29,12 @@ const inviteBrand = (d) => {
 };
 const labelOf = (list, v) => (list.find(([k]) => k === v) || [])[1];
 
-export default function Briefs() {
+export default function Briefs({ savedOnly = false }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const tab = tabParam === 'applied' || tabParam === 'invites' ? tabParam : 'all';
+  const tab = savedOnly ? 'saved' : ['applied', 'invites', 'saved'].includes(tabParam) ? tabParam : 'all';
   const q = searchParams.get('q') || '';
   const openId = searchParams.get('open');
 
@@ -50,6 +52,9 @@ export default function Briefs() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [draft, setDraft] = useState({});
   const [savedIds, setSavedIds] = useState(() => getSavedIds());
+  const [savedBriefs, setSavedBriefs] = useState(() => getSavedBriefs());
+  const [savedLoading, setSavedLoading] = useState(true);
+  const [detailBrief, setDetailBrief] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -80,9 +85,9 @@ export default function Briefs() {
 
   // Keep bookmarks in sync; reconcile the local saved list with this creator's server list once.
   useLiveEffect(() => {
-    const sync = () => setSavedIds(getSavedIds());
+    const sync = () => { setSavedIds(getSavedIds()); setSavedBriefs(getSavedBriefs()); };
     window.addEventListener('ugc-saved-changed', sync);
-    hydrateSavedFromServer().then(sync).catch(() => {});
+    hydrateSavedFromServer().then(sync).catch(() => {}).finally(() => setSavedLoading(false));
     return () => window.removeEventListener('ugc-saved-changed', sync);
   }, []);
 
@@ -93,7 +98,10 @@ export default function Briefs() {
   const briefs = useMemo(() => available.map((c, i) => normalizeBrief(c, i, myBids)), [available, myBids]);
   const invites = useMemo(() => deals.filter(isInviteDeal), [deals]);
   const shownInvites = useMemo(() => invites.filter((d) => matchesQuery(q, inviteBrand(d), d.campaign?.title, d.campaign?.product_description, d.campaign?.category)), [invites, q]);
-  const openBrief = useMemo(() => (openId ? briefs.find((x) => String(x.id) === String(openId)) || null : null), [briefs, openId]);
+  const savedNormalized = useMemo(() => savedBriefs.map((b) => briefs.find((x) => String(x.id) === String(b.id)) || (b.brand ? b : normalizeBrief(b))), [briefs, savedBriefs]);
+  const source = tab === 'saved' ? savedNormalized : briefs;
+  const categories = [...new Set([...CATEGORIES, ...briefs.map(briefCategory), ...savedNormalized.map(briefCategory)].filter(Boolean))];
+  const openBrief = useMemo(() => (openId ? (detailBrief && String(detailBrief.id) === String(openId) ? detailBrief : source.find((x) => String(x.id) === String(openId))) || null : null), [source, openId, detailBrief]);
 
   const patchParams = (fn, replace = true) => {
     const next = new URLSearchParams(searchParams);
@@ -110,40 +118,7 @@ export default function Briefs() {
 
   const apply = useApply(user, () => { patchParams((n) => n.delete('open')); fetchData(); });
 
-  const filtered = useMemo(() => {
-    const cat = category.toLowerCase();
-    const inBudget = (v) => {
-      switch (budgetFilter) {
-        case '0-2000': return v < 2000;
-        case '2000-5000': return v >= 2000 && v <= 5000;
-        case '5000-10000': return v > 5000 && v <= 10000;
-        case '10000+': return v > 10000;
-        default: return true;
-      }
-    };
-    const inDelivery = (d) => {
-      if (d == null) return true; // brief states no deadline - don't hide it behind a filter
-      switch (deliveryFilter) {
-        case '3': return d <= 3;
-        case '5': return d <= 5;
-        case '7': return d <= 7;
-        case '7+': return d > 7;
-        default: return true;
-      }
-    };
-    const s = q.trim().toLowerCase();
-    return briefs
-      .filter((b) => {
-        if (category !== 'All Categories' && !`${b.industryType} ${b.tags.join(' ')} ${b.title}`.toLowerCase().includes(cat)) return false;
-        if (s && !`${b.title} ${b.brand} ${b.description} ${b.industryType} ${b.tags.join(' ')}`.toLowerCase().includes(s)) return false;
-        return inBudget(b.budgetMax) && inDelivery(b.deliveryDays);
-      })
-      .sort((a, b) => {
-        if (sortBy === 'highest') return b.budgetMax - a.budgetMax;
-        if (sortBy === 'newest') return b.createdAt - a.createdAt;
-        return b.matchScore - a.matchScore;
-      });
-  }, [briefs, q, category, sortBy, budgetFilter, deliveryFilter]);
+  const filtered = useMemo(() => filterBriefs(source, { search: q, category, budget: budgetFilter, deadline: deliveryFilter, sort: sortBy }), [source, q, category, sortBy, budgetFilter, deliveryFilter]);
 
   const shown = filtered.slice(0, visible);
   const activeFilters = [
@@ -162,7 +137,14 @@ export default function Briefs() {
   };
 
   const toggleSave = (b) => { const s = toggleSavedBrief(b); setSavedIds(getSavedIds()); toast.success(s ? 'Saved to your list' : 'Removed from saved'); };
-  const openCard = (b) => (b.id ? patchParams((n) => n.set('open', b.id), false) : toast.error('This brief is unavailable'));
+  const openCard = async (b) => {
+    if (!b.id) return toast.error('This brief is unavailable');
+    if (!b.campaign) {
+      try { const { data } = await axios.get(`${API}/campaigns/${b.id}`); setDetailBrief(normalizeBrief(data)); }
+      catch { return toast.error('Could not load this brief. Please try again.'); }
+    }
+    patchParams((n) => n.set('open', b.id), false);
+  };
   const closeDetail = () => patchParams((n) => n.delete('open'));
 
   const counts = { all: loading ? null : available.length, invites: invites.length, saved: savedIds.size, applied: appliedCount ?? myBids.length };
@@ -170,19 +152,19 @@ export default function Briefs() {
     ? (loading ? '' : `${available.length} open ${available.length === 1 ? 'brief' : 'briefs'}`)
     : tab === 'invites'
       ? (invites.length ? `${invites.length} ${invites.length === 1 ? 'brand' : 'brands'} invited you directly` : 'Direct invites from brands show up here.')
-      : 'Track every application here.';
+      : tab === 'saved' ? `${savedIds.size} saved briefs` : 'Track every application here.';
 
   return (
     <AppShell title="Find briefs" subtitle={subtitle}>
       <SearchRow q={q} onCommit={commitSearch}>
-        {tab === 'all' && (
+        {['all', 'saved'].includes(tab) && (
           <button type="button" className="ap-bf-filterbtn" aria-label={`Filters${activeFilters.length ? ` (${activeFilters.length} on)` : ''}`} onClick={openFilters}>
             <SlidersHorizontal size={20} />
             {activeFilters.length > 0 && <b>{activeFilters.length}</b>}
           </button>
         )}
       </SearchRow>
-      {tab === 'all' && (
+      {['all', 'saved'].includes(tab) && (
         <>
           {(activeFilters.length > 0 || q) && (
             <div className="ap-bf-fchips">
@@ -196,7 +178,10 @@ export default function Briefs() {
         </>
       )}
 
-      <BriefTabs active={tab} counts={counts} />
+      <BriefTabs active={tab} counts={counts} onSelect={(key) => {
+        if (savedOnly) { navigate(`/browse-briefs?${new URLSearchParams({ ...(q ? { q } : {}), ...(key === 'all' ? {} : { tab: key }) })}`); return; }
+        patchParams((n) => { n.delete('open'); if (key === 'all') n.delete('tab'); else n.set('tab', key); });
+      }} />
 
       {tab === 'applied' && <BidsContent onCount={setAppliedCount} query={q} onClearQuery={clearSearch} />}
 
@@ -250,7 +235,7 @@ export default function Briefs() {
         )
       )}
 
-      {tab === 'all' && (
+      {['all', 'saved'].includes(tab) && (
         <>
           {loadError && shown.length > 0 && <ErrorBanner text={loadError} onRetry={fetchData} />}
           {q.trim() && (
@@ -270,9 +255,11 @@ export default function Briefs() {
             <div className="ap-bf-list">
               {shown.map((b) => <BriefCard key={b.id} brief={b} saved={savedIds.has(String(b.id))} onOpen={openCard} onToggleSave={toggleSave} />)}
             </div>
-          ) : loading ? (
+          ) : tab === 'saved' && !savedLoading && !savedNormalized.length ? (
+            <div className="ap-empty ap-card"><Compass size={34} /><h3>No saved briefs yet</h3><p>Save a brief to find it here later.</p><button type="button" className="ap-btn" onClick={() => navigate('/browse-briefs')}>Find briefs</button></div>
+          ) : (tab === 'saved' ? savedLoading : loading) ? (
             <div className="ap-bf-list" aria-hidden="true">{[0, 1, 2].map((i) => <BriefCardSkeleton key={i} />)}</div>
-          ) : loadError ? (
+          ) : loadError && tab !== 'saved' ? (
             <div className="ap-empty ap-card">
               {loadError === OFFLINE ? <WifiOff size={34} /> : <Compass size={34} />}
               <h3>Could not load briefs</h3><p>{loadError}</p>
@@ -305,7 +292,7 @@ export default function Briefs() {
           </>
         )}
       >
-        {[['Category', 'category', CATEGORIES.map((c) => [c, c === 'All Categories' ? 'All' : c])],
+        {[['Category', 'category', categories.map((c) => [c, c === 'All Categories' ? 'All' : c])],
           ['Pay', 'budgetFilter', PAY],
           ['Deadline', 'deliveryFilter', DEADLINE]].map(([label, key, opts]) => (
           <div className="ap-bf-fgroup" key={key}>

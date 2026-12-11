@@ -688,28 +688,28 @@ function BriefCard({ brief, onOpen }) {
           : <span className="cui-d-brief-logo" style={{ background: badgeColor(brief.brand) }}>{getInitial(brief.brand)}</span>}
         <div className="cui-d-brief-b">
           <b>{brief.brand}</b>
-          <span className="cui-d-muted">{c.industry_type || 'UGC video'}{c.requires_shipment ? ' · Product shipped' : ''}</span>
+          <span className="cui-d-muted">{c.industry_type || 'UGC video'}{c.requires_shipment ? ' · Product will be shipped' : ''}</span>
         </div>
         <button type="button" className={`cui-d-save${saved ? ' is-on' : ''}`} aria-label={saved ? 'Remove from saved' : 'Save brief'} aria-pressed={saved} onClick={handleSave}>
           <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
-      <button type="button" className="cui-d-brief-m" onClick={() => onOpen(brief)}>
+      <a href={`/browse-briefs?open=${encodeURIComponent(brief.id)}`} className="cui-d-brief-m" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen(brief); }}>
         {brief.createdAt ? <span className="cui-d-muted cui-d-sm">Posted {timeAgo(brief.createdAt)}</span> : null}
         <strong>{brief.title}</strong>
         <p>{brief.description}</p>
-      </button>
+      </a>
       <div className="cui-d-facts">
         <div><small>Format</small><b>{brief.deliverables || 'See brief'}</b></div>
         <div><small>Deliver in</small><b>{brief.deliveryLabel}</b></div>
-        <div><small>Product</small><b>{c.requires_shipment ? 'Shipped' : 'Not needed'}</b></div>
+        <div><small>Product</small><b>{c.requires_shipment ? 'Will be shipped' : 'Not needed'}</b></div>
       </div>
       <div className="cui-d-brief-f">
         <div>
           <b>{budgetRange(c)}</b>
           <span className="cui-d-muted">Bid your price{bids ? ` · ${bids} bid${bids === 1 ? '' : 's'}` : ''}</span>
         </div>
-        <button type="button" className="cui-d-go" onClick={() => onOpen(brief)}>{brief.hasBid ? 'View bid' : 'Apply'}{!brief.hasBid && <ArrowRight size={15} />}</button>
+        <a href={`/browse-briefs?open=${encodeURIComponent(brief.id)}`} className="cui-d-go" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen(brief); }}>{brief.hasBid ? 'View bid' : 'Apply'}{!brief.hasBid && <ArrowRight size={15} />}</a>
       </div>
     </article>
   );

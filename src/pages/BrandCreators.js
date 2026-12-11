@@ -667,15 +667,15 @@ export default function BrandCreators() {
 
   const FILTERS = [
     { id: 'style', label: 'Content style', options: styleOptions, value: fStyle, set: setFStyle },
+    { id: 'genre', label: 'Genres', options: [{ key: '', label: 'All genres' }, ...CATEGORIES.map((c) => ({ key: c, label: c }))], value: CATEGORIES.find((c) => c.toLowerCase() === categoryLabel.toLowerCase()) || '', set: chooseCategory },
     { id: 'details', label: 'Creator details', options: DETAIL_OPTIONS, value: fDetails, set: setFDetails },
     { id: 'budget', label: 'Budget', options: BUDGET_OPTIONS, value: fBudget, set: setFBudget },
     { id: 'language', label: 'Language', options: langOptions, value: fLang, set: setFLang },
   ];
-  const isFilterActive = (f) => (Array.isArray(f.value) ? f.value.length > 0 : f.value !== 'any')
-    || (f.id === 'style' && Boolean(categoryLabel)) || (f.id === 'details' && fFast);
+  const isFilterActive = (f) => (f.id === 'genre' ? Boolean(categoryLabel) : Array.isArray(f.value) ? f.value.length > 0 : f.value !== 'any')
+    || (f.id === 'details' && fFast);
   const clearFilter = (f) => {
-    f.set(f.id === 'language' ? [] : 'any');
-    if (f.id === 'style') chooseCategory('');
+    f.set(f.id === 'genre' ? '' : f.id === 'language' ? [] : 'any');
     if (f.id === 'details') setFFast(false);
   };
   const pageTitle = approvedMode ? 'Preferred Creators by the UGCAD Team' : (categoryLabel ? `${categoryLabel} creators` : 'All creators');
@@ -700,13 +700,9 @@ export default function BrandCreators() {
               {openFilter === f.id && (
                 <div id={`creator-filter-${f.id}`} className="bui-filter-dropdown" role="dialog" aria-label={`${f.label} filters`}>
                   <div className="bui-filter-section">
-                    <h3>{f.id === 'style' ? 'Content style' : f.id === 'details' ? 'Creator level & verification' : f.id === 'budget' ? 'Budget per video' : 'Languages (select multiple)'}</h3>
+                    <h3>{f.id === 'genre' ? 'Genres & categories' : f.id === 'style' ? 'Content style' : f.id === 'details' ? 'Creator level & verification' : f.id === 'budget' ? 'Budget per video' : 'Languages (select multiple)'}</h3>
                     <FilterOptions options={f.options} value={f.value} onPick={f.set} multiple={f.id === 'language'} />
                   </div>
-                  {f.id === 'style' && <div className="bui-filter-section">
-                    <h3>Genres & categories</h3>
-                    <FilterOptions options={[{ key: '', label: 'All genres' }, ...CATEGORIES.map((c) => ({ key: c, label: c }))]} value={CATEGORIES.find((c) => c.toLowerCase() === categoryLabel.toLowerCase()) || ''} onPick={chooseCategory} />
-                  </div>}
                   {f.id === 'details' && hasDelivery && <div className="bui-filter-section">
                     <label className="bui-filter-check"><input type="checkbox" checked={fFast} onChange={(event) => setFFast(event.target.checked)} />Delivers in 3 days</label>
                   </div>}

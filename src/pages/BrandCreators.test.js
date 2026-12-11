@@ -118,15 +118,20 @@ test('the name row carries no category chips', async () => {
 });
 
 
-test('all creator filters live within exactly four dropdowns; categories preserve search', async () => {
+test('genres have a separate dropdown from content style and preserve search', async () => {
   mockSearch = 'q=beauty&category=Fashion';
   const { host, done } = await mount();
   const tabs = [...host.querySelectorAll('.bui-fbtn')];
-  expect(tabs.map((b) => b.textContent)).toEqual(['Content style', 'Creator details', 'Budget', 'Language']);
+  expect(tabs.map((b) => b.textContent)).toEqual(['Content style', 'Genres', 'Creator details', 'Budget', 'Language']);
   expect(host.querySelector('.bsh-category-row')).toBeNull();
   expect(host.querySelector('[role="switch"]')).toBeNull();
-  expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
+  expect(tabs[0].getAttribute('aria-pressed')).toBe('false');
+  expect(tabs[1].getAttribute('aria-pressed')).toBe('true');
   await act(async () => tabs[0].click());
+  expect(host.querySelector('[role="dialog"]').textContent).not.toContain('Genres & categories');
+  await act(async () => [...host.querySelector('[role="dialog"]').querySelectorAll('button')].find((b) => b.textContent === 'Clear').click());
+  expect(mockNavigate).not.toHaveBeenCalled();
+  await act(async () => tabs[1].click());
   const dropdown = host.querySelector('[role="dialog"]');
   expect(dropdown.textContent).toContain('Genres & categories');
   const beauty = [...dropdown.querySelectorAll('button')].find((b) => b.textContent === 'Beauty');
@@ -134,6 +139,10 @@ test('all creator filters live within exactly four dropdowns; categories preserv
   const params = new URLSearchParams(mockNavigate.mock.calls.at(-1)[0].search);
   expect(params.get('category')).toBe('Beauty');
   expect(params.get('q')).toBe('beauty');
+  await act(async () => [...dropdown.querySelectorAll('button')].find((b) => b.textContent === 'Clear').click());
+  const cleared = new URLSearchParams(mockNavigate.mock.calls.at(-1)[0].search);
+  expect(cleared.has('category')).toBe(false);
+  expect(cleared.get('q')).toBe('beauty');
   await done();
 });
 

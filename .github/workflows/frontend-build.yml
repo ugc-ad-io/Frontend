@@ -1,0 +1,62 @@
+name: Build frontend for deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: frontend-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'false'
+      DISABLE_ESLINT_PLUGIN: 'true'
+      GENERATE_SOURCEMAP: 'false'
+      NODE_OPTIONS: --max-old-space-size=3072
+      REACT_APP_BACKEND_URL: https://app.ugcad.io
+      REACT_APP_GOOGLE_CLIENT_ID: 193113275370-c3or5lgj2m92qgc364hvu45tbiflj470.apps.googleusercontent.com
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+      - name: Publish finished site to frontend-build branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f build/index.html
+          test -f build/asset-manifest.json
+          release="$RUNNER_TEMP/frontend-release"
+          if git ls-remote --exit-code --heads origin frontend-build; then
+            git fetch origin frontend-build
+            git worktree add --detach "$release" FETCH_HEAD
+          else
+            result=$?
+            if [ "$result" -ne 2 ]; then exit "$result"; fi
+            git worktree add --detach "$release" HEAD
+            git -C "$release" switch --orphan frontend-build
+          fi
+          payload="$RUNNER_TEMP/frontend-payload"
+          mkdir -p "$payload/site"
+          cp -a build/. "$payload/site/"
+          cp nginx.conf "$payload/nginx.conf"
+          cp deploy/Dockerfile.prebuilt "$payload/Dockerfile"
+          printf '{"sourceCommit":"%s"}\n' "$GITHUB_SHA" > "$payload/site/deployment.json"
+          rsync -a --delete --exclude=.git "$payload/" "$release/"
+          git -C "$release" config user.name 'github-actions[bot]'
+          git -C "$release" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$release" add --all
+          if git -C "$release" diff --cached --quiet; then exit 0; fi
+          git -C "$release" commit -m "Build frontend from $GITHUB_SHA"
+          git -C "$release" push origin HEAD:refs/heads/frontend-build

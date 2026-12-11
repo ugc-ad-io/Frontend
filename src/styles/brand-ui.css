@@ -78,7 +78,8 @@
   .bui-filter-anchor .bui-fbtn{width:100%;justify-content:space-between;font-size:13px;padding:0 10px}
   .bui-filter-anchor .bui-filter-dropdown,.bui-filter-anchor:last-child .bui-filter-dropdown{left:0;right:0;top:calc(100% + 6px);width:auto;max-width:none}
 }
-.bui-text-link{border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.bui-text-link{border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:none;text-underline-offset:3px}
+.bui-text-link:hover,.bui-text-link:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .bui-hold-notice{padding:16px;margin:16px 0}
 .bui-campaign-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .bui-reel-name{flex-wrap:wrap}

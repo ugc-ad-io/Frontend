@@ -100,12 +100,12 @@ function AdminLayout({ children }) {
         <AdminTopbar onMenuToggle={() => setNavOpen((v) => !v)} showDashboardBack title={phoneTitle} />
 
         <div className="dashboard-content">
-          <div className="page-head">
+          {activeTab !== 'sales' && <div className="page-head">
             <div>
               <h1>{title}</h1>
               <p>{subtitle}</p>
             </div>
-          </div>
+          </div>}
           {isPhone && REVIEW_TABS.some((r) => r.tab === activeTab) && (
             <nav className="am-segmented admin-review-tabs" aria-label="Review queues">
               {REVIEW_TABS.filter((r) => can(user, r.cap)).map((r) => (

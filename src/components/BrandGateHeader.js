@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { SUPPORT_EMAIL } from './ContactSupportBox';
+import SetupLogoutButton from './SetupLogoutButton';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-home.css';
 import '../styles/brand-ui-gates.css';
@@ -15,7 +16,10 @@ export default function BrandGateHeader() {
           <span className="bui-logo-mark" aria-hidden="true" style={{ backgroundImage: `url(${process.env.PUBLIC_URL}/ugcad-mark.png)` }} />
           <span className="bui-logo-word"><b>UGC</b>ad.io</span>
         </button>
-        <span className="bg-help">Need help? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a></span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
+          <span className="bg-help">Need help? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a></span>
+          <SetupLogoutButton />
+        </div>
       </div>
     </header>
   );

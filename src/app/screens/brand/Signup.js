@@ -7,6 +7,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { Clock, MessageSquare, ShieldAlert, Info, Building2, Globe, Phone, Instagram, FileText, Tag, MapPin } from 'lucide-react';
 import { useAuth } from '../../../App';
+import SetupLogoutButton from '../../../components/SetupLogoutButton';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { buildSupportLinks, SUPPORT_EMAIL } from '../../../components/ContactSupportBox';
 import AppShell from '../../shell/AppShell';
@@ -269,7 +270,7 @@ export default function BrandSignup() {
   const box = (bad, grey = true) => `ap-auth-box${grey ? ' grey' : ''}${bad ? ' is-bad' : ''}`;
 
   return (
-    <AppShell tabs={false} title="Brand details" subtitle="Tell us about your brand">
+    <AppShell tabs={false} title="Brand details" subtitle="Tell us about your brand" right={<SetupLogoutButton />}>
       <form className="ap-bsu" onSubmit={handleSubmit} noValidate>
         <div className="ap-bsu-steps">
           <div><span>Step 2 of 2 &middot; Brand details</span><span className="m">about 2 min</span></div>

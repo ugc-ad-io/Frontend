@@ -11,6 +11,7 @@ const settle = () => act(async () => { await new Promise(resolve => setTimeout(r
 beforeEach(async () => {
   mockNavigate.mockClear();
   mockLocation = { pathname: '/dashboard/admin/sales', search: '', state: null };
+  window.history.replaceState({}, '', '/dashboard/admin/sales');
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
   await act(async () => root.render(<OverlayBack />));
   overlay = document.createElement('div'); overlay.className = 'am-detail'; document.body.append(overlay);
@@ -21,9 +22,18 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); overlay.remove(); host.remove(); });
 
 test('choosing a section from an overlay does not undo query navigation', async () => {
+  window.history.pushState({}, '', '/dashboard/admin/sales?tab=brands');
   mockLocation = { pathname: '/dashboard/admin/sales', search: '?tab=brands', state: null };
   await act(async () => { overlay.remove(); root.render(<OverlayBack />); });
   await settle();
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test('menu cleanup preserves a new URL before the router has rendered it', async () => {
+  mockLocation = { pathname: '/dashboard/admin/sales', search: '', state: { amOverlay: 1 } };
+  await act(async () => root.render(<OverlayBack />));
+  window.history.pushState({}, '', '/dashboard/admin/sales?tab=brands');
+  overlay.remove(); await settle();
   expect(mockNavigate).not.toHaveBeenCalled();
 });
 

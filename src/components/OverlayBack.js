@@ -50,11 +50,14 @@ export default function OverlayBack() {
       frame = 0;
       const open = document.querySelectorAll(OVERLAY).length;
       const here = locRef.current;
+      // Router rendering may lag behind pushState while a menu is closing.
+      // Check the browser URL too, so cleanup cannot undo the new destination.
+      const browserPage = pageKey(window.location);
       if (open === depth.current) return;
-      if (openPath.current !== null && openPath.current !== pageKey(here)) {
+      if (openPath.current !== null && (openPath.current !== pageKey(here) || openPath.current !== browserPage)) {
         // The page changed under the overlays: start fresh, never pop a real navigation.
         depth.current = open; closingByBack.current = 0;
-        openPath.current = open ? pageKey(here) : null;
+        openPath.current = open ? browserPage : null;
         tellApp(open);
         return;
       }

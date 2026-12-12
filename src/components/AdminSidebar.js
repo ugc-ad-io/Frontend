@@ -115,6 +115,7 @@ const MORE_GROUPS = [
 
 function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
   const { logout } = useAuth();
+  const [salesOpen, setSalesOpen] = useState(activeTab === 'sales');
   const { search } = useLocation();
   const salesSection = new URLSearchParams(search).get('tab') || 'overview';
   const byId = Object.fromEntries(visibleAdminTabs(user).map((tab) => [tab.id, tab]));
@@ -139,8 +140,10 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
           if (!tabs.length) return null;
           return (
             <section key={title} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 className="am-muted" style={{ margin: 0, fontWeight: 600 }}>{title}</h2>
-              <ul className="am-rows">
+              {title === 'Sales' && isFounder(user) ? <button type="button" className="am-row" aria-expanded={salesOpen} aria-controls="admin-more-sales-sections" onClick={() => setSalesOpen(open => !open)}>
+                <TrendingUp size={20} aria-hidden="true" /><span className="am-row-label">Sales</span><ChevronRight size={18} aria-hidden="true" style={{ transform: salesOpen ? 'rotate(90deg)' : undefined }} />
+              </button> : <h2 className="am-muted" style={{ margin: 0, fontWeight: 600 }}>{title}</h2>}
+              {(title !== 'Sales' || !isFounder(user) || salesOpen) && <ul className="am-rows" id={title === 'Sales' ? 'admin-more-sales-sections' : undefined}>
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -154,7 +157,7 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
             </section>
           );
         })}
@@ -174,9 +177,11 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
 function AdminSidebar({ activeTab, onTabClick, user, mobileOpen = false, onClose }) {
   const isPhone = useIsPhone();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [salesOpen, setSalesOpen] = useState(activeTab === 'sales');
   const { pathname, search } = useLocation();
   const salesSection = new URLSearchParams(search).get('tab') || 'overview';
-  const showSalesSections = activeTab === 'sales' || ['sales', 'sales_manager'].includes(user?.admin_role);
+  const showSalesSections = isFounder(user) ? salesOpen : activeTab === 'sales' || ['sales', 'sales_manager'].includes(user?.admin_role);
+  useEffect(() => { if (activeTab === 'sales') setSalesOpen(true); }, [activeTab]);
   useEffect(() => { setMoreOpen(false); }, [pathname, search]);
   useAdminPhoneChrome(isPhone);
 
@@ -200,13 +205,16 @@ function AdminSidebar({ activeTab, onTabClick, user, mobileOpen = false, onClose
               <button
                 type="button"
                 className={`admin-nav-item ${activeTab === tab.id && !(tab.id === 'sales' && showSalesSections) ? 'active' : ''}`}
-                onClick={() => onTabClick(tab)}
+                onClick={() => tab.id === 'sales' && isFounder(user) ? setSalesOpen(open => !open) : onTabClick(tab)}
+                aria-expanded={tab.id === 'sales' && isFounder(user) ? showSalesSections : undefined}
+                aria-controls={tab.id === 'sales' && isFounder(user) ? 'admin-sales-sections' : undefined}
                 data-testid={tab.testId}
               >
                 <Icon size={20} />
                 <span>{tab.label}</span>
+                {tab.id === 'sales' && isFounder(user) && <ChevronRight size={16} aria-hidden="true" style={{ marginLeft: 'auto', transform: showSalesSections ? 'rotate(90deg)' : undefined }} />}
               </button>
-              {tab.id === 'sales' && showSalesSections && <div className="admin-sales-links" role="group" aria-label="Sales sections">
+              {tab.id === 'sales' && showSalesSections && <div id="admin-sales-sections" className="admin-sales-links" role="group" aria-label="Sales sections">
                 {salesNavigation(user).map(section => {
                   const SectionIcon = SALES_ICONS[section.section];
                   const selected = activeTab === 'sales' && salesSection === section.section;

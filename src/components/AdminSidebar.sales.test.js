@@ -5,6 +5,7 @@ import AdminSidebar from './AdminSidebar';
 let mockUser;
 let mockPhone = false;
 let mockLocation;
+let mockInitialPath;
 jest.mock('react-router-dom', () => ({
   useLocation: () => mockLocation,
   NavLink: ({ to, children, end, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -15,13 +16,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 const labels = ['Overview', 'Leads', 'Brands', 'Follow-ups', 'Earnings', 'Sales assets', 'Demo brand', 'Ownership disputes'];
 function Harness() {
-  const [location, setLocation] = React.useState(new URL('/dashboard/admin/sales?tab=followups', 'http://test'));
+  const [location, setLocation] = React.useState(new URL(mockInitialPath, 'http://test'));
   mockLocation = location;
-  return <><AdminSidebar user={mockUser} activeTab="sales" onTabClick={tab => setLocation(new URL(`/dashboard/admin/${tab.slug}`, 'http://test'))} />
+  return <><AdminSidebar user={mockUser} activeTab={location.pathname === '/dashboard/admin/sales' ? 'sales' : 'stats'} onTabClick={tab => setLocation(new URL(`/dashboard/admin/${tab.slug}`, 'http://test'))} />
     <output>{location.pathname + location.search}</output></>;
 }
 beforeEach(() => {
   mockUser = { id: 'alice', role: 'admin', admin_role: 'sales' }; mockPhone = false;
+  mockInitialPath = '/dashboard/admin/sales?tab=followups';
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
@@ -59,5 +61,35 @@ test('phone More menu exposes every Sales section and closes after query navigat
   expect(menu.textContent).not.toContain('Performance');
   await click(menu.querySelector('[data-testid="more-sales-nav-brands"]'));
   expect(host.querySelector('output').textContent).toBe('/dashboard/admin/sales?tab=brands');
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+});
+
+test('super admin expands Sales without leaving the page and can collapse it again', async () => {
+  mockUser.admin_role = 'founder'; mockInitialPath = '/dashboard/admin'; await mount();
+  const sales = host.querySelector('[data-testid="tab-sales"]');
+  expect(sales.getAttribute('aria-expanded')).toBe('false');
+  expect(host.querySelector('[aria-label="Sales sections"]')).toBeNull();
+  await click(sales);
+  expect(sales.getAttribute('aria-expanded')).toBe('true');
+  expect(host.querySelector('output').textContent).toBe('/dashboard/admin');
+  await click(host.querySelector('[data-testid="sales-nav-earnings"]'));
+  expect(host.querySelector('output').textContent).toBe('/dashboard/admin/sales?tab=earnings');
+  expect(host.querySelector('[data-testid="sales-nav-settings"]')).not.toBeNull();
+  await click(sales);
+  expect(sales.getAttribute('aria-expanded')).toBe('false');
+  expect(host.querySelector('[aria-label="Sales sections"]')).toBeNull();
+});
+
+test('super admin can expand Sales inside the phone More menu', async () => {
+  mockUser.admin_role = 'founder'; mockPhone = true; mockInitialPath = '/dashboard/admin'; await mount();
+  await click([...host.querySelectorAll('button')].find(button => button.textContent === 'More'));
+  const menu = host.querySelector('[role="dialog"]');
+  const sales = menu.querySelector('[aria-controls="admin-more-sales-sections"]');
+  expect(sales.getAttribute('aria-expanded')).toBe('false');
+  expect(menu.querySelector('[data-testid="more-sales-nav-leads"]')).toBeNull();
+  await click(sales);
+  expect(sales.getAttribute('aria-expanded')).toBe('true');
+  await click(menu.querySelector('[data-testid="more-sales-nav-leads"]'));
+  expect(host.querySelector('output').textContent).toBe('/dashboard/admin/sales?tab=leads');
   expect(host.querySelector('[role="dialog"]')).toBeNull();
 });

@@ -5,6 +5,10 @@ import { Home, Inbox, MoreHorizontal, ChevronRight, LogOut, X } from 'lucide-rea
 import { useAuth } from '../App';
 import { can, isFounder, ROLE_LABELS, normalizeRole } from '../utils/adminRoles';
 import useIsPhone from '../lib/useIsPhone';
+import { salesNavigation } from '../utils/salesNavigation';
+
+const SALES_ICONS = { overview: TrendingUp, leads: FileText, brands: Briefcase, followups: Bell, earnings: IndianRupee,
+  assets: Package, demo: Star, disputes: Scale, performance: BarChart, team: Users, approvals: ReceiptText, audit: ScrollText, settings: Settings };
 
 export const ADMIN_TABS = [
   { id: 'sales', label: 'Sales', icon: TrendingUp, testId: 'tab-sales', slug: 'sales', cap: 'manage_sales' },
@@ -111,6 +115,8 @@ const MORE_GROUPS = [
 
 function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
   const { logout } = useAuth();
+  const { search } = useLocation();
+  const salesSection = new URLSearchParams(search).get('tab') || 'overview';
   const byId = Object.fromEntries(visibleAdminTabs(user).map((tab) => [tab.id, tab]));
   const name = user?.nickname || user?.full_name || 'Admin';
   return (
@@ -127,8 +133,9 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
             <span className="am-card-sub">{ROLE_LABELS[normalizeRole(user?.admin_role)] || 'Administrator'}</span>
           </span>
         </div>
-        {MORE_GROUPS.map(([title, ids]) => {
-          const tabs = ids.map((id) => byId[id]).filter(Boolean);
+        {[['Sales', []], ...MORE_GROUPS].map(([title, ids]) => {
+          const tabs = title === 'Sales' ? (byId.sales ? salesNavigation(user).map(tab => ({ ...tab, icon: SALES_ICONS[tab.section] })) : [])
+            : ids.filter(id => id !== 'sales').map((id) => byId[id]).filter(Boolean);
           if (!tabs.length) return null;
           return (
             <section key={title} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -138,7 +145,7 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
                   const Icon = tab.icon;
                   return (
                     <li key={tab.id}>
-                      <button type="button" className="am-row" aria-current={activeTab === tab.id ? 'page' : undefined}
+                      <button type="button" className="am-row" aria-current={(tab.section ? activeTab === 'sales' && salesSection === tab.section : activeTab === tab.id) ? 'page' : undefined}
                         onClick={() => { onClose(); onTabClick(tab); }} data-testid={`more-${tab.testId}`}>
                         <Icon size={20} aria-hidden="true" />
                         <span className="am-row-label">{tab.label}</span>
@@ -167,8 +174,10 @@ function AdminMoreMenu({ user, activeTab, onTabClick, onClose }) {
 function AdminSidebar({ activeTab, onTabClick, user, mobileOpen = false, onClose }) {
   const isPhone = useIsPhone();
   const [moreOpen, setMoreOpen] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => { setMoreOpen(false); }, [pathname]);
+  const { pathname, search } = useLocation();
+  const salesSection = new URLSearchParams(search).get('tab') || 'overview';
+  const showSalesSections = activeTab === 'sales' || ['sales', 'sales_manager'].includes(user?.admin_role);
+  useEffect(() => { setMoreOpen(false); }, [pathname, search]);
   useAdminPhoneChrome(isPhone);
 
   return (
@@ -187,16 +196,27 @@ function AdminSidebar({ activeTab, onTabClick, user, mobileOpen = false, onClose
             .map((tab) => {
             const Icon = tab.icon;
             return (
+              <div key={tab.id}>
               <button
-                key={tab.id}
                 type="button"
-                className={`admin-nav-item ${activeTab === tab.id ? 'active' : ''}`}
+                className={`admin-nav-item ${activeTab === tab.id && !(tab.id === 'sales' && showSalesSections) ? 'active' : ''}`}
                 onClick={() => onTabClick(tab)}
                 data-testid={tab.testId}
               >
                 <Icon size={20} />
                 <span>{tab.label}</span>
               </button>
+              {tab.id === 'sales' && showSalesSections && <div className="admin-sales-links" role="group" aria-label="Sales sections">
+                {salesNavigation(user).map(section => {
+                  const SectionIcon = SALES_ICONS[section.section];
+                  const selected = activeTab === 'sales' && salesSection === section.section;
+                  return <button key={section.id} type="button" className={`admin-nav-item${selected ? ' active' : ''}`}
+                    aria-current={selected ? 'page' : undefined} data-testid={section.testId} onClick={() => onTabClick(section)}>
+                    <SectionIcon size={18} aria-hidden="true" /><span>{section.label}</span>
+                  </button>;
+                })}
+              </div>}
+              </div>
             );
           })}
         </nav>

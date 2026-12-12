@@ -91,6 +91,7 @@ export default function AdminSales() {
   useEffect(() => { reload(true); const timer = setInterval(() => reload(), 60000); return () => clearInterval(timer); }, [reload]);
   const close = useCallback(() => { setDialog(null); setActivity(null); setWarnings([]); }, []);
   const changeTab = (value) => { setParams(value === 'overview' ? {} : { tab: value }); setQuery(''); };
+  useEffect(() => { setQuery(''); }, [tab]);
   const fetchExtra = useCallback(async () => {
     try {
       if (tab === 'performance' && data?.can_manage) setAnalytics((await axios.get(`${API}/analytics`, { params: { period } })).data);
@@ -132,8 +133,6 @@ export default function AdminSales() {
   const rechargeValue = monthEntries.reduce((sum, e) => sum + Number(e.recharge_amount || 0), 0);
   const targetAmount = data.targets.filter(t => t.month === month).reduce((sum, t) => sum + Number(t.amount), 0);
   const tasks = data.leads.filter(l => l.follow_up_due || l.needs_reassignment);
-  const tabs = [ ['overview', 'Overview'], ['leads', 'Leads'], ['brands', 'Brands'], ['followups', `Follow-ups${tasks.length ? ` (${tasks.length})` : ''}`], ['earnings', 'Earnings'], ['assets', 'Sales assets'], ['demo', 'Demo brand'], ['disputes', 'Ownership disputes'],
-    ...(canManage ? [['performance', 'Performance'], ['team', 'Team & targets'], ['approvals', 'Discount requests'], ['audit', 'Audit history']] : []), ...(superAdmin ? [['settings', 'Settings']] : []) ];
   const leadList = <>
     <div className="sales-filters">
       <label className="sales-search"><Search size={17} /><input aria-label="Search leads" placeholder="Search brand, contact or industry" value={query} onChange={e => setQuery(e.target.value)} /></label>
@@ -159,7 +158,6 @@ export default function AdminSales() {
       <div className="sales-actions"><button className="sales-button" aria-label="Refresh sales workspace" disabled={busy} onClick={() => reload()}><RefreshCw size={16} /></button><button className="sales-button" disabled={busy} onClick={() => run(async () => download((await axios.get(`${API}/export`)).data, 'sales-leads-masked.csv'), 'Masked export downloaded', false)}><Download size={16} />Masked export</button>{canManage && <button className="sales-button" onClick={() => { setReport(null); open('import'); }}><Upload size={16} />Import CSV</button>}<button className="sales-button primary" onClick={() => open('lead', { ...NEW_LEAD, salesperson_id: superAdmin ? '' : user?.id })}><Plus size={17} />Add lead</button></div>
     </div>
     {error && <div role="alert" className="sales-error">{error} <button onClick={() => reload()}>Retry</button></div>}
-    <nav className="sales-tabs" aria-label="Sales sections">{tabs.map(([value, label]) => <button key={value} onClick={() => changeTab(value)} aria-current={tab === value ? 'page' : undefined} className={tab === value ? 'active' : ''}>{label}</button>)}</nav>
 
     {tab === 'overview' && <>
       <div className="sales-metrics">

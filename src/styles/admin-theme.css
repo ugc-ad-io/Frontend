@@ -488,6 +488,10 @@
   box-shadow: 0 4px 10px -4px rgba(91, 107, 255, 0.7);
 }
 .admin-dashboard .admin-nav-item { border-radius: 7px; }
+.admin-dashboard .admin-sales-links { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 12px 10px; padding-left: 8px; border-left: 1px solid rgba(255,255,255,.16); }
+.admin-dashboard .admin-sales-links .admin-nav-item { font-size: 12px; min-height: 38px; }
+.admin-dashboard .admin-sales-links .admin-nav-item span { white-space: normal; text-align: left; }
+.admin-dashboard .admin-sales-links .admin-nav-item svg { flex-shrink: 0; }
 .admin-dashboard .admin-nav-item.active {
   color: #fff;
   background: rgba(91, 107, 255, 0.85);

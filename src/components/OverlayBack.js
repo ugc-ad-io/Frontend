@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
  * Inside the native app the current depth is posted so the app's Back closes overlays first.
  */
 const OVERLAY = '.am-detail, .am-sheet';
+const pageKey = location => `${location.pathname}${location.search || ''}${location.hash || ''}`;
 
 function closeTopOverlay() {
   const all = document.querySelectorAll(OVERLAY);
@@ -50,15 +51,15 @@ export default function OverlayBack() {
       const open = document.querySelectorAll(OVERLAY).length;
       const here = locRef.current;
       if (open === depth.current) return;
-      if (openPath.current !== null && openPath.current !== here.pathname) {
+      if (openPath.current !== null && openPath.current !== pageKey(here)) {
         // The page changed under the overlays: start fresh, never pop a real navigation.
         depth.current = open; closingByBack.current = 0;
-        openPath.current = open ? here.pathname : null;
+        openPath.current = open ? pageKey(here) : null;
         tellApp(open);
         return;
       }
       if (open > depth.current) {
-        openPath.current = here.pathname;
+        openPath.current = pageKey(here);
         while (depth.current < open) {
           depth.current += 1;
           navigate({ pathname: here.pathname, search: here.search, hash: here.hash },
@@ -85,7 +86,7 @@ export default function OverlayBack() {
   useEffect(() => {
     if (poppingForUi.current) { poppingForUi.current = false; return; }
     const entryDepth = location.state?.amOverlay || 0;
-    if (entryDepth < depth.current && openPath.current === location.pathname) {
+    if (entryDepth < depth.current && openPath.current === pageKey(location)) {
       closingByBack.current += 1;
       closeTopOverlay();
     }

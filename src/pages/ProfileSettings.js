@@ -226,6 +226,11 @@ const CREATOR_PRIVACY_ROWS = [
 ];
 
 
+const BRAND_PRIVACY_ROWS = [
+  ['public_profile', 'Brand profile visibility', 'Show your brand profile to creators', Building2],
+  ['allow_messages', 'Allow creator messages', 'Let creators contact your workspace about collaborations', MessageSquare],
+];
+
 // Legal / policy documents - shown in-app in a modal card when opened.
 const COOKIE_AND_OTHER_DOCS = [
   {
@@ -295,7 +300,7 @@ const INDIAN_STATES = [
 
 const defaultTeam = { members: [], seat_limit: 10, seats_used: 0 };
 const defaultBilling = {
-  plan_name: 'Brand Pro',
+  plan_name: 'Starter',
   commission_rate: 20,
   next_billing_date: '',
   monthly_budget_used: 0,
@@ -310,7 +315,7 @@ const defaultNotifications = {
   direct_messages: true,
   weekly_workspace_reports: false
 };
-const defaultSummary = { active_plan: 'Pro', wallet_balance: 0, team_count: 0 };
+const defaultSummary = { active_plan: 'Starter', wallet_balance: 0, team_count: 0 };
 
 export default function ProfileSettings() {
   const { user, logout, setUser } = useAuth();
@@ -1243,7 +1248,7 @@ export default function ProfileSettings() {
           {renderAccountStanding()}
           <div className="bs-toggle-list">
             {/* Earnings are a creator thing; a brand has nothing to show. */}
-            {CREATOR_PRIVACY_ROWS.filter(([key]) => key !== 'show_earnings').map(([key, title, desc, Icon]) => (
+            {BRAND_PRIVACY_ROWS.map(([key, title, desc, Icon]) => (
               <div className="bs-toggle-row" key={key}>
                 <span><Icon size={20} /></span>
                 <div><strong>{title}</strong><p>{desc}</p></div>
@@ -1454,6 +1459,7 @@ export default function ProfileSettings() {
             </div>
           </div>
           )} />
+          <button type="button" className="bui-btn bui-btn--ghost" onClick={() => navigate('/support')}>My support tickets</button>
           {brandDetailOpen ? (
             <div className="bui-set-detail">
               {renderBrandPanel()}

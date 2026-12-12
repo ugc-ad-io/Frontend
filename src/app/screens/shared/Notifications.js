@@ -77,7 +77,7 @@ export default function AppNotifications() {
   };
   const open = (n) => {
     if (!n.read) markRead(n.id);
-    const to = n.link ? resolveNotifLink(n.link) : null;
+    const to = n.link ? resolveNotifLink(n.link, n) : null;
     if (to) navigate(to);
   };
 

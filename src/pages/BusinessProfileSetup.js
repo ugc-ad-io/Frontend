@@ -1,4 +1,5 @@
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../utils/useSetupDraft';
+import AccountEmailChange from '../components/AccountEmailChange';
 import { instagramHandle, instagramError } from '../utils/instagram';
 import useInstagramValidation from '../utils/useInstagramValidation';
 ﻿import { useState, useEffect, useRef } from 'react';
@@ -223,6 +224,7 @@ export default function BusinessProfileSetup() {
             <p className="su-lead">We check every brand so creators know your briefs are real. Most brands are approved within 24–48 hours.</p>
           </div>
 
+          <AccountEmailChange />
           <div className="su-row">
             {/* Business name */}
             <div className="su-field">

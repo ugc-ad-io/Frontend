@@ -1,4 +1,5 @@
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../../../utils/useSetupDraft';
+import AccountEmailChange from '../../../components/AccountEmailChange';
 import { instagramHandle, instagramError } from '../../../utils/instagram';
 import useInstagramValidation from '../../../utils/useInstagramValidation';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -297,6 +298,7 @@ export default function BrandSignup() {
           <>
             <section className="ap-bsu-card">
               <h2>Your brand</h2>
+              <AccountEmailChange />
               <div className="ap-bsu-f">
                 <label htmlFor="bp-name">Business name *</label>
                 <span className={box(err('businessName'))}>

@@ -31,18 +31,18 @@ const FAQ = [
 export default function BrandPlans() {
   const [yearly, setYearly] = useState(false);
   const [spend, setSpend] = useState(300000);
-  const [fee, setFee] = useState(null); // the brand's real platform fee %, used to mark the current plan
+  const [planName, setPlanName] = useState(null);
 
   useEffect(() => {
     let live = true;
     axios.get(`${API}/business/settings/billing`)
-      .then((r) => { if (live) setFee(Number(r.data?.commission_rate)); })
+      .then((r) => { if (live) setPlanName(String(r.data?.plan_name || 'Starter').replace(/^Brand /i, '').toLowerCase()); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
 
   const soon = () => toast('Coming soon');
-  const current = PLANS.find((p) => p.fee === fee)?.key;
+  const current = PLANS.find((p) => p.key === planName)?.key;
 
   return (
     <BrandTopNavLayout>

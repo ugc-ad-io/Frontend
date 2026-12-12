@@ -31,8 +31,8 @@ async function mount(El) {
 const byText = (re, scope = document) => [...scope.querySelectorAll('button')].find((b) => re.test(b.textContent));
 beforeEach(() => jest.clearAllMocks());
 
-test('Plans marks the plan matching the brand fee as current and upgrades say Coming soon', async () => {
-  axios.get.mockResolvedValue({ data: { commission_rate: 15 } });
+test('Plans uses the actual subscription identity despite a different brand fee and upgrades say Coming soon', async () => {
+  axios.get.mockResolvedValue({ data: { commission_rate: 20, plan_name: 'Growth' } });
   const { host, unmount } = await mount(Plans);
   expect(host.textContent).toContain('Current plan');
   expect(host.querySelector('.ap-pill').closest('article').textContent).toContain('Growth');

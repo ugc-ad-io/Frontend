@@ -8,7 +8,8 @@ const LEGACY_LINK_MAP = {
   '/admin/campaigns': '/dashboard/admin/campaigns',
   '/dashboard/admin/flagged-messages': '/dashboard/admin/flagged',
 };
-export const resolveNotifLink = (link) => {
+export const resolveNotifLink = (link, notification) => {
+  if (/^kyc\b/i.test(notification?.title || '') && (!link || link === '/settings')) return '/kyc';
   if (!link) return null;
   const [path, rest] = String(link).split(/(?=[?#])/);
   const campaign = path.match(/^\/(?:dashboard\/business\/campaigns|campaigns)\/([^/]+)$/);

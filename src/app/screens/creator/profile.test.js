@@ -71,6 +71,28 @@ test('profile: a failed load shows an error with Retry', async () => {
   await unmount();
 });
 
+test('location editor offers districts, resets the city on state change and saves the selection', async () => {
+  axios.put.mockResolvedValue({ data: { message: 'Profile updated' } });
+  const { host, unmount } = await mount(Profile);
+  const section = [...host.querySelectorAll('section')].find(s => s.querySelector('h2')?.textContent === 'Location & contact');
+  await act(async () => btn(/^(Edit|Add)$/, section).click());
+  const select = label => [...document.querySelectorAll('.ap-sheet label')].find(l => l.firstChild?.textContent.trim() === label).querySelector('select');
+  const choose = async (label, value) => act(async () => {
+    const input = select(label);
+    input.value = value; input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await choose('State', 'Madhya Pradesh');
+  expect([...select('City / district').options].map(o => o.value)).toContain('Mauganj');
+  await choose('City / district', 'Mauganj');
+  await choose('State', 'Kerala');
+  expect(select('City / district').value).toBe('');
+  await choose('City / district', 'Kasaragod');
+  await act(async () => btn(/^Save$/, document.querySelector('.ap-sheet-f')).click());
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'),
+    expect.objectContaining({ state: 'Kerala', city: 'Kasaragod' }));
+  await unmount();
+});
+
 test('reviews shows the level, the average and a review with campaign and brand', async () => {
   const { host, unmount } = await mount(Reviews);
   expect(host.textContent).toContain('Level 1');

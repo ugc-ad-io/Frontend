@@ -27,6 +27,8 @@ const SocialLogo = ({ platform }) => {
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
 
+const KycReviewStatus = ({ user }) => user?.role === 'creator' ? <span className="am-badge">KYC: {{ verified: 'Verified', pending: 'In review', rejected: 'Needs attention' }[user.kyc?.status] || (user.kyc_verified ? 'Verified' : 'Not submitted')}</span> : null;
+
 const isCreatorRole = (role) => String(role || '').toLowerCase() === 'creator';
 const isBrandRole = (role) => ['business', 'brand'].includes(String(role || '').toLowerCase());
 
@@ -98,7 +100,7 @@ const phoneOf = (u) => {
 };
 
 // A few keys read better with an explicit label than the auto-prettified key.
-const KEY_LABELS = { updated_at: 'Submitted At' };
+const KEY_LABELS = { updated_at: 'Updated At' };
 const prettifyKey = (k) => KEY_LABELS[k] || String(k).replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\b\w/g, (c) => c.toUpperCase());
 
 // Preferred display order for "All Submitted Details". First match (by label
@@ -131,6 +133,7 @@ const isEmptyVal = (v) => {
 const isUrl = (v) => typeof v === 'string' && /^https?:\/\//i.test(v.trim());
 
 function DetailValue({ value }) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(value)) return <span>{formatDateSafe(value)}</span>;
   if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>;
   if (isUrl(value)) return <a href={value.trim()} target="_blank" rel="noopener noreferrer">{value}</a>;
   if (Array.isArray(value)) {
@@ -161,7 +164,7 @@ function DetailObject({ title, obj }) {
 const formatDateSafe = (value) => {
   if (!value) return '-';
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST';
 };
 
 // SLA — target turnaround for review (48h). Oldest applications go urgent/overdue.
@@ -239,7 +242,7 @@ const appCategory = (a) => {
   const p = a.profile || {};
   return a.category || p.category || p.niche || p.industry || p.industry_category || p.business_type || '';
 };
-const appSubmitted = (a) => a.submitted_at || a.created_at || a.createdAt || (a.profile || {}).created_at;
+const appSubmitted = (a) => a.review?.resubmitted_at || a.submitted_at || a.created_at || a.createdAt || (a.profile || {}).created_at;
 // Resubmissions remain pending for the applicant, but stay in the admin More Info queue.
 const applicationQueueStatus = (a) => a.approval_status === 'pending' && a.review?.resubmitted_at ? 'more_info' : a.approval_status;
 
@@ -294,6 +297,7 @@ function ApplicationRow({ profile, nowMs, onOpen, onApprove, onReject }) {
           <div className="apps-chip-row">
             <span className="apps-role-pill">{brand ? 'Brand' : 'Creator'}</span>
             <span className={`apps-state apps-state-${state.cls}`}>{profile.approval_status === 'pending' && profile.review?.resubmitted_at ? 'More Info · Resubmitted' : state.label}</span>
+            <KycReviewStatus user={profile} />
           </div>
         </div>
       </div>
@@ -442,6 +446,7 @@ function useApplicationDetail(profile) {
   const hasStyleArray = !isEmptyVal(flat.content_styles) || !isEmptyVal(flat.contentStyles);
   const entries = Object.entries(flat)
     .filter(([k, v]) => !MEDIA_OR_META(k) && !isEmptyVal(v))
+    .filter(([k]) => k !== 'approved_at' || full.approval_status === 'approved')
     .filter(([k]) => !(hasStyleArray && (k === 'content_style' || k === 'contentStyle')))
     .filter(([k]) => {
       const lbl = prettifyKey(k).toLowerCase();
@@ -881,6 +886,7 @@ function PhoneApplicationDetail({ profile, nowMs, onBack, onDecide }) {
             <h2>{displayName}</h2>
             <div className="am-badges">
               <span className={`am-badge am-badge--${STATUS_TONE[status] || 'wait'}`}>{state.label}</span>
+              <KycReviewStatus user={full} />
               {sla.label === 'Overdue' && <span className="am-badge am-badge--overdue">Overdue</span>}
               {flagName && <span className="am-badge am-badge--wait"><AlertTriangle size={12} /> Handle looks like a real name</span>}
             </div>
@@ -1317,6 +1323,7 @@ function ApplicationsPage() {
                   <div className="am-card-foot">
                     <div className="am-badges">
                       <span className={`am-badge am-badge--${STATUS_TONE[applicationQueueStatus(a)] || 'wait'}`}>{a.approval_status === 'pending' && a.review?.resubmitted_at ? 'More Info · Resubmitted' : status.label}</span>
+                      <KycReviewStatus user={a} />
                       {overdue && <span className="am-badge am-badge--overdue">Overdue</span>}
                     </div>
                     <button type="button" className="am-btn am-btn--primary am-btn--sm" onClick={() => setSelectedProfile(a)} aria-label={`Review ${name}`}>Review</button>

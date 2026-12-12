@@ -65,6 +65,7 @@ function DocUpload({ label, hint, value, onChange }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') { toast.error('Upload an image or PDF of your identity document.'); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('File too large. Maximum 5MB.'); return; }
     setBusy(true);
     try {
@@ -145,6 +146,7 @@ export default function CreatorKyc() {
     if (i === 0) {
       if (!form.full_legal_name.trim()) return fail('Enter your full legal name.');
       if (!form.date_of_birth) return fail('Enter your date of birth.');
+      if (ageFrom(form.date_of_birth) > 120) return fail('Enter a valid date of birth.');
       if (ageFrom(form.date_of_birth) < 18) return fail('You must be at least 18 to receive payouts.');
       if (!form.gender) return fail('Select your gender.');
     }
@@ -320,7 +322,7 @@ export default function CreatorKyc() {
                   </div>
                   {form.payout_method === 'upi' ? (
                     <div className="ap-ob-f"><label htmlFor="k-upi">UPI ID</label>
-                      <input id="k-upi" className="ap-ob-in mono" autoCapitalize="none" autoCorrect="off" value={form.upi_id} onChange={(e) => set('upi_id')(e.target.value.trim())} placeholder="name@bank" /></div>
+                      <input id="k-upi" className="ap-ob-in" autoCapitalize="none" autoCorrect="off" value={form.upi_id} onChange={(e) => set('upi_id')(e.target.value.trim())} placeholder="name@bank" /></div>
                   ) : (
                     <>
                       <div className="ap-ob-f"><label htmlFor="k-ah">Account holder name</label><input id="k-ah" className="ap-ob-in" value={form.account_holder_name} onChange={(e) => set('account_holder_name')(e.target.value)} /></div>

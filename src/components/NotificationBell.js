@@ -73,7 +73,7 @@ const NotificationBell = () => {
         toast(n.title || 'New notification', {
           description: n.message,
           action: n.link
-            ? { label: 'Open', onClick: () => navigate(resolveNotifLink(n.link)) }
+            ? { label: 'Open', onClick: () => navigate(resolveNotifLink(n.link, n)) }
             : undefined,
         });
       });
@@ -115,7 +115,7 @@ const NotificationBell = () => {
 
   const handleNotificationClick = (notification) => {
     if (!notification.read) handleMarkAsRead(notification.id);
-    const target = resolveNotifLink(notification.link);
+    const target = resolveNotifLink(notification.link, notification);
     if (target) {
       navigate(target);
       setShowDropdown(false);

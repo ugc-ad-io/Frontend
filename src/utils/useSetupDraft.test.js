@@ -57,6 +57,39 @@ test('a delayed brand profile response does not replace newly typed details', as
   expect(host.querySelector('#bp-name').value).toBe('Typed while loading');
 });
 
+test.each([
+  ['website', CreatorProfileSetup, 'step'],
+  ['app', CreatorSetup, 'appStep'],
+])('%s: Next your rates opens rates without submitting, even when a saved rate is present', async (kind, Screen, stepKey) => {
+  window.scrollTo = jest.fn();
+  Element.prototype.scrollIntoView = jest.fn();
+  axios.put.mockReset(); axios.post.mockReset();
+  axios.put.mockResolvedValue({ data: {} });
+  sessionStorage.setItem(`ugcad:setup:v1:draft-user:creator:${stepKey}`, '1');
+  sessionStorage.setItem('ugcad:setup:v1:draft-user:creator:data', JSON.stringify({
+    name: 'Creator', profilePicture: 'https://media/photo.jpg', rawPayout: '1000',
+    contentStyles: ['testimonial'], contentCategories: ['beauty'],
+    portfolio: [{ id: 1, category: 'testimonial', price: '1000', delivery: '3', videoUrl: 'https://media/video.mp4' }],
+    links: { instagram: '@creator', youtube: '', linkedin: '', tiktok: '' },
+  }));
+  await mount(<Screen />);
+  const next = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Next: your rates'));
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  await act(async () => next.dispatchEvent(click));
+  if (kind === 'website') expect(click.defaultPrevented).toBe(true);
+  expect(host.querySelector('#raw-payout').value).toBe('1000');
+  expect(axios.put).not.toHaveBeenCalled();
+  const submit = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Submit profile'));
+  expect(submit).toBeDefined();
+  expect(submit).not.toBe(next);
+  expect(next.isConnected).toBe(false);
+  await act(async () => submit.click());
+  expect(axios.put).toHaveBeenCalledTimes(1);
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'), expect.objectContaining({
+    rate_card: expect.objectContaining({ raw_payout: '1000' }),
+  }));
+});
+
 function Draft({ user = 'one', form = 'creator' }) {
   const [data, setData] = useSetupDraft(user, form, 'data', { name: '', videoUrl: '', videoPreview: '' });
   const [step, setStep] = useSetupDraft(user, form, 'step', 0);

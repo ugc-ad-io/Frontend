@@ -82,7 +82,7 @@ export default function CreatorTopNavLayout({ children }) {
 
   // KYC nudge: creators who haven't verified see a banner across every page (except the KYC page itself).
   const kycStatus = user?.kyc?.status || 'not_submitted';
-  const showKycBanner = user?.role === 'creator' && kycStatus !== 'verified' && !pathname.startsWith('/kyc');
+  const showKycBanner = user?.role === 'creator' && kycStatus !== 'verified' && !['/kyc', '/withdrawal', '/payout'].some(path => pathname.startsWith(path));
   const KYC_BANNER = {
     not_submitted: { tone: 'warn', text: 'Verify your identity (KYC) to submit bids, unlock withdrawals, and get prioritised for campaigns.', cta: 'Verify KYC' },
     pending: { tone: 'info', text: "Your KYC is under review - we'll let you know once it's verified.", cta: 'View status' },

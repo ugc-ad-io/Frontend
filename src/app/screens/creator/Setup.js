@@ -426,9 +426,9 @@ export default function CreatorSetup() {
       <div className="ap-ob-foot">
         {step > 0 && <button type="button" className="ap-btn ap-btn--ghost" onClick={() => goStep(step - 1)} disabled={submitting}><ArrowLeft size={16} /> Back</button>}
         {step < 2 ? (
-          <button type="button" className="ap-btn ap-ob-next" onClick={goNext} disabled={busy}>{step === 0 ? 'Next: your videos' : 'Next: your rates'} <ArrowRight size={16} /></button>
+          <button key="next-step" type="button" className="ap-btn ap-ob-next" onClick={goNext} disabled={busy}>{step === 0 ? 'Next: your videos' : 'Next: your rates'} <ArrowRight size={16} /></button>
         ) : (
-          <button type="button" className="ap-btn ap-ob-next" onClick={submit} disabled={submitting || busy}>{submitting ? 'Submitting…' : <>Submit profile <ArrowRight size={16} /></>}</button>
+          <button key="submit-profile" type="button" className="ap-btn ap-ob-next" onClick={submit} disabled={submitting || busy}>{submitting ? 'Submitting…' : <>Submit profile <ArrowRight size={16} /></>}</button>
         )}
       </div>
     </AppShell>

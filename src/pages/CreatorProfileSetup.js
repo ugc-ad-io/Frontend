@@ -237,6 +237,7 @@ export default function CreatorProfileSetup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (step < 2) { goNext(); return; } // Enter inside a field on steps 1-2 moves on instead of submitting
     if (!Object.values(checks).every(Boolean)) {
       // jump back to the first step that still has something missing
@@ -618,11 +619,11 @@ export default function CreatorProfileSetup() {
               ? <button type="button" className="cui-s-btn" onClick={() => goStep(step - 1)}><ArrowLeft size={16} /> Back</button>
               : <span />}
             {step < 2 ? (
-              <button type="button" className="cui-s-btn cui-s-btn--pri" onClick={goNext} disabled={photoUploading || bannerUploading || videoUploading}>
+              <button key="next-step" type="button" className="cui-s-btn cui-s-btn--pri" onClick={(e) => { e.preventDefault(); goNext(); }} disabled={photoUploading || bannerUploading || videoUploading}>
                 {step === 0 ? 'Next: your videos' : 'Next: your rates'} <ArrowRight size={16} />
               </button>
             ) : (
-              <button type="submit" className="cui-s-btn cui-s-btn--pri" disabled={submitting || photoUploading || videoUploading}>
+              <button key="submit-profile" type="submit" className="cui-s-btn cui-s-btn--pri" disabled={submitting || photoUploading || videoUploading}>
                 {submitting ? <><span className="cui-s-spin" /> Submitting…</> : <>Submit profile <ArrowRight size={16} /></>}
               </button>
             )}

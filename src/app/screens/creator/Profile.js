@@ -432,7 +432,7 @@ export default function CreatorProfile() {
       <div className="ap-prof-form">
         <Sel label="Country" value={form.country} onChange={set('country')} options={COUNTRIES} />
         <Sel label="State" value={form.state} onChange={(v) => setForm((f) => ({ ...f, state: v, city: '' }))} options={STATES} />
-        <Sel label="City" value={form.city} onChange={set('city')} options={CITIES_BY_STATE[form.state] || []} placeholder={form.state ? 'Select city' : 'Select state first'} />
+        <Sel label="City / district" value={form.city} onChange={set('city')} options={CITIES_BY_STATE[form.state] || []} placeholder={form.state ? 'Select city or district' : 'Select state first'} />
         <label className="ap-label">Pincode<input className="ap-input" inputMode="numeric" {...fld('pincode')} /></label>
         <label className="ap-label">Phone<input className="ap-input" type="tel" inputMode="tel" {...fld('phone')} /></label>
         <label className="ap-label">Address<textarea className="ap-input" rows={2} {...fld('address')} /></label>

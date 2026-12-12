@@ -48,6 +48,10 @@ const PRIVACY_ROWS = [
   ['show_earnings', 'Show earnings', 'Display total earned on your public profile', IndianRupee],
   ['allow_messages', 'Allow direct messages', 'Let brands message you without a deal', MessageSquare],
 ];
+const BRAND_PRIVACY_ROWS = [
+  ['public_profile', 'Brand profile visibility', 'Show your brand profile to creators', Building2],
+  ['allow_messages', 'Allow creator messages', 'Let creators contact your workspace about collaborations', MessageSquare],
+];
 const BUSINESS_TYPES = ['Sole Proprietorship', 'Partnership', 'LLP (Limited Liability Partnership)', 'Private Limited (Pvt Ltd)', 'One Person Company (OPC)', 'Public Limited', 'Individual / Freelancer', 'NGO / Non-profit', 'Other'];
 const BUSINESS_CATEGORIES = ['Fashion & Apparel', 'Beauty & Cosmetics', 'Health & Wellness', 'Food & Beverage', 'Electronics & Tech', 'Home & Living', 'Fitness & Sports', 'Jewellery & Accessories', 'Travel & Hospitality', 'Baby & Kids', 'Automotive', 'Finance & Fintech', 'Education', 'Gaming', 'Pets', 'Other'];
 const INDIAN_STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
@@ -71,9 +75,9 @@ const LEGAL_DOCS = [
 const defaultBrandProfile = { brand_name: '', contact_person: '', work_email: '', phone_number: '', website_url: '', logo_url: '' };
 const defaultCompany = { business_type: '', gst_number: '', business_category: '', country: 'India', billing_address: '', city: '', state: '', pincode: '', kyb_status: 'pending' };
 const defaultTeam = { members: [], seat_limit: 10, seats_used: 0 };
-const defaultBilling = { plan_name: 'Brand Pro', commission_rate: 20, monthly_budget_used: 0, monthly_budget_limit: 0 };
+const defaultBilling = { plan_name: 'Starter', commission_rate: 20, monthly_budget_used: 0, monthly_budget_limit: 0 };
 const defaultBrandNotif = { new_creator_applications: true, deal_status_updates: true, payment_escrow_alerts: true, direct_messages: true, weekly_workspace_reports: false };
-const defaultSummary = { active_plan: 'Pro', wallet_balance: 0, team_count: 0 };
+const defaultSummary = { active_plan: 'Starter', wallet_balance: 0, team_count: 0 };
 
 function Switch({ on, onChange, label }) {
   return (
@@ -506,7 +510,7 @@ export default function Settings() {
     privacy: { title: 'Privacy & standing', render: () => (
       <>
         {standing()}
-        {toggleList(PRIVACY_ROWS.filter(([k]) => isCreator || k !== 'show_earnings'), privacy, setPrivacy)}
+        {toggleList(isCreator ? PRIVACY_ROWS : BRAND_PRIVACY_ROWS, privacy, setPrivacy)}
         <button type="button" className="ap-set-save" disabled={busy} onClick={() => savePrefsGroup('privacy', privacy, savedPrivacy, setPrivacy, setSavedPrivacy, 'Privacy settings saved', 'Could not save privacy settings')}>{busy ? 'Saving…' : 'Save privacy settings'}</button>
       </>) },
     security: { title: 'Login & security', render: () => (
@@ -617,6 +621,7 @@ export default function Settings() {
   ];
   groups.push(['Help', [
     [Heart, 'Follow UGCad.io', 'Product news on social media', () => open('follow')],
+    [LifeBuoy, 'My support tickets', 'View open tickets and replies', () => navigate('/support')],
     [LifeBuoy, 'Contact support', SUPPORT_EMAIL, null, `mailto:${SUPPORT_EMAIL}`],
   ]]);
 

@@ -75,7 +75,7 @@ export default function NotificationsPage() {
   const markAll = async () => {
     try { await axios.post(`${API}/notifications/mark-all-read`); load(); publishLiveUpdate(); } catch (e) { toast.error(failMsg(e)); }
   };
-  const open = (n) => { if (!n.read) markRead(n.id); if (n.link) navigate(resolveNotifLink(n.link)); };
+  const open = (n) => { if (!n.read) markRead(n.id); if (n.link) navigate(resolveNotifLink(n.link, n)); };
 
   const unread = items.filter((n) => !n.read).length;
   const isBrand = user?.role === 'business';

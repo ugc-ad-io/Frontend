@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
-import { ShieldCheck, Upload, FileCheck2, Hourglass, XCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { ShieldCheck, Upload, FileCheck2, Hourglass, XCircle, CheckCircle2 } from 'lucide-react';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
 import '../styles/creator-ui-kyc.css';
@@ -72,6 +72,7 @@ function DocUpload({ label, hint, value, onChange }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') { toast.error('Upload an image or PDF of your identity document.'); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('File too large. Maximum 5MB.'); return; }
     setBusy(true);
     try {
@@ -162,6 +163,7 @@ export default function CreatorKYC() {
     if (!form.full_legal_name.trim()) return toast.error('Enter your full legal name.');
     if (/\d/.test(form.full_legal_name)) return toast.error('Your full legal name cannot contain numbers.');
     if (!form.date_of_birth) return toast.error('Enter your date of birth.');
+    if (ageFrom(form.date_of_birth) > 120) return toast.error('Enter a valid date of birth.');
     if (ageFrom(form.date_of_birth) < 18) return toast.error('You must be at least 18 to receive payouts.');
     if (!form.gender) return toast.error('Select your gender.');
     if (!PAN_RE.test(pan)) return toast.error('That PAN does not look right - 10 characters, like ABCDE1234F.');
@@ -226,9 +228,6 @@ export default function CreatorKYC() {
   return (
     <CreatorTopNavLayout>
       <div className="cui-s-kyc">
-        <button type="button" className="cui-s-k-back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/settings'))}>
-          <ArrowLeft size={18} /> Back
-        </button>
         <CreatorPageHead
           title="Get paid"
           subtitle="Verify your identity once, then withdraw your earnings to UPI or bank."
@@ -413,7 +412,7 @@ export default function CreatorKYC() {
                       </div>
                       {form.payout_method === 'upi' ? (
                         <div className="cui-s-k-row">
-                          {field('UPI ID', <input className="cui-s-k-in mono" value={form.upi_id} onChange={(e) => set('upi_id')(e.target.value.trim())} placeholder="name@bank" />)}
+                          {field('UPI ID', <input className="cui-s-k-in" value={form.upi_id} onChange={(e) => set('upi_id')(e.target.value.trim())} placeholder="name@bank" />)}
                         </div>
                       ) : (
                         <div className="cui-s-k-row">

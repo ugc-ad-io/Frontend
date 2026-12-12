@@ -34,12 +34,15 @@ const type = async (label, value) => {
 
 test('one save retains edits in multiple sections across a background profile refresh', async () => {
   await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
+  expect(host.querySelector('.cpm-tabs').textContent).toContain('Reviews');
   await act(async () => button('Edit Profile').click());
+  expect(host.querySelector('.cpm-tabs')).toBeNull();
   await type('Full Name', 'New Name');
   await act(async () => publishLiveUpdate());
   await type('Address', 'New Address');
   await act(async () => publishLiveUpdate());
   await act(async () => button('Save').click());
+  expect(host.querySelector('.cpm-tabs').textContent).toContain('Reviews');
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'),
     expect.objectContaining({ fullName: 'New Name', address: 'New Address', delivery_days: 7 }));
 });
@@ -49,7 +52,31 @@ test('cancel discards draft edits when the editor is reopened', async () => {
   await act(async () => button('Edit Profile').click());
   await type('Full Name', 'Unsaved Name');
   await act(async () => button('Cancel').click());
+  expect(host.querySelector('.cpm-tabs').textContent).toContain('Reviews');
   await act(async () => button('Edit Profile').click());
+  expect(host.querySelector('.cpm-tabs')).toBeNull();
   expect(field('Full Name').value).toBe('Old Name');
   expect(axios.put).not.toHaveBeenCalled();
+});
+
+test('districts are selectable and saved, and changing state clears the previous district', async () => {
+  await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
+  await act(async () => button('Edit Profile').click());
+  const select = label => [...host.querySelectorAll('label')].find(l => l.firstChild?.textContent.trim() === label).querySelector('select');
+  const choose = async (label, value) => act(async () => {
+    const input = select(label);
+    input.value = value; input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await choose('State', 'Madhya Pradesh');
+  const names = [...select('City / district').options].map(o => o.value);
+  expect(names).toEqual(expect.arrayContaining(['Mauganj', 'Maihar', 'Pandhurna', 'Niwari']));
+  await choose('City / district', 'Mauganj');
+  await choose('State', 'Kerala');
+  expect(select('City / district').value).toBe('');
+  expect([...select('City / district').options].map(o => o.value)).not.toContain('Mauganj');
+  await choose('State', 'Madhya Pradesh');
+  await choose('City / district', 'Mauganj');
+  await act(async () => button('Save').click());
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'),
+    expect.objectContaining({ state: 'Madhya Pradesh', city: 'Mauganj' }));
 });

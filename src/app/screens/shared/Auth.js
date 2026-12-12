@@ -534,9 +534,6 @@ export default function Auth() {
           <div className="ap-auth-pad">
             {google}
             {emailField('email', 'Work email')}
-            {role === 'business' && <Field id="sales-referral" label="Sales referral code (optional)">
-              <span className="ap-auth-box"><input id="sales-referral" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" /></span>
-            </Field>}
             <div className="ap-auth-phone">
               <Field id="dial" label="Code">
                 <span className="ap-auth-box">
@@ -559,6 +556,9 @@ export default function Auth() {
               </Field>
             </div>
             {passwordField}
+            {role === 'business' && <Field id="sales-referral" label="Referral code (optional)">
+              <span className="ap-auth-box"><input id="sales-referral" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" /></span>
+            </Field>}
           </div>
           {showConsent && <label className="ap-auth-legal ugc-consent" data-testid="terms-consent">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="terms-checkbox" />

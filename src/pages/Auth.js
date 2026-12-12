@@ -564,10 +564,6 @@ export default function Auth() {
             />
           </motion.div>
 
-          {!isLogin && role === 'business' && <div className="ap-field">
-            <label className="ap-label" htmlFor="sales-referral">Sales referral code (optional)</label>
-            <input id="sales-referral" className="ap-input" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" />
-          </div>}
           {/* Mobile number — signup only, required, no OTP */}
           <AnimatePresence>
             {!isLogin && (
@@ -655,6 +651,11 @@ export default function Auth() {
               </button>
             )}
           </motion.div>
+
+          {!isLogin && role === 'business' && <div className="ap-field">
+            <label className="ap-label" htmlFor="sales-referral">Referral code (optional)</label>
+            <input id="sales-referral" className="ap-input" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" />
+          </div>}
 
           {/* Submit */}
           <motion.button

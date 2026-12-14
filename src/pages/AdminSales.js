@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ArrowUpRight, Bell, Copy, Download, FileText, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import SalesPerformanceBoard from '../components/SalesPerformanceBoard';
+import SalesAuditHistory from '../components/SalesAuditHistory';
 import SalesDemoLogin from '../components/SalesDemoLogin';
 import { apiErrorMessage } from '../utils/apiError';
 import { useAuth } from '../App';
@@ -201,7 +202,7 @@ export default function AdminSales() {
 
     {tab === 'disputes' && <section className="sales-panel"><div className="sales-panel-head"><h2>Brand ownership disputes</h2>{canRaiseDispute && <button className="sales-button" onClick={() => open('dispute', { lead_id: data.leads[0]?.id || '', reason: '' })}>Raise dispute</button>}</div>{data.disputes.length ? data.disputes.map(d => <article className="sales-update" key={d.id}><div className="sales-panel-head"><strong>{data.leads.find(l => l.id === d.lead_id)?.brand_name || 'Brand ownership'}</strong><Stage value={d.status} /></div><p>{d.reason}</p>{d.resolution_notes && <p>Resolution: {d.resolution_notes}</p>}<small>{date(d.created_at)}</small>{canManage && d.status === 'open' && <button className="sales-button" onClick={() => open('resolve', { id: d.id, notes: '', salesperson_id: '' })}>Resolve dispute</button>}</article>) : <Empty>No ownership disputes.</Empty>}</section>}
 
-    {tab === 'audit' && canManage && <section className="sales-panel"><h2>Sales audit history</h2>{audits ? audits.length ? <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody>{audits.map(a => <tr key={a.id}><td>{new Date(a.created_at).toLocaleString('en-IN')}</td><td>{a.actor_name}</td><td>{a.action}</td><td><span>{a.reason}</span>{(a.before || a.after) && <details><summary>View changes</summary><pre>{JSON.stringify({ before: a.before, after: a.after }, null, 2)}</pre></details>}</td></tr>)}</tbody></table></div> : <Empty>No audit entries.</Empty> : <p role="status">Loading audit history…</p>}</section>}
+    {tab === 'audit' && canManage && <SalesAuditHistory entries={audits} members={members} leads={data.leads} />}
 
     {tab === 'settings' && superAdmin && <section className="sales-panel sales-settings"><h2>Sales settings</h2><p className="sales-note">One commission rate for the whole team. Changes apply to future recharges from all referred brands. Existing commission entries retain their original amount.</p><dl className="sales-facts"><div><dt>Recharge commission</dt><dd>{data.settings.commission_percent}%</dd></div><div><dt>No-follow-up alert</dt><dd>{data.settings.inactivity_days} days</dd></div><div><dt>No-recharge alert</dt><dd>{data.settings.dormant_days} days</dd></div><div><dt>Low-wallet alert</dt><dd>{cash(data.settings.low_wallet_amount)}</dd></div></dl><button className="sales-button primary" onClick={() => open('settings', data.settings)}>Edit settings</button></section>}
 

@@ -231,3 +231,29 @@ test('an older analytics response cannot replace the selected salesperson', asyn
   await act(async () => finishAlice({ data: stats('alice') }));
   expect(host.querySelector('.sales-rank strong').textContent).toBe('bob');
 });
+
+test.each(['sales_manager', 'founder'])('%s reads friendly audit history and filters by person and date order', async role => {
+  mockUser.admin_role = role; current = workspace(true, role === 'founder'); mockParams = 'tab=audit';
+  const entries = [
+    { id: 'audit-new', actor_id: 'root', actor_name: 'Admin Master', action: 'workspace.viewed', created_at: '2026-12-14T12:00:00Z', before: null, after: { lead_count: 3 } },
+    { id: 'audit-old', actor_id: 'alice', actor_name: 'Alice', action: 'team.changed', target_id: 'alice', created_at: '2026-12-13T12:00:00Z', before: { sales_manager_id: null }, after: { sales_manager_id: 'manager', request_id: 'internal-request-id' }, reason: 'Team update' },
+  ];
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.endsWith('/audit') ? entries : current }));
+  await mount();
+  const rows = () => [...host.querySelectorAll('.sales-audit-table tbody tr')];
+  expect(rows()[0].textContent).toContain('Opened Sales workspace');
+  expect(rows()[0].textContent).toContain('Leads visible');
+  expect(rows()[1].textContent).toContain('Changed Sales Manager');
+  expect(rows()[1].textContent).toContain('Not assigned');
+  expect(rows()[1].textContent).toContain('Manager');
+  expect(host.querySelector('pre')).toBeNull();
+  for (const code of ['workspace.viewed', 'team.changed', 'sales_manager_id', 'lead_count', 'internal-request-id']) expect(host.textContent).not.toContain(code);
+  await setValue(host.querySelector('[aria-label="Sort audit history"]'), 'oldest');
+  expect(rows()[0].textContent).toContain('Alice');
+  await setValue(host.querySelector('[aria-label="Filter audit by person"]'), 'root');
+  expect(rows()).toHaveLength(1);
+  expect(rows()[0].textContent).toContain('Admin Master');
+  await click(button('Clear filters'));
+  expect(rows()).toHaveLength(2);
+  expect(rows()[0].textContent).toContain('Admin Master');
+});

@@ -148,7 +148,7 @@ test.each(['sales', 'sales_manager'])('%s can request a discount directly from D
   current.leads.push({ ...current.leads[0], id: 'unsigned-lead', brand_id: null, brand_name: 'Not signed up' });
   await mount();
   await click(button('Add discount request'));
-  expect([...host.querySelector('[role=dialog] select').options].map(option => option.textContent)).toEqual(['Choose a brand', 'Acme']);
+  expect([...host.querySelector('[role=dialog] select').options].map(option => option.textContent)).toEqual(['Choose a brand', '+ New brand (not signed up)', 'Acme', 'Not signed up (not signed up)']);
   await setValue(host.querySelector('[role=dialog] input[type=number]'), '10');
   await setValue(host.querySelector('[role=dialog] textarea'), 'Client offer');
   await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
@@ -156,10 +156,21 @@ test.each(['sales', 'sales_manager'])('%s can request a discount directly from D
   expect(button('Approve')).toBeUndefined();
 });
 
-test('discount request button explains when no brand has signed up', async () => {
-  mockParams = 'tab=approvals'; await mount();
-  expect(button('Add discount request').disabled).toBe(true);
-  expect(host.textContent).toContain('A brand must sign up');
+test.each(['sales', 'sales_manager'])('%s can request an offer for a new brand before signup', async role => {
+  mockUser.admin_role = role; current = workspace(role === 'sales_manager'); current.leads = []; mockParams = 'tab=approvals';
+  axios.post.mockImplementation(url => Promise.resolve({ data: url.endsWith('/leads') ? { lead: { id: 'prospect-1' }, warnings: [] } : { success: true } }));
+  await mount();
+  expect(button('Add discount request').disabled).toBe(false);
+  await click(button('Add discount request'));
+  await setValue(host.querySelector('[role=dialog] select'), 'new');
+  const field = text => [...host.querySelectorAll('label')].find(label => label.querySelector('span')?.textContent === text).querySelector('input');
+  await setValue(field('New brand name'), 'Future Brand');
+  await setValue(field('Brand signup email'), 'owner@future.io');
+  await setValue(field('Discount on UGCAD platform commission (%)'), '10');
+  await setValue(host.querySelector('textarea'), 'Pitch offer');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/sales\/leads$/), expect.objectContaining({ brand_name: 'Future Brand', email: 'owner@future.io', request_id: expect.any(String) }));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/leads/prospect-1/discounts'), { percent: 10, reason: 'Pitch offer' });
 });
 
 test('super admin sees discount requests with brand names and can approve', async () => {

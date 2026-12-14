@@ -912,7 +912,7 @@ export default function MyDealsPage() {
   const deductions = (escrow.deductions || []).filter((x) => Number(x.amount) > 0);
 
   return (
-    <CreatorTopNavLayout notifications={0}>
+    <CreatorTopNavLayout notifications={0} hideBack>
       <input ref={evidenceInputRef} type="file" hidden multiple accept="image/*,video/*,.pdf" onChange={handleEvidenceUpload} />
       <div className="cui-o-page cui-r">
         <BackButton fallback="/my-deals" />

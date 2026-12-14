@@ -195,3 +195,39 @@ test.each(['sales', 'sales_manager', 'founder'])('%s can add a shared sales asse
     title: 'Pitch deck', kind: 'pitch_deck', url: '', content: 'Our brand pitch',
   });
 });
+
+test.each(['sales_manager', 'founder'])('%s filters every Team performance metric by salesperson and period', async role => {
+  mockUser.admin_role = role; current = workspace(true, role === 'founder'); mockParams = 'tab=performance';
+  current.members.push({ id: 'bob', name: 'Bob', admin_role: 'sales' });
+  axios.get.mockImplementation((url, config) => Promise.resolve({ data: url.endsWith('/analytics') ? {
+    leaderboard: [{ salesperson_id: config?.params.salesperson_id || 'alice', name: config?.params.salesperson_id === 'bob' ? 'Bob' : 'Alice', recharge_count: 1, recharge_value: 10000 }],
+    funnel: { submitted: config?.params.salesperson_id ? 1 : 3 }, sources: {}, average_lead_to_recharge_days: 2,
+  } : current }));
+  await mount();
+  await setValue(host.querySelector('[aria-label="Filter team performance by salesperson"]'), 'bob');
+  expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/sales/analytics'), { params: { period: 'monthly', salesperson_id: 'bob' } });
+  expect(host.querySelector('.sales-rank strong').textContent).toBe('Bob');
+  expect(host.querySelector('.sales-funnel strong').textContent).toBe('1');
+  await setValue(host.querySelector('[aria-label="Leaderboard period"]'), 'weekly');
+  expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/sales/analytics'), { params: { period: 'weekly', salesperson_id: 'bob' } });
+  await setValue(host.querySelector('[aria-label="Filter team performance by salesperson"]'), '');
+  expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/sales/analytics'), { params: { period: 'weekly' } });
+  expect(host.querySelector('.sales-funnel strong').textContent).toBe('3');
+});
+
+test('an older analytics response cannot replace the selected salesperson', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+  current.members.push({ id: 'bob', name: 'Bob', admin_role: 'sales' });
+  let finishAlice;
+  const stats = person => ({ leaderboard: [{ salesperson_id: person, name: person, recharge_count: 1, recharge_value: 10000 }], funnel: {}, sources: {}, average_lead_to_recharge_days: null });
+  axios.get.mockImplementation((url, config) => {
+    if (!url.endsWith('/analytics')) return Promise.resolve({ data: current });
+    if (config?.params.salesperson_id === 'alice') return new Promise(resolve => { finishAlice = resolve; });
+    return Promise.resolve({ data: stats(config?.params.salesperson_id || 'all') });
+  });
+  await mount();
+  await setValue(host.querySelector('[aria-label="Filter team performance by salesperson"]'), 'alice');
+  await setValue(host.querySelector('[aria-label="Filter team performance by salesperson"]'), 'bob');
+  await act(async () => finishAlice({ data: stats('alice') }));
+  expect(host.querySelector('.sales-rank strong').textContent).toBe('bob');
+});

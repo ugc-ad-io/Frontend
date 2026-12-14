@@ -94,6 +94,10 @@ button.sales-task { cursor: pointer; }
 .sales-facts dt { color: #7a8796; margin-bottom: 5px; font-size: 11px; }
 .sales-facts dd { margin: 0; color: var(--ad-text, #111827); overflow-wrap: anywhere; }
 .sales-performance { min-width: 0; }
+.sales-team-performance-head { flex-wrap: wrap; align-items: flex-end; }
+.sales-performance-controls { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; flex-wrap: wrap; max-width: 100%; }
+.sales-performance-controls .sales-field { font-size: 12px; font-weight: 700; min-width: 150px; max-width: 100%; }
+.sales-performance-controls .sales-field select { min-height: 44px; font-size: 14px; font-weight: 600; }
 .sales-board-filters { align-items: flex-end; }
 .sales-board-filters .sales-search { flex: 1 1 240px; }
 .sales-board-filters .sales-field { gap: 5px; min-width: 150px; max-width: 100%; font-size: 12px; font-weight: 700; color: var(--sales-ink); }

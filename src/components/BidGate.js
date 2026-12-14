@@ -111,12 +111,14 @@ export function useBidGate(user) {
   return { ensureProfile, showFee, percent, ui };
 }
 
-/** The fee rate, stated inside the bid form. Deliberately no per-bid maths. */
-export function BidFeeNotice({ percent = DEFAULT_COMMISSION_PERCENT }) {
+/** The platform fee and net payout shown inside the bid form. */
+export function BidFeeNotice({ amount, percent = DEFAULT_COMMISSION_PERCENT }) {
+  const net = feeBreakdown(amount, percent)?.net ?? null;
   return (
     <div className="bfee" data-testid="bid-fee-notice">
       <strong>UGC.ad platform fee: {pctLabel(percent)}%</strong>
       <span>Deducted from your payout when the brand approves your work.</span>
+      {net !== null && <strong>You will receive: ₹{net.toLocaleString('en-IN', { maximumFractionDigits: 2 })} per video</strong>}
       <style>{`
         .bfee{display:flex;flex-direction:column;gap:4px;background:#f6f6fd;border:0;border-radius:12px;padding:11px 13px;font-size:.82rem;color:#6e6e96;font-weight:500}
         .bfee strong{color:#07074e;font-size:.88rem}

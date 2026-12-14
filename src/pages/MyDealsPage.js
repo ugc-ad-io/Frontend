@@ -1,3 +1,4 @@
+import { creatorNetPayable } from '../utils/creatorPayment';
 import { loadCreatorDeal } from '../utils/creatorDeals';
 import { useLiveEffect } from '../lib/liveUpdates';
 import briefDeliveryLabel from '../utils/briefDeliveryLabel';
@@ -876,8 +877,8 @@ export default function MyDealsPage() {
   let hero = { eyebrow: 'In progress', title: primaryAction.label, sub: '', action: null };
   if (cancelled) hero = { eyebrow: 'Cancelled', title: 'This order was cancelled', sub: 'The brand ended this deal. There is nothing more to do here.', grey: true };
   else if (damaged) hero = { eyebrow: 'On hold', title: 'Issue under review', sub: 'Admin and the brand are reviewing your evidence. Your timeline is paused. You can add more evidence if needed.', action: { label: uploadingEvidence ? 'Uploading...' : 'Add evidence', onClick: handleAddEvidenceClick, disabled: uploadingEvidence, icon: Upload } };
-  else if (isPaid) hero = { eyebrow: `Approved by ${brandName}`, title: `+${inr(escrow.net_payable ?? escrowAmount)} paid to your wallet`, sub: payoutDate ? `Paid ${payoutDate}` : 'Payment complete', tick: true, action: { label: 'Withdraw', onClick: () => navigate('/withdrawal') } };
-  else if (isApproved) hero = { eyebrow: `Approved by ${brandName}`, title: 'Payment is on its way', sub: `${inr(escrow.net_payable ?? escrowAmount)} will reach your wallet shortly.`, tick: true };
+  else if (isPaid) hero = { eyebrow: `Approved by ${brandName}`, title: `+${inr(creatorNetPayable(escrow, escrowAmount))} paid to your wallet`, sub: payoutDate ? `Paid ${payoutDate}` : 'Payment complete', tick: true, action: { label: 'Withdraw', onClick: () => navigate('/withdrawal') } };
+  else if (isApproved) hero = { eyebrow: `Approved by ${brandName}`, title: 'Payment is on its way', sub: `${inr(creatorNetPayable(escrow, escrowAmount))} will reach your wallet shortly.`, tick: true };
   else if (isState(deal, 'Raw Approved - UGC.ad Editing')) hero = { eyebrow: 'Raw approved', title: 'UGC.ad is editing your video', sub: 'Your raw video was approved. Nothing more to upload.' };
   else if (inReview) hero = { eyebrow: `Delivered${lastVersion?.submitted_at ? ` · ${shortDate(lastVersion.submitted_at)}` : ''}`, title: `Waiting for ${brandName}`, sub: 'They can approve or ask for changes. If they do not reply, it is approved automatically and you get paid.', count: countdown };
   else if (primaryAction.type === 'content' && !inRevision) hero = {
@@ -1069,7 +1070,7 @@ export default function MyDealsPage() {
                 <div><span>Order price</span><span>{inr(escrow.held_amount || escrowAmount)}</span></div>
                 {deductions.map((x) => <div key={x.label}><span>{x.label}</span><span>-{inr(x.amount)}</span></div>)}
                 <div><span>Status</span><span>{escrow.status === 'released' ? 'Released' : escrow.status === 'on_hold' ? 'On hold' : 'Held safely'}</span></div>
-                <div className="tot"><span>{isPaid ? 'You got' : 'You get'}</span><span>{inr(escrow.net_payable ?? escrowAmount)}</span></div>
+                <div className="tot"><span>{isPaid ? 'You got' : 'You get'}</span><span>{inr(creatorNetPayable(escrow, escrowAmount))}</span></div>
               </div>
               <div className="cui-r-pnote">{payNote}</div>
               {isPaid && (

@@ -158,7 +158,7 @@ export default function PayoutWithLayout() {
   const savedUpi = overview.upi_id || '';
 
   return (
-    <CreatorTopNavLayout>
+    <CreatorTopNavLayout hideBack hideKycBanner>
       <CreatorPageHead title="Earnings" subtitle="Money you've earned, what's on the way, and withdrawals." hideSearch />
 
       {loadError && (

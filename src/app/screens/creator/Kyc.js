@@ -1,3 +1,4 @@
+import { legalNameError, panError, birthDateError } from '../../../utils/kycValidation';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -10,7 +11,6 @@ import './onboarding.css';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 
-const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -27,15 +27,7 @@ const lookupPincode = async (pin) => {
 };
 
 // Whole years from a YYYY-MM-DD date to today (18+ gate).
-const ageFrom = (dob) => {
-  if (!dob) return 0;
-  const d = new Date(dob);
-  if (Number.isNaN(d.getTime())) return 0;
-  const t = new Date();
-  let a = t.getFullYear() - d.getFullYear();
-  if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) a -= 1;
-  return a;
-};
+
 const maxDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); })();
 
 // Same Verhoeff check the backend runs, so a typo is caught before the upload round-trip.
@@ -71,7 +63,7 @@ function DocUpload({ label, hint, value, onChange }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const r = await axios.post(`${API}/upload/file`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const r = await axios.post(`${API}/kyc/document`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       onChange(r.data.file_url);
       toast.success(`${label} uploaded`);
     } catch (err) {
@@ -144,14 +136,12 @@ export default function CreatorKyc() {
     const aadhaar = form.aadhaar_number.replace(/\D/g, '');
     const fail = (m) => { toast.error(m); return false; };
     if (i === 0) {
-      if (!form.full_legal_name.trim()) return fail('Enter your full legal name.');
-      if (!form.date_of_birth) return fail('Enter your date of birth.');
-      if (ageFrom(form.date_of_birth) > 120) return fail('Enter a valid date of birth.');
-      if (ageFrom(form.date_of_birth) < 18) return fail('You must be at least 18 to receive payouts.');
+      const identityError = legalNameError(form.full_legal_name) || birthDateError(form.date_of_birth);
+      if (identityError) return fail(identityError);
       if (!form.gender) return fail('Select your gender.');
     }
     if (i === 1) {
-      if (!PAN_RE.test(pan)) return fail('That PAN does not look right - 10 characters, like ABCDE1234F.');
+      if (panError(pan)) return fail(panError(pan));
       if (aadhaar && !aadhaarValid(aadhaar)) return fail('That Aadhaar number is not valid. Check the 12 digits.');
       if (!form.pan_doc_url) return fail('Upload a photo of your PAN card.');
     }
@@ -281,7 +271,7 @@ export default function CreatorKyc() {
                     <h2>PAN card</h2>
                     <p className="ap-ob-sub">Needed to pay you and for tax. Brands never see it.</p>
                     <div className="ap-ob-f"><label htmlFor="k-pan">PAN number</label>
-                      <input id="k-pan" className="ap-ob-in mono" autoCapitalize="characters" autoComplete="off" value={form.pan_number} maxLength={10} onChange={(e) => set('pan_number')(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABCDE1234F" /></div>
+                      <input id="k-pan" className="ap-ob-in mono" autoCapitalize="characters" autoComplete="off" value={form.pan_number} maxLength={10} onChange={(e) => set('pan_number')(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABCPD1234F" /></div>
                     <DocUpload label="PAN card photo" hint="A clear photo or scan. All four corners visible, no glare." value={form.pan_doc_url} onChange={set('pan_doc_url')} />
                   </div>
                   <div className="ap-card ap-ob-card">

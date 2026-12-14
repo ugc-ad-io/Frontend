@@ -127,9 +127,9 @@ test('if the server cannot be reached it falls back to the website checklist', a
   expect(container.querySelectorAll('[data-testid="bgate-missing"] li').length).toBeGreaterThan(0);
 });
 
-test('the in-form notice states the fee rate and never calculates the bid', async () => {
+test('the in-form notice shows the net payout after the platform fee', async () => {
   await act(async () => { root.render(<BidFeeNotice amount="2500" percent={20} />); });
   expect(text()).toContain('platform fee: 20%');
-  expect(text()).not.toContain('You receive');
-  expect(text()).not.toContain('₹');
+  expect(text()).toContain('You will receive:');
+  expect(text()).toContain('2,000 per video');
 });

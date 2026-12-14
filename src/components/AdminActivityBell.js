@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import axios from 'axios';
+import { useLiveEffect } from '../lib/liveUpdates';
 import '../styles/support.css';
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 export default function AdminActivityBell() {
@@ -17,7 +18,8 @@ export default function AdminActivityBell() {
       setItems(list.data); setCount(unread.data.count); setError('');
     } catch { setError('Could not load updates. Please try again.'); }
   }, []);
-  useEffect(() => { load(); const timer = setInterval(load, 15000); return () => clearInterval(timer); }, [load]);
+  useEffect(() => { const timer = setInterval(load, 15000); return () => clearInterval(timer); }, [load]);
+  useLiveEffect(() => { load(); }, [load]);
   useEffect(() => {
     const close = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
     const key = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -34,6 +36,7 @@ export default function AdminActivityBell() {
   };
   return <div ref={root} className="admin-activity"><button className="admin-activity-toggle" aria-label="Admin notifications" aria-expanded={open} onClick={() => { setOpen(!open); load(); }}><Bell size={20} />{count > 0 && <span>{count > 99 ? '99+' : count}</span>}</button>
     {open && <section className="admin-activity-panel" aria-label="Admin updates"><header><strong>Notifications</strong><button onClick={async () => { try { await axios.post(`${API}/notifications/mark-all-read`); await load(); } catch { setError('Could not mark updates as read.'); } }}>Mark all read</button></header>
+      <button className="admin-activity-view-all" onClick={() => { setOpen(false); navigate('/dashboard/admin/notifications'); }}>View all notifications →</button>
       {error && <p role="alert">{error} <button onClick={load}>Retry</button></p>}
       {!items.length && !error && <p>No updates for your role yet.</p>}
       {items.map((item) => <button key={item.id} className={`admin-activity-item${item.read ? '' : ' is-unread'}`} onClick={() => follow(item)}><strong>{item.title}</strong><span>{item.message}</span><time>{new Date(item.created_at).toLocaleString()}</time></button>)}

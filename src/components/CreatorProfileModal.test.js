@@ -59,6 +59,29 @@ test('cancel discards draft edits when the editor is reopened', async () => {
   expect(axios.put).not.toHaveBeenCalled();
 });
 
+test('signup delivery prefills the editor, then the edited value survives refresh and reopening', async () => {
+  const clip = { videoUrl: 'https://media/video.mp4', delivery: '4' };
+  let saved = { ...stored, portfolio: [clip], profile: { fullName: 'Creator', portfolio_items: [clip] } };
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/profile/') ? saved : [] }));
+  axios.put.mockImplementation((url, payload) => {
+    saved = { ...saved, profile: { ...saved.profile, ...payload } };
+    return Promise.resolve({ data: { message: 'Profile updated' } });
+  });
+  await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
+  await act(async () => button('Edit Profile').click());
+  expect(field('Typical Delivery (days) *').value).toBe('4');
+  await type('Typical Delivery (days) *', '6');
+  await act(async () => button('Save').click());
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'), expect.objectContaining({
+    delivery_days: 6, rate_card: expect.objectContaining({ delivery_days: 6 }),
+  }));
+  await act(async () => publishLiveUpdate());
+  const summary = [...host.querySelectorAll('.cpm-hl')].find(row => row.querySelector('label')?.textContent === 'Delivery');
+  expect(summary.textContent).toContain('6 days');
+  await act(async () => button('Edit Profile').click());
+  expect(field('Typical Delivery (days) *').value).toBe('6');
+});
+
 test('districts are selectable and saved, and changing state clears the previous district', async () => {
   await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
   await act(async () => button('Edit Profile').click());

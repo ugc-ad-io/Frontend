@@ -1,3 +1,4 @@
+import { creatorDeliveryDays } from '../../../utils/creatorDelivery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -88,7 +89,7 @@ function seedForm(data) {
     editingPayout: pr.rate_card?.editing_payout || '',
     payoutPeriod: pr.rate_card?.payout_period || pr.payoutPeriod || '',
     budgetRange: data?.budget_range || pr.budget_range || '',
-    deliveryDays: String(pr.delivery_days || pr.rate_card?.delivery_days || ''),
+    deliveryDays: String(creatorDeliveryDays(data) || ''),
   };
 }
 
@@ -233,7 +234,7 @@ export default function CreatorProfile() {
   const banner = assetUrl(data?.banner || p.banner || '');
   const price = Number(digits(rc.raw_payout || rc.expected_payout || p.expectedPayout));
   const editPay = Number(digits(rc.editing_payout));
-  const days = Number(p.delivery_days || rc.delivery_days || 0);
+  const days = creatorDeliveryDays(data);
   const avg = reviews.length ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length : 0;
   const levelKey = resolveLevelKey(user?.level ?? user?.level_key ?? user?.level_label);
   const isChoice = Boolean(user?.ugcad_approved) || levelKey === 'elite';

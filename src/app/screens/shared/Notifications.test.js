@@ -6,7 +6,8 @@ import AppNotifications from './Notifications';
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn(), patch: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.mock('../../shell/AppShell', () => ({ children }) => <div>{children}</div>);
-jest.mock('../../../App', () => ({ useAuth: () => ({ user: { id: 'b1', role: 'business' } }) }));
+let mockUser = { id: 'b1', role: 'business' };
+jest.mock('../../../App', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../../../lib/liveUpdates', () => ({ useLiveEffect: require('react').useEffect, publishLiveUpdate: jest.fn() }));
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
@@ -58,4 +59,23 @@ test('a failed load shows Retry instead of "No notifications"', async () => {
   expect(host.textContent).not.toContain('No notifications yet');
   expect([...host.querySelectorAll('button')].some((b) => /Retry/.test(b.textContent))).toBe(true);
   await unmount();
+});
+
+
+test('late creator notifications cannot populate the brand account after switching', async () => {
+  let finishCreator;
+  mockUser = { id: 'creator', role: 'creator' };
+  axios.get.mockImplementationOnce(() => new Promise(resolve => { finishCreator = resolve; }))
+    .mockResolvedValue({ data: [{ id: 'brand-notice', title: 'Brand payment received', created_at: now }] });
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(<AppNotifications />); });
+  mockUser = { id: 'b1', role: 'business' };
+  await act(async () => { root.render(<AppNotifications />); });
+  await act(async () => { finishCreator({ data: [{ id: 'old', title: 'KYC verified', created_at: now }] }); });
+  expect(host.textContent).toContain('Brand payment received');
+  expect(host.textContent).not.toContain('KYC verified');
+  await act(async () => root.unmount());
+  host.remove();
 });

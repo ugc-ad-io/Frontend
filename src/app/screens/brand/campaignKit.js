@@ -1,3 +1,4 @@
+import HireCostBreakdown, { useHireQuote } from '../../../components/HireCostBreakdown';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -211,8 +212,8 @@ export function useBidActions(onChanged) {
   };
 
   const amount = Number(ask?.bid?.amount || 0);
-  const fee = Math.round(amount * 0.2);
-  const held = amount + fee;
+  const { quote, error: quoteError } = useHireQuote(open ? ask?.campaign?.id : null, open ? ask?.bid?.creator_id : null);
+  const held = quote?.wallet_deduction ?? amount;
   const who = ask?.bid ? bidFirstName(ask.bid) : '';
   const short = wallet != null && wallet < held;
 
@@ -229,18 +230,14 @@ export function useBidActions(onChanged) {
         footer={(
           <>
             <button type="button" className="ap-btn ap-cp-soft ap-cp-lg" style={{ flex: 1 }} onClick={close} disabled={busy}>Cancel</button>
-            <button type="button" className="ap-btn ap-cp-lg" style={{ flex: 1 }} onClick={confirmHire} disabled={busy}>{busy ? 'Hiring…' : 'Confirm & hire'}</button>
+            <button type="button" className="ap-btn ap-cp-lg" style={{ flex: 1 }} onClick={confirmHire} disabled={busy || !quote || !!quoteError || quote.wallet_after < 0}>{busy ? 'Hiring…' : 'Confirm & hire'}</button>
           </>
         )}
       >
-        <div className="ap-cp-kvs">
-          <Row label="Bid" value={inr(amount)} />
-          <Row label="Platform fee 20%" value={inr(fee)} />
-          <Row label="Held in escrow now" value={inr(held)} strong />
-        </div>
-        <div className="ap-cp-note"><Info size={18} /><span>The money moves from your wallet into escrow and is released to the creator only after you approve the video.{wallet != null && !short ? ` Your wallet after this: ${inr(wallet - held)}.` : ''}</span></div>
+        <HireCostBreakdown quote={quote} error={quoteError} className="ap-cp-kvs" />
+        <div className="ap-cp-note"><Info size={18} /><span>The creator escrow is released after you approve the video. Funds already reserved are applied once; only the additional amount is deducted now.</span></div>
         {short && (
-          <div className="ap-cp-note ap-cp-note--warn"><Info size={18} /><span>Your wallet has {inr(wallet)}, {inr(held - wallet)} short. You can still hire, but add funds so the escrow is funded and work can start. <button type="button" className="ap-link" onClick={() => navigate(WALLET_RECHARGE_PATH)}>Add funds</button></span></div>
+          <div className="ap-cp-note ap-cp-note--warn"><Info size={18} /><span>Your wallet has {inr(wallet)}, {inr(held - wallet)} short. Add funds before confirming this hire. <button type="button" className="ap-link" onClick={() => navigate(WALLET_RECHARGE_PATH)}>Add funds</button></span></div>
         )}
       </BottomSheet>
 

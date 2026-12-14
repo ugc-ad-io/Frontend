@@ -1,3 +1,5 @@
+import { BidFeeNotice } from '../components/BidGate';
+import { bidDetailsError } from '../utils/bidValidation';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -52,7 +54,7 @@ const orderPrice = (campaign, userId) => {
 };
 
 const dueDate = (campaign) => {
-  const raw = campaign?.final_delivery_by || campaign?.draft_delivery_by || campaign?.due_date || campaign?.deadline;
+  const raw = campaign?.creator_deadline || campaign?.final_delivery_by || campaign?.draft_delivery_by || campaign?.due_date || campaign?.deadline;
   const ms = raw ? new Date(raw).getTime() : NaN;
   return Number.isFinite(ms) ? new Date(ms) : null;
 };
@@ -229,6 +231,8 @@ export default function CreatorDashboard() {
 
   const handleBidSubmit = async (event) => {
     event.preventDefault();
+    const detailsError = bidDetailsError(deliveryDays, proposal);
+    if (detailsError) { toast.error(detailsError); return; }
     if (bidSubmitting) return;
     const maximum = maxCampaignBid(selectedCampaign);
     if (maximum && Number(bidAmount) > maximum) {
@@ -637,14 +641,14 @@ export default function CreatorDashboard() {
               <input type="number" inputMode="numeric" min="1" max={maxCampaignBid(selectedCampaign) || undefined} value={bidAmount} onKeyDown={blockNonDigitKey} onChange={(event) => setBidAmount(digitsOnly(event.target.value))} required />
             </label>
             )}
-            <p>UGC.ad charges a 20% platform fee on this campaign.</p>
+            <BidFeeNotice amount={bidAmount} />
             <label>
               Delivery Days
-              <input type="text" inputMode="numeric" value={deliveryDays} onKeyDown={blockNonDigitKey} onChange={(event) => setDeliveryDays(digitsOnly(event.target.value))} required />
+              <input type="number" min="1" max="14" step="1" inputMode="numeric" value={deliveryDays} onKeyDown={blockNonDigitKey} onChange={(event) => setDeliveryDays(digitsOnly(event.target.value))} required />
             </label>
             <label>
               Proposal
-              <textarea value={proposal} onChange={(event) => setProposal(event.target.value)} required rows="5" />
+              <textarea maxLength={1000} value={proposal} onChange={(event) => setProposal(event.target.value)} required rows="5" />
             </label>
             <div>
               <button type="button" onClick={() => setSelectedCampaign(null)}>Cancel</button>

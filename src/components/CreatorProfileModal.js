@@ -1,3 +1,4 @@
+import { creatorDeliveryDays } from '../utils/creatorDelivery';
 import { STATES, CITIES_BY_STATE } from '../constants/indianLocations';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
@@ -366,7 +367,7 @@ function CreatorProfileContent({ id, fallbackName, photo, onClose, onMessage, on
       editingPayout: pr.rate_card?.editing_payout || '',
       payoutPeriod: (pr.rate_card && pr.rate_card.payout_period) || pr.payoutPeriod || '',
       budgetRange: data.budget_range || pr.budget_range || '',
-      deliveryDays: String(pr.delivery_days || (pr.rate_card && pr.rate_card.delivery_days) || ''),
+      deliveryDays: String(creatorDeliveryDays(data) || ''),
     });
     setPf(Array.isArray(data.portfolio) ? data.portfolio : []);
   }, [data, editing]);
@@ -661,15 +662,8 @@ function CreatorProfileContent({ id, fallbackName, photo, onClose, onMessage, on
   // deal at ₹0, because the brief reads the rate card. If no rate is set we say
   // "On Request" rather than invent one.
   const hlPrice = basePrice;
-  // Delivery: the creator's own "Typical delivery (days)" field. If they never
-  // set one, fall back to the slowest of their per-video delivery times rather
-  // than the old hardcoded 1 — that default made EVERY profile claim "1 Day".
-  const vidDayNums = realVids
-    .map((v) => Number(String(v.delivery ?? '').replace(/[^0-9]/g, '')))
-    .filter((n) => n > 0);
-  const setDays = Number(p.delivery_days || p.avg_delivery_days || rc.delivery_days || 0) || 0;
-  const hlDays = setDays || (vidDayNums.length ? Math.max(...vidDayNums) : 1);
-  const hlDelivery = `${hlDays} day${hlDays > 1 ? 's' : ''}`;
+  const hlDays = creatorDeliveryDays(data);
+  const hlDelivery = hlDays ? `${hlDays} day${hlDays > 1 ? 's' : ''}` : 'On request';
   const Row = (label, value) => {
     const text = Array.isArray(value) ? value.filter(Boolean).join(', ') : value;
     if (text === '' || text === null || text === undefined) return null;

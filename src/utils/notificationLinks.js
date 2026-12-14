@@ -1,5 +1,8 @@
 const LEGACY_LINK_MAP = {
+  '/creator/kyc': '/kyc',
+  '/dashboard/creator/kyc': '/kyc',
   '/deals': '/my-deals',
+  '/chat': '/messages',
   '/payouts': '/withdrawal',
   '/creator-dashboard': '/dashboard/creator',
   '/dashboard/creator/inbox': '/messages',
@@ -11,8 +14,19 @@ const LEGACY_LINK_MAP = {
 export const resolveNotifLink = (link, notification) => {
   if (/^kyc\b/i.test(notification?.title || '') && (!link || link === '/settings')) return '/kyc';
   if (!link) return null;
-  const [path, rest] = String(link).split(/(?=[?#])/);
-  const campaign = path.match(/^\/(?:dashboard\/business\/campaigns|campaigns)\/([^/]+)$/);
-  const target = campaign ? `/dashboard/business/campaign/${campaign[1]}` : LEGACY_LINK_MAP[path] || path;
-  return target + (rest || '');
+  const value = String(link);
+  if (value.split(/[?#]/)[0] === '/dashboard/business/pending-bids' && notification?.campaign_id) {
+    const url = new URL(value, 'https://www.ugcad.io');
+    url.searchParams.set('campaign', notification.campaign_id);
+    return url.pathname + url.search + url.hash;
+  }
+  const suffixStart = value.search(/[?#]/);
+  const path = (suffixStart < 0 ? value : value.slice(0, suffixStart)).replace(/\/+$/, '') || '/';
+  const suffix = suffixStart < 0 ? '' : value.slice(suffixStart);
+  const campaign = path.match(/^\/(?:dashboard\/business\/campaigns|campaigns)\/([^/]+)(?:\/shortlist)?$/);
+  const adminCampaign = path.match(/^\/(?:admin|dashboard\/admin)\/campaigns\/[^/]+$/);
+  const target = campaign ? `/dashboard/business/campaign/${campaign[1]}`
+    : adminCampaign ? '/dashboard/admin/campaigns'
+      : LEGACY_LINK_MAP[path] || path;
+  return target + suffix;
 };

@@ -35,10 +35,10 @@ export default function BriefApplyForm({
           )}
           <BidFeeNotice amount={bidAmount} percent={percent} />
           <label>Estimated delivery (days)
-            <input type="number" inputMode="numeric" step="1" min="1" required value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)} placeholder="How many days to complete?" />
+            <input type="number" inputMode="numeric" step="1" min="1" max="14" required value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)} placeholder="How many days to complete?" />
           </label>
           <label>Why you? (the brand sees this)
-            <textarea rows={4} required value={proposal} onChange={(e) => setProposal(e.target.value)} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <textarea maxLength={1000} rows={4} required value={proposal} onChange={(e) => setProposal(e.target.value)} placeholder="Describe your approach, experience, and why you're the right fit..." />
           </label>
         </div>
 

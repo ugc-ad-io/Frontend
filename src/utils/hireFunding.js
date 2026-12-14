@@ -13,7 +13,7 @@ export function hireUnfundedMessage(data, who = 'The creator') {
 
 // Escrow wording for the normal success toast: the real amount the hire cost the brand.
 export function escrowHeldText(data) {
-  const held = Number(data?.amount_charged) || Number(data?.amount) || 0;
+  const held = Number(data?.amount) || Number(data?.amount_charged) || 0;
   return held ? `${inr(held)} held in escrow.` : 'Payment held in escrow.';
 }
 

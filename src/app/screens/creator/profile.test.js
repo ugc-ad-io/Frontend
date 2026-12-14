@@ -71,6 +71,24 @@ test('profile: a failed load shows an error with Retry', async () => {
   await unmount();
 });
 
+test('signup delivery is restored in the rates sheet and editing it updates the profile summary', async () => {
+  const clip = { videoUrl: 'https://media/video.mp4', delivery: '4' };
+  const legacy = { ...PROFILE, portfolio: [clip], profile: { fullName: 'Creator', portfolio_items: [clip] } };
+  axios.get.mockImplementation(url => url.includes('/profile/cr-1') ? Promise.resolve({ data: legacy }) : route(url));
+  axios.put.mockResolvedValue({ data: { message: 'Profile updated' } });
+  const { host, unmount } = await mount(Profile);
+  const rates = () => [...host.querySelectorAll('section')].find(s => s.querySelector('h2')?.textContent === 'Rates');
+  await act(async () => btn(/^Edit$/, rates()).click());
+  const input = document.querySelector('.ap-sheet input[placeholder="e.g. 3"]');
+  expect(input.value).toBe('4');
+  await setValue(input, '6');
+  await act(async () => btn(/^Save$/, document.querySelector('.ap-sheet-f')).click());
+  expect(rates().textContent).toContain('6 days');
+  await act(async () => btn(/^Edit$/, rates()).click());
+  expect(document.querySelector('.ap-sheet input[placeholder="e.g. 3"]').value).toBe('6');
+  await unmount();
+});
+
 test('location editor offers districts, resets the city on state change and saves the selection', async () => {
   axios.put.mockResolvedValue({ data: { message: 'Profile updated' } });
   const { host, unmount } = await mount(Profile);

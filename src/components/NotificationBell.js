@@ -1,3 +1,4 @@
+import { useAuth } from '../App';
 import { resolveNotifLink } from '../utils/notificationLinks';
 import { useLiveEffect } from '../lib/liveUpdates';
 import React, { useState, useEffect, useRef } from 'react';
@@ -19,6 +20,10 @@ const API = `${BACKEND_URL}/api`;
 // read, it fixes notifications ALREADY sitting in the DB, not just new ones.
 
 const NotificationBell = () => {
+  const { user } = useAuth();
+  const accountKey = `${user?.id}:${user?.role}`;
+  const accountRef = useRef(accountKey);
+  accountRef.current = accountKey;
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -29,6 +34,11 @@ const NotificationBell = () => {
   // Notification ids we've already popped a toast for. Seeded on first load so we
   // don't spam toasts for notifications that arrived before this page opened.
   const seenIdsRef = useRef(null);
+
+  useEffect(() => {
+    setNotifications([]); setUnreadCount(0); setShowDropdown(false);
+    seenIdsRef.current = null;
+  }, [accountKey]);
 
   useLiveEffect(() => {
     fetchNotifications();
@@ -41,7 +51,7 @@ const NotificationBell = () => {
     }, 15000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [accountKey]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -55,8 +65,10 @@ const NotificationBell = () => {
   }, []);
 
   const fetchNotifications = async () => {
+    const requestedAccount = accountKey;
     try {
       const response = await axios.get(`${API}/notifications/my-notifications`);
+      if (accountRef.current !== requestedAccount) return;
       const list = Array.isArray(response.data) ? response.data : [];
       setNotifications(list);
 
@@ -85,8 +97,10 @@ const NotificationBell = () => {
   };
 
   const fetchUnreadCount = async () => {
+    const requestedAccount = accountKey;
     try {
       const response = await axios.get(`${API}/notifications/unread-count`);
+      if (accountRef.current !== requestedAccount) return;
       setUnreadCount(response.data.count);
     } catch (error) {
       console.error('Failed to fetch unread count');

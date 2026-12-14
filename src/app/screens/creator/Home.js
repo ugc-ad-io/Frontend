@@ -25,7 +25,7 @@ const orderPrice = (campaign, userId) => {
   return Number(mine?.amount ?? campaign?.budget_max ?? campaign?.budget ?? campaign?.budget_min ?? 0);
 };
 const dueDate = (campaign) => {
-  const raw = campaign?.final_delivery_by || campaign?.draft_delivery_by || campaign?.due_date || campaign?.deadline;
+  const raw = campaign?.creator_deadline || campaign?.final_delivery_by || campaign?.draft_delivery_by || campaign?.due_date || campaign?.deadline;
   const ms = raw ? new Date(raw).getTime() : NaN;
   return Number.isFinite(ms) ? new Date(ms) : null;
 };

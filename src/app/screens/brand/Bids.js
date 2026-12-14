@@ -1,6 +1,7 @@
+import PhotoOrInitial from '../../../components/PhotoOrInitial';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Star, BadgeCheck, MessageCircle, Info, Users } from 'lucide-react';
 import { useAuth } from '../../../App';
@@ -52,7 +53,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
   const hasResponded = (b) => !!(b.proposal && b.proposal.trim());
 
   const counts = {
-    all: bids.filter((b) => !declined.has(idOf(b)) && !isHired(b)).length,
+    all: bids.length,
     shortlisted: bids.filter((b) => shortlist.has(idOf(b))).length,
     responded: bids.filter((b) => hasResponded(b) && !declined.has(idOf(b)) && !isHired(b)).length,
     accepted: bids.filter(isHired).length,
@@ -65,7 +66,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
     if (tab === 'responded') return hasResponded(b) && !declined.has(id) && !isHired(b);
     if (tab === 'accepted') return isHired(b);
     if (tab === 'declined') return declined.has(id);
-    return !declined.has(id) && !isHired(b);
+    return true;
   });
   if (sort !== 'match') {
     visible.sort((a, b) => {
@@ -124,7 +125,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
       {visible.length === 0 ? (
         <div className="ap-empty">
           <h3>No bids here yet</h3>
-          <p>{tab === 'all' ? 'Every bid has been answered. New ones will show up here.' : 'Nothing in this tab right now.'}</p>
+          <p>{tab === 'all' ? 'New bids will show up here.' : 'Nothing in this tab right now.'}</p>
           {tab !== 'all' && <button type="button" className="ap-btn ap-btn--ghost" onClick={() => setTab('all')}>See all bids</button>}
         </div>
       ) : (
@@ -134,9 +135,11 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
             const d = creatorsById[String(bid.creator_id)] || {};
             const name = bidName(bid) || 'Creator';
             const first = bidFirstName(bid);
-            const isTop = idx === 0 && tab === 'all' && sort === 'match' && counts.all > 1;
+            const isTop = idx === 0 && tab === 'all' && sort === 'match' && counts.all > 1 && !isHired(bid) && !declined.has(id);
             const isShort = shortlist.has(id);
-            const prev = d.portfolio_preview && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(d.portfolio_preview) ? d.portfolio_preview : '';
+            const preview = bid.portfolio_preview || d.portfolio_preview || '';
+            const prev = preview && !/\.(mp4|webm|mov|m4v)([?#]|$)/i.test(preview) ? preview : '';
+            const video = bid.portfolio_video || d.portfolio_video || '';
             const poster = prev || bid.creator_photo || bid.profile_photo || d.profile_photo || '';
             const avatar = bid.creator_photo || bid.profile_photo || d.profile_photo || '';
             const lvl = d.ugcad_approved ? 'Choice' : (LEVEL[String(d.level || '').toLowerCase()] || '');
@@ -150,11 +153,11 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
                 {isTop && <div className="ap-cp-best"><span className="ap-pill ap-cp-pill-ink">&#9733; Best match</span><small>Fits your budget and niche</small></div>}
                 <div className="ap-cp-bid-body">
                   <button type="button" className="ap-cp-poster" aria-label={`View ${first}'s profile`} onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>
-                    {poster ? <img src={assetUrl(poster)} alt="" /> : <b>{initialOf(name)}</b>}
+                    <PhotoOrInitial src={assetUrl(poster)} initial={<b>{initialOf(name)}</b>} />
                   </button>
                   <div className="ap-cp-bid-info">
                     <div className="ap-cp-bid-who">
-                      <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}>{avatar ? <img src={assetUrl(avatar)} alt="" /> : initialOf(name)}</span></CreatorProfileLink>
+                      <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}><PhotoOrInitial src={assetUrl(avatar)} initial={initialOf(name)} /></span></CreatorProfileLink>
                       <button type="button" className="ap-cp-namebtn" onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>{first}</button>
                       <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                     </div>
@@ -165,6 +168,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
                     </div>
                   </div>
                 </div>
+                {video && <video controls preload="none" src={assetUrl(video)} poster={assetUrl(poster)} aria-label={`${first} portfolio video`} style={{ width: '100%', maxHeight: 240, borderRadius: 12 }} />}
                 <div className="ap-cp-quote">{bid.proposal ? `“${bid.proposal}”` : 'No proposal message provided.'}</div>
                 {isHired(bid) ? (
                   <div className="ap-cp-bid-act">
@@ -189,7 +193,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
           })}
         </div>
       )}
-      <div className="ap-cp-note"><Info size={18} /><span>Accepting holds the bid plus the 20% platform fee in escrow. It&rsquo;s released to the creator only after you approve the video.</span></div>
+      <div className="ap-cp-note"><Info size={18} /><span>The bid is held in creator escrow until you approve the video. The platform fee is charged separately. Any campaign budget already reserved is applied to the total cost.</span></div>
     </>
   );
 }
@@ -201,6 +205,8 @@ function Bids() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [campaignId, setCampaignId] = useState(() => new URLSearchParams(window.location.search).get('campaign'));
+  const location = useLocation();
+  useEffect(() => { setCampaignId(new URLSearchParams(location.search).get('campaign')); }, [location.search]);
   const [creatorsById, setCreatorsById] = useState({});
   // Bids declined this visit (seeded from persisted status below so a decline survives a refresh).
   const [declinedNow, setDeclinedNow] = useState(() => new Set());
@@ -256,7 +262,7 @@ function Bids() {
           <div className="ap-empty">
             <span className="ap-cp-emptyic"><Users size={30} /></span>
             <h3>No pending bids at the moment</h3>
-            <p>When creators bid on your campaigns, you&rsquo;ll compare them here. Money only leaves your wallet when you accept.</p>
+            <p>When creators bid on your campaigns, you&rsquo;ll compare them here. Review the payment breakdown before hiring.</p>
             <button type="button" className="ap-btn" onClick={() => navigate(ROUTES.campaigns)}>View campaigns</button>
           </div>
         ) : (
@@ -266,8 +272,7 @@ function Bids() {
                 <span>Campaign</span>
                 <select className="ap-input" value={current.id} onChange={(e) => setCampaignId(e.target.value)} aria-label="Campaign">
                   {bidCampaigns.map((c) => {
-                    const hired = selectedCreators(c);
-                    const n = (c.bids || []).filter((b) => !hired.includes(String(b.creator_id))).length;
+                    const n = (c.bids || []).length;
                     return <option key={c.id} value={c.id}>{c.title}{isCampaignOnHold(c) ? ' (On hold)' : ''} {'·'} {n} bid{n === 1 ? '' : 's'}</option>;
                   })}
                 </select>

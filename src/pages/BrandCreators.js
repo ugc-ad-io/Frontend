@@ -1,3 +1,4 @@
+import { creatorDeliveryDays } from '../utils/creatorDelivery';
 import CreatorProfileCard from '../components/CreatorProfileCard';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { languageSelected, toggleLanguage, matchesLanguages } from '../utils/creatorLanguages';
@@ -234,12 +235,8 @@ const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 const LEVEL_BADGE = { new: 'New', verified: 'Verified', l1: 'Level 1', l2: 'Level 2', elite: 'Elite' };
 const LEVEL_RANK = { new: 0, verified: 0, l1: 1, l2: 2, elite: 3 };
-// Delivery time in days. The directory does not return it yet (backend creator_directory_public_view
-// needs a `delivery_days` field); this reads it as soon as it appears and is null (nothing shown) until then.
-export const deliveryDaysOf = (c) => {
-  const n = Math.round(Number(c.delivery_days ?? c.turnaround_days ?? c.profile?.delivery_days ?? c.profile?.rate_card?.delivery_days));
-  return n > 0 ? n : null;
-};
+// Share the creator's latest saved typical delivery with their profile editor.
+export const deliveryDaysOf = creatorDeliveryDays;
 const fmtDuration = (s) => (Number.isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
 
 const BUDGET_OPTIONS = [

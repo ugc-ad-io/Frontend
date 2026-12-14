@@ -1,3 +1,4 @@
+import { bidDetailsError } from '../utils/bidValidation';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, Fragment } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -257,6 +258,8 @@ export default function CampaignDetails({ embedId, onClose }) {
 
   const handleSubmitBid = async (e) => {
     e.preventDefault();
+    const detailsError = bidDetailsError(deliveryDays, proposal);
+    if (detailsError) { toast.error(detailsError); return; }
     const maximum = maxCampaignBid(campaign);
     if (maximum && Number(bidAmount) > maximum) {
       toast.error(bidOverBudgetMessage(maximum));
@@ -691,7 +694,7 @@ export default function CampaignDetails({ embedId, onClose }) {
               <div className="form-group">
                 <label htmlFor="deliveryDays">Estimated Delivery (days)</label>
                 <input
-                  id="deliveryDays"
+                  id="deliveryDays" max="14" step="1"
                   type="number"
                   value={deliveryDays}
                   onChange={(e) => setDeliveryDays(e.target.value)}
@@ -704,7 +707,7 @@ export default function CampaignDetails({ embedId, onClose }) {
               <div className="form-group">
                 <label htmlFor="proposal">Your Proposal</label>
                 <textarea
-                  id="proposal"
+                  id="proposal" maxLength={1000}
                   value={proposal}
                   onChange={(e) => setProposal(e.target.value)}
                   placeholder="Describe your approach, experience, and why you're the right fit for this campaign..."

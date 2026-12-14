@@ -39,7 +39,7 @@ const TABS = ['dash', 'briefs', 'orders', 'inbox'];
  * Creator shell: dark sidebar on desktop, top bar + drawer + bottom tabs on phones.
  * Pages render their own title row with <CreatorPageHead />.
  */
-export default function CreatorTopNavLayout({ children }) {
+export default function CreatorTopNavLayout({ children, hideBack = false, hideKycBanner = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -82,7 +82,7 @@ export default function CreatorTopNavLayout({ children }) {
 
   // KYC nudge: creators who haven't verified see a banner across every page (except the KYC page itself).
   const kycStatus = user?.kyc?.status || 'not_submitted';
-  const showKycBanner = user?.role === 'creator' && kycStatus !== 'verified' && !['/kyc', '/withdrawal', '/payout'].some(path => pathname.startsWith(path));
+  const showKycBanner = !hideKycBanner && user?.role === 'creator' && kycStatus !== 'verified' && !['/kyc', '/withdrawal', '/payout'].some(path => pathname.startsWith(path));
   const KYC_BANNER = {
     not_submitted: { tone: 'warn', text: 'Verify your identity (KYC) to submit bids, unlock withdrawals, and get prioritised for campaigns.', cta: 'Verify KYC' },
     pending: { tone: 'info', text: "Your KYC is under review - we'll let you know once it's verified.", cta: 'View status' },
@@ -156,7 +156,7 @@ export default function CreatorTopNavLayout({ children }) {
       )}
 
       <main className={`cui-main${isMessages ? ' cui-main--flush' : ''}`}>
-        <div className="cui-page-back"><BackButton fallback="/dashboard/creator" /></div>
+        {!hideBack && <div className="cui-page-back"><BackButton fallback="/dashboard/creator" /></div>}
         {showKycBanner && (
           <button type="button" className={`cui-kyc ${kb.tone}`} onClick={() => navigate('/kyc')}>
             <BadgeCheck size={18} />

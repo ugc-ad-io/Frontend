@@ -1,3 +1,4 @@
+import { creatorNetPayable } from '../../../utils/creatorPayment';
 import uniqueBriefSections from '../../../utils/uniqueBriefSections';
 import { openSupportTicket } from '../../../utils/supportEvents';
 // Creator app: order room (deal room). Ported from src/pages/MyDealsPage.js (+ the quick form in WorkSubmission.js).
@@ -394,7 +395,7 @@ export default function OrderRoom() {
   const ships = Boolean(deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment);
   const progress = roomProgress(deal, ships);
   const escrow = deal.escrow || {};
-  const net = escrow.net_payable ?? escrowAmount(deal);
+  const net = creatorNetPayable(escrow, escrowAmount(deal));
   const versions = deal?.content_submission?.versions || [];
   const lastVersion = versions.length ? versions[versions.length - 1] : null;
   const revision = deal?.revision_tracker || {};

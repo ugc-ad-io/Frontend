@@ -21,6 +21,7 @@ function AdminLayout({ children }) {
 
   const currentPath = window.location.pathname;
   const pathToTab = {
+    '/dashboard/admin/notifications': 'inbox',
     '/dashboard/admin/support': 'support',
     '/dashboard/admin/sales': 'sales',
     '/dashboard/admin/applications':  'applications',
@@ -52,6 +53,7 @@ function AdminLayout({ children }) {
   const activeTab = pathToTab[currentPath] || 'stats';
 
   const titles = {
+    inbox: ['Notifications', 'All your updates and activity in one place'],
     support: ['Support tickets', 'Private conversations with creators and brands'],
     sales: ['Sales', 'Brand relationships, recharge earnings and team performance'],
     applications: ['Applications',   'Creator, brand applications and profile approvals'],

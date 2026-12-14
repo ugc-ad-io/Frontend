@@ -86,7 +86,8 @@ test.each([
   await act(async () => submit.click());
   expect(axios.put).toHaveBeenCalledTimes(1);
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'), expect.objectContaining({
-    rate_card: expect.objectContaining({ raw_payout: '1000' }),
+    delivery_days: 3,
+    rate_card: expect.objectContaining({ raw_payout: '1000', delivery_days: 3 }),
   }));
 });
 

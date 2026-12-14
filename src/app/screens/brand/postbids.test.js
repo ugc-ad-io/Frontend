@@ -34,7 +34,7 @@ const byText = (txt, sel = 'button') => [...document.querySelectorAll(sel)].find
 
 beforeEach(() => {
   jest.clearAllMocks(); localStorage.clear(); mockStep = '';
-  axios.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith('/campaigns') ? [camp] : url.includes('/business/wallet') ? { available_balance: 32500 } : {} }));
+  axios.get.mockImplementation((url) => Promise.resolve({ data: url.includes('/hire-quote') ? { amount: 12000, platform_fee: 2400, fee_percent: 20, total_cost: 14400, reserved_applied: 12000, wallet_deduction: 2400, wallet_after: 30100 } : url.endsWith('/campaigns') ? [camp] : url.includes('/business/wallet') ? { available_balance: 32500 } : {} }));
 });
 
 test('compare bids: sort by price, shortlist tab, decline posts to the decline endpoint', async () => {
@@ -79,5 +79,39 @@ test('post a campaign: a complete draft reviews with the escrow total and publis
   await click(byText('Publish brief'));
   expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/campaigns$/), expect.objectContaining({ title: 'Glow Serum Launch', status: 'pending_approval', match_requested: true, total_budget: 20000 }));
   expect(localStorage.getItem('ugcad-brand-brief-draft-v2')).toBeNull();
+  await unmount();
+});
+
+
+test('All includes accepted and declined bids with current media and authenticated video', async () => {
+  localStorage.setItem('token', 'test-token');
+  const mixed = { ...camp, selected_creators: ['cr-a'], bids: camp.bids.map((b) => ({ ...b,
+    status: b.id === 'b' ? 'declined' : b.status,
+    creator_photo: '/uploads/current.jpg', portfolio_video: '/uploads/demo.mp4' })) };
+  axios.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith('/campaigns') ? [mixed] : {} }));
+  const { container, unmount } = await mount(<Bids />);
+  expect(container.querySelectorAll('.ap-cp-bid')).toHaveLength(3);
+  expect(container.querySelector('[role=tab]').textContent).toBe('All3');
+  expect(container.querySelector('video').src).toContain('/uploads/demo.mp4?token=test-token');
+  const avatar = container.querySelector('.ap-cp-ava img');
+  expect(avatar.src).toContain('/uploads/current.jpg?token=test-token');
+  await act(async () => avatar.dispatchEvent(new Event('error')));
+  expect(container.querySelector('.ap-cp-ava').textContent).toBe('R');
+  await click([...container.querySelectorAll('[role=tab]')].find(t => t.textContent.startsWith('Accepted')));
+  expect(container.querySelectorAll('.ap-cp-bid')).toHaveLength(1);
+  await click([...container.querySelectorAll('[role=tab]')].find(t => t.textContent.startsWith('Declined')));
+  expect(container.querySelector('.ap-cp-namebtn').textContent).toBe('Arjun');
+  await unmount();
+});
+
+test('hire shows server escrow, fee and reserve without charging reserved money twice', async () => {
+  const { container, unmount } = await mount(<Bids />);
+  await click([...container.querySelectorAll('button')].find(b => b.textContent === 'Hire'));
+  const sheet = document.body;
+  expect(sheet.textContent).toContain('Held in creator escrow');
+  expect(sheet.textContent).toContain('Already reserved from your wallet');
+  expect(sheet.textContent).toContain('Additional wallet deduction');
+  expect(sheet.textContent).toContain('\u20b92,400');
+  expect(byText('Confirm & hire').disabled).toBe(false);
   await unmount();
 });

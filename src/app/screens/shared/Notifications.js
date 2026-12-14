@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -38,6 +38,9 @@ export const timeAgo = (iso) => {
 
 export default function AppNotifications() {
   const { user } = useAuth();
+  const accountKey = `${user?.id}:${user?.role}`;
+  const accountRef = useRef(accountKey);
+  accountRef.current = accountKey;
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,16 +52,20 @@ export default function AppNotifications() {
   const labels = isBrand ? BRAND_LABEL : CREATOR_LABEL;
 
   const load = async () => {
+    const requestedAccount = accountKey;
     try {
       const r = await axios.get(`${API}/notifications/my-notifications`);
+      if (accountRef.current !== requestedAccount) return;
       setItems(Array.isArray(r.data) ? r.data : []);
       setError('');
       loadedRef.current = true;
     } catch (e) {
+      if (accountRef.current !== requestedAccount) return;
       setError(e?.response ? 'Could not load your notifications.' : "You're offline. Check your connection and try again.");
-    } finally { setLoading(false); }
+    } finally { if (accountRef.current === requestedAccount) setLoading(false); }
   };
-  useLiveEffect(() => { load(); }, []);
+  useEffect(() => { setItems([]); setLoading(true); setError(''); }, [accountKey]);
+  useLiveEffect(() => { load(); }, [accountKey]);
 
   const failMsg = (e) => (e?.response ? 'Could not update your notifications.' : "You're offline. Check your connection and try again.");
   const markRead = async (id) => {

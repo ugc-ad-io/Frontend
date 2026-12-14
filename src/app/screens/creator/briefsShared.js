@@ -1,3 +1,4 @@
+import { bidDetailsError } from '../../../utils/bidValidation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -381,6 +382,8 @@ export function useApply(user, onApplied) {
 
   const submit = async (e) => {
     e.preventDefault();
+    const detailsError = bidDetailsError(form.days, form.proposal);
+    if (detailsError) { toast.error(detailsError); return; }
     if (lock.current || step?.type !== 'form') return;
     const b = step.brief;
     const maximum = maxCampaignBid(b);
@@ -469,14 +472,15 @@ export function useApply(user, onApplied) {
           <div className="ap-bf-fee" data-testid="bid-fee-notice">
             <strong>UGC.ad platform fee: {pct}%</strong>
             <span>Deducted from your payout when the brand approves your work.</span>
+            {Number(form.amount) > 0 && <strong>You will receive: {inr2(feeBreakdown(form.amount, percent)?.net ?? 0)} per video</strong>}
           </div>
           <div className="ap-bf-fld">
             <div className="ap-bf-step"><i>2</i>Estimated delivery (days)</div>
-            <input className="ap-input" required aria-label="Estimated delivery in days" type="number" inputMode="numeric" step="1" min="1" value={form.days} onChange={set('days')} placeholder="How many days to complete?" />
+            <input className="ap-input" required aria-label="Estimated delivery in days" type="number" inputMode="numeric" step="1" min="1" max="14" value={form.days} onChange={set('days')} placeholder="How many days to complete?" />
           </div>
           <div className="ap-bf-fld">
             <div className="ap-bf-step"><i>3</i>Why you? <span style={{ fontWeight: 400, color: 'var(--ap-muted)', fontSize: 12 }}>(the brand sees this)</span></div>
-            <textarea className="ap-input" required aria-label="Why you" rows={4} value={form.proposal} onChange={set('proposal')} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <textarea maxLength={1000} className="ap-input" required aria-label="Why you" rows={4} value={form.proposal} onChange={set('proposal')} placeholder="Describe your approach, experience, and why you're the right fit..." />
           </div>
         </form>
       </BottomSheet>

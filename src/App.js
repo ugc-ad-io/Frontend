@@ -21,6 +21,7 @@ import SelectSheet from './app/shell/SelectSheet';
 import HelpDialogHost from './components/HoverSideRail';
 import SupportChatHost from './components/SupportDesk';
 import { unregisterDevice } from './utils/shellPush';
+import LegacyEmailLink from './components/LegacyEmailLink';
 
 // ── Route-level code splitting ───────────────────────────────────────────────
 // Every page is lazy-loaded so a visitor only downloads the chunk for the route
@@ -93,6 +94,7 @@ const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminNotificationTemplates = lazy(() => import('./pages/AdminNotificationTemplates'));
 const AdminRoles = lazy(() => import('./pages/AdminRoles'));
 const AdminSales = lazy(() => import('./pages/AdminSales'));
+const AdminNotifications = lazy(() => import('./pages/AdminNotifications'));
 const AdminReports = lazy(() => import('./pages/AdminReports'));
 const AdminAuditLog = lazy(() => import('./pages/AdminAuditLog'));
 const AdminProfiles = lazy(() => import('./pages/AdminProfiles'));
@@ -429,7 +431,7 @@ function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to={homeForUser(user)} replace />;
   }
 
-  if (user.role === 'admin' && ['sales', 'sales_manager'].includes(user.admin_role) && pathname !== '/dashboard/admin/sales') {
+  if (user.role === 'admin' && ['sales', 'sales_manager'].includes(user.admin_role) && !['/dashboard/admin/sales', '/dashboard/admin/notifications'].includes(pathname)) {
     return <Navigate to="/dashboard/admin/sales" replace />;
   }
   return children;
@@ -565,6 +567,8 @@ function App() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/creator" element={<CreatorLanding />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/creator/kyc" element={<Navigate to="/kyc" replace />} />
+            <Route path="/dashboard/creator/kyc" element={<Navigate to="/kyc" replace />} />
             <Route path="/team/accept" element={<TeamAccept />} />
             <Route path="/creator/signup" element={<CreatorSignup />} />
             {/* Public legal pages: the mobile app links to these paths. */}
@@ -821,6 +825,7 @@ function App() {
               path="/dashboard/admin/sales"
               element={<ProtectedRoute allowedRoles={['admin']}><AdminSales /></ProtectedRoute>}
             />
+            <Route path="/dashboard/admin/notifications" element={<ProtectedRoute allowedRoles={['admin', 'campaign_manager', 'support_staff']}><AdminNotifications /></ProtectedRoute>} />
             <Route
               path="/dashboard/admin/support"
               element={<ProtectedRoute allowedRoles={['admin']}><AdminSupport /></ProtectedRoute>}
@@ -1116,7 +1121,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<LegacyEmailLink><NotFound /></LegacyEmailLink>} />
           </Routes>
           </AppRoutes>
           </RouteLoadingBoundary>

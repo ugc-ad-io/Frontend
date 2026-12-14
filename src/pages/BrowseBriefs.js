@@ -1,3 +1,4 @@
+import { bidDetailsError } from '../utils/bidValidation';
 import { useLiveEffect } from '../lib/liveUpdates';
 import useAutoSearch, { takeSearchFocus } from '../utils/useAutoSearch';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -91,6 +92,8 @@ export default function BrowseBriefs({ savedOnly = false }) {
 
   const handleSubmitBid = async (e) => {
     e.preventDefault();
+    const detailsError = bidDetailsError(deliveryDays, proposal);
+    if (detailsError) { toast.error(detailsError); return; }
     const maximum = maxCampaignBid(bidBrief);
     if (maximum && Number(bidAmount) > maximum) {
       toast.error(bidOverBudgetMessage(maximum));

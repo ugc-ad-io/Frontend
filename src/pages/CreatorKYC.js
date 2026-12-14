@@ -1,3 +1,4 @@
+import { legalNameError, panError, birthDateError } from '../utils/kycValidation';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +14,6 @@ import { Skeleton } from '../components/Skeleton';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
 
-const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -30,15 +30,7 @@ const lookupPincode = async (pin) => {
 };
 
 // Whole years from a YYYY-MM-DD date to today (for the 18+ gate).
-const ageFrom = (dob) => {
-  if (!dob) return 0;
-  const d = new Date(dob);
-  if (isNaN(d)) return 0;
-  const t = new Date();
-  let a = t.getFullYear() - d.getFullYear();
-  if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) a -= 1;
-  return a;
-};
+
 // Latest DOB that still makes someone 18 today — caps the date picker.
 const maxDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); })();
 
@@ -78,7 +70,7 @@ function DocUpload({ label, hint, value, onChange }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const r = await axios.post(`${API}/upload/file`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const r = await axios.post(`${API}/kyc/document`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       onChange(r.data.file_url);
       toast.success(`${label} uploaded`);
     } catch (err) {
@@ -160,13 +152,9 @@ export default function CreatorKYC() {
     const acct = form.account_number.trim();
 
     // Identity
-    if (!form.full_legal_name.trim()) return toast.error('Enter your full legal name.');
-    if (/\d/.test(form.full_legal_name)) return toast.error('Your full legal name cannot contain numbers.');
-    if (!form.date_of_birth) return toast.error('Enter your date of birth.');
-    if (ageFrom(form.date_of_birth) > 120) return toast.error('Enter a valid date of birth.');
-    if (ageFrom(form.date_of_birth) < 18) return toast.error('You must be at least 18 to receive payouts.');
+    const identityError = legalNameError(form.full_legal_name) || birthDateError(form.date_of_birth) || panError(pan);
+    if (identityError) return toast.error(identityError);
     if (!form.gender) return toast.error('Select your gender.');
-    if (!PAN_RE.test(pan)) return toast.error('That PAN does not look right - 10 characters, like ABCDE1234F.');
     // Aadhaar is optional; validate only if entered.
     if (aadhaar && !aadhaarValid(aadhaar)) return toast.error('That Aadhaar number is not valid. Check the 12 digits.');
 
@@ -226,7 +214,7 @@ export default function CreatorKYC() {
   );
 
   return (
-    <CreatorTopNavLayout>
+    <CreatorTopNavLayout hideBack>
       <div className="cui-s-kyc">
         <CreatorPageHead
           title="Get paid"
@@ -340,7 +328,7 @@ export default function CreatorKYC() {
                             value={form.pan_number}
                             maxLength={10}
                             onChange={(e) => set('pan_number')(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                            placeholder="ABCDE1234F"
+                            placeholder="ABCPD1234F"
                           />
                         ))}
                         <DocUpload

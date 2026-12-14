@@ -1,3 +1,4 @@
+import { creatorDeliveryDays } from '../../../utils/creatorDelivery';
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../../../utils/useSetupDraft';
 import { instagramError } from '../../../utils/instagram';
 import useInstagramValidation from '../../../utils/useInstagramValidation';
@@ -218,7 +219,8 @@ export default function CreatorSetup() {
           ...Object.fromEntries(Object.entries(data.links).filter(([, v]) => v.trim())),
           ...Object.fromEntries(extraLinks.filter((l) => l.url.trim()).map((l, i) => [`link_${i + 1}`, l.url.trim()])),
         },
-        rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0 },
+        rate_card: { raw_payout: data.rawPayout, expected_payout: data.rawPayout, editing_payout: data.editingPayout || 0, delivery_days: creatorDeliveryDays({ profile: { portfolio_items: portfolio } }) },
+        delivery_days: creatorDeliveryDays({ profile: { portfolio_items: portfolio } }),
         receive_briefs: true,
       });
       clearSetupDraft(user?.id, 'creator');

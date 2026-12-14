@@ -1,6 +1,6 @@
 import { resolveNotifLink } from '../utils/notificationLinks';
 import { useLiveEffect, publishLiveUpdate } from '../lib/liveUpdates';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -47,6 +47,9 @@ const timeAgo = (iso) => {
 
 export default function NotificationsPage() {
   const { user } = useAuth();
+  const accountKey = `${user?.id}:${user?.role}`;
+  const accountRef = useRef(accountKey);
+  accountRef.current = accountKey;
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,16 +58,20 @@ export default function NotificationsPage() {
   const [tab, setTab] = useState('all'); // brand view: all | unread | campaign | payment | message
 
   const load = async () => {
+    const requestedAccount = accountKey;
     try {
       const r = await axios.get(`${API}/notifications/my-notifications`);
+      if (accountRef.current !== requestedAccount) return;
       setItems(Array.isArray(r.data) ? r.data : []);
       setError('');
     } catch (e) {
+      if (accountRef.current !== requestedAccount) return;
       setError(e?.response ? 'Could not load your notifications.' : "You're offline. Check your connection and try again.");
-    } finally { setLoading(false); }
+    } finally { if (accountRef.current === requestedAccount) setLoading(false); }
   };
 
-  useLiveEffect(() => { load(); }, []);
+  useEffect(() => { setItems([]); setLoading(true); setError(''); }, [accountKey]);
+  useLiveEffect(() => { load(); }, [accountKey]);
 
   // The top-bar bell polls every 15 s on its own; publishLiveUpdate makes it (and this
   // list) refetch now so the badge drops as soon as something is read.

@@ -1,9 +1,11 @@
+import HireCostBreakdown, { useHireQuote } from '../components/HireCostBreakdown';
+import { mediaUrl } from '../utils/mediaUrl';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import useBidShortlist from '../utils/useBidShortlist';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../App';
 import { ownsCampaign } from '../utils/brandWorkspace';
 import axios from 'axios';
@@ -168,7 +170,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
   const hasResponded = (b) => !!(b.proposal && b.proposal.trim());
 
   const counts = {
-    all: bids.filter(b => !declined.has(idOf(b)) && !isHired(b)).length,
+    all: bids.length,
     shortlisted: bids.filter(b => shortlist.has(idOf(b))).length,
     responded: bids.filter(b => hasResponded(b) && !declined.has(idOf(b)) && !isHired(b)).length,
     accepted: bids.filter(isHired).length,
@@ -189,7 +191,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
     if (tab === 'responded') return hasResponded(b) && !declined.has(id) && !isHired(b);
     if (tab === 'accepted') return isHired(b);
     if (tab === 'declined') return declined.has(id);
-    return !declined.has(id) && !isHired(b);
+    return true;
   });
 
   const num = (v) => (v == null || v === '' ? null : Number(v));
@@ -245,17 +247,16 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
   const initialOf = (b) => (String(nameOf(b)).replace(/[^A-Za-z0-9]/g, '').charAt(0) || 'C').toUpperCase();
   const dirOf = (b) => creatorsById[String(b.creator_id)] || {};
   const posterOf = (b) => {
-    const d = dirOf(b);
-    const prev = d.portfolio_preview && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(d.portfolio_preview) ? d.portfolio_preview : '';
-    return prev || b.creator_photo || b.profile_photo || d.profile_photo || '';
+    const preview = b.portfolio_preview || dirOf(b).portfolio_preview || '';
+    return preview && !/\.(mp4|webm|mov|m4v)([?#]|$)/i.test(preview) ? preview : photoOf(b);
   };
   const photoOf = (b) => b.creator_photo || b.profile_photo || dirOf(b).profile_photo || '';
-  const img = (u) => (!u ? '' : (/^https?:\/\//i.test(u) ? u : `${BACKEND_URL}/${String(u).replace(/^\//, '')}`));
+  const videoOf = (b) => b.portfolio_video || dirOf(b).portfolio_video || '';
+  const img = mediaUrl;
   const LEVEL = { new: 'New', verified: 'Verified', l1: 'Level 1', l2: 'Level 2', elite: 'Elite' };
 
-  const openCount = counts.all;
-  const confirmAmount = confirm ? Number(confirm.bid.amount || 0) : 0;
-  const confirmFee = Math.round(confirmAmount * 0.2);
+  const openCount = bids.filter(b => !declined.has(idOf(b)) && !isHired(b)).length;
+  const { quote, error: quoteError } = useHireQuote(confirm?.kind === 'accept' ? campaign.id : null, confirm?.kind === 'accept' ? confirm.bid.creator_id : null);
 
   return (
     <>
@@ -306,7 +307,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
         ) : visible.map((bid, idx) => {
           const id = idOf(bid);
           const d = dirOf(bid);
-          const isTop = idx === 0 && tab === 'all' && sort === 'match' && openCount > 1;
+          const isTop = idx === 0 && tab === 'all' && sort === 'match' && openCount > 1 && !isHired(bid) && !declined.has(id);
           const isShort = shortlist.has(id);
           const poster = posterOf(bid);
           const avatar = photoOf(bid);
@@ -316,11 +317,11 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
           return (
             <article key={id} className="bui-bid-row">
               <button type="button" className="bui-bid-poster" aria-label={`View ${handleOf(bid)} profile`} onClick={() => onViewProfile(campaign.id, bid)}>
-                {poster ? <img src={img(poster)} alt="" /> : <b>{initialOf(bid)}</b>}
+                <PhotoOrInitial src={img(poster)} initial={<b>{initialOf(bid)}</b>} />
               </button>
               <div className="bui-bid-body">
                 <div className="bui-bid-who2">
-                  <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34">{avatar ? <img src={img(avatar)} alt="" /> : initialOf(bid)}</span></CreatorProfileLink>
+                  <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34"><PhotoOrInitial src={img(avatar)} initial={initialOf(bid)} /></span></CreatorProfileLink>
                   <button type="button" className="bui-text-link" onClick={() => onViewProfile(campaign.id, bid)}>{handleOf(bid)}</button>
                   <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                   {lvl && <span className={`bui-lvl${d.ugcad_approved ? ' bui-lvl--elite' : ''}`}>{lvl}</span>}
@@ -335,6 +336,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
                 <div className="bui-bid-pitch">{bid.proposal ? `“${bid.proposal}”` : 'No proposal message provided.'}</div>
                 <div className="bui-bid-links">
                   <button type="button" onClick={() => onViewProfile(campaign.id, bid)}>View profile</button>
+                  {videoOf(bid) && <video controls preload="none" src={img(videoOf(bid))} poster={img(poster)} aria-label={`${handleOf(bid)} portfolio video`} style={{ width: 160, maxWidth: '100%', borderRadius: 12 }} />}
                 </div>
               </div>
               <div className="bui-bid-side">
@@ -370,7 +372,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
         })}
       </div>
 
-      <p className="bui-fee-note"><CheckCircle size={16} /> Accepting holds the bid plus the 20% platform fee in escrow. It&rsquo;s released to the creator only after you approve the video.</p>
+      <p className="bui-fee-note"><CheckCircle size={16} /> The bid is held in creator escrow until you approve the video. The platform fee is charged separately. Any campaign budget already reserved is applied to the total cost.</p>
 
       {confirm && (
         <div className="bui-modal-ov" onClick={() => setConfirm(null)}>
@@ -380,12 +382,9 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
             <div className="bui-modal-body">
               {confirm.kind === 'accept' ? (
                 <>
-                  <div className="bui-sum">
-                    <div><span>Bid</span><b>{formatMoney(confirmAmount)}</b></div>
-                    <div><span>Platform fee (20%)</span><b>{formatMoney(confirmFee)}</b></div>
-                    <div className="bui-sum-t"><span>Held in escrow</span><b>{formatMoney(confirmAmount + confirmFee)}</b></div>
-                  </div>
-                  <p className="bui-muted-p">The money moves from your wallet into escrow and is released to the creator only after you approve the video.</p>
+                  <HireCostBreakdown quote={quote} error={quoteError} />
+                  {quote?.wallet_after < 0 && <p role="alert">Add funds to your wallet before accepting this bid.</p>}
+                  <p className="bui-muted-p">The creator escrow is released after you approve the video. Funds already reserved are applied once; only the additional amount is deducted now.</p>
                 </>
               ) : (
                 <p className="bui-muted-p">{handleOf(confirm.bid)} will be told their bid wasn&rsquo;t picked. Nothing leaves your wallet.</p>
@@ -393,7 +392,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
               <div className="bui-modal-foot">
                 <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setConfirm(null)}>Cancel</button>
                 {confirm.kind === 'accept' ? (
-                  <button type="button" className="bui-btn" onClick={() => { const b = confirm.bid; setConfirm(null); onAccept(campaign.id, b.creator_id); }}>Accept &amp; hire</button>
+                  <button type="button" className="bui-btn" disabled={!quote || !!quoteError || quote.wallet_after < 0} onClick={() => { const b = confirm.bid; setConfirm(null); onAccept(campaign.id, b.creator_id); }}>Accept &amp; hire</button>
                 ) : (
                   <button type="button" className="bui-btn bui-btn--danger" onClick={() => { const b = confirm.bid; setConfirm(null); declineBid(idOf(b)); }}>Decline bid</button>
                 )}
@@ -621,6 +620,8 @@ export default function BusinessDashboard({ page = 'overview' }) {
   const [chatWith, setChatWith] = useState(null); // opens the in-page chat popup
   const [modalView, setModalView] = useState(null); // { type: 'campaign'|'review'|'shipment', id } -> opens a page in a modal
   const [bidCampaignId, setBidCampaignId] = useState(() => new URLSearchParams(window.location.search).get('campaign')); // Creator Bids: which campaign's bids are shown
+  const bidLocation = useLocation();
+  useEffect(() => { setBidCampaignId(new URLSearchParams(bidLocation.search).get('campaign')); }, [bidLocation.search]);
   const [creatorsById, setCreatorsById] = useState({}); // creator id -> directory profile (photo, level, rating) for the bid rows
   useEffect(() => {
     if (page !== 'pending-bids') return undefined;
@@ -1843,7 +1844,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
             <div className="bui-main bui-main--tight">
               <BrandPageHead
                 title="Compare bids"
-                subtitle="Pick the creators you want. Money only leaves your wallet when you accept."
+                subtitle="Compare every bid and review the payment breakdown before hiring."
                 hideSearch
               />
               {bidCampaigns.length === 0 && campaignsError ? (
@@ -1867,8 +1868,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                         Campaign
                         <select value={current.id} onChange={(e) => setBidCampaignId(e.target.value)}>
                           {bidCampaigns.map(c => {
-                            const hired = selectedCreators(c);
-                            const openBidCount = (c.bids || []).filter(b => !hired.includes(String(b.creator_id))).length;
+                            const openBidCount = (c.bids || []).length;
                             return (
                               <option key={c.id} value={c.id}>{c.title}{isCampaignOnHold(c) ? ' (On hold)' : ''} · {openBidCount} bid{openBidCount === 1 ? '' : 's'}</option>
                             );

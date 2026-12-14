@@ -13,8 +13,8 @@ test('the prompt names the amount the hire costs, or just says funds when unknow
   expect(hireUnfundedMessage({ funded: false })).toContain('Add funds to fund the escrow');
 });
 
-test('escrow text prefers amount_charged, falls back to amount, then no number', () => {
-  expect(escrowHeldText({ amount: 3000, amount_charged: 3300 })).toBe('Rs. 3,300 held in escrow.');
+test('escrow text reports creator escrow separately from the platform fee', () => {
+  expect(escrowHeldText({ amount: 3000, amount_charged: 3300 })).toBe('Rs. 3,000 held in escrow.');
   expect(escrowHeldText({ amount: 3000 })).toBe('Rs. 3,000 held in escrow.');
   expect(escrowHeldText({})).toBe('Payment held in escrow.');
 });

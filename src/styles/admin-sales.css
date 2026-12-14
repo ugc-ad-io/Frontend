@@ -97,7 +97,7 @@ button.sales-task { cursor: pointer; }
 .sales-board-filters { align-items: flex-end; }
 .sales-board-filters .sales-search { flex: 1 1 240px; }
 .sales-board-filters .sales-field { gap: 5px; min-width: 150px; max-width: 100%; font-size: 12px; font-weight: 700; color: var(--sales-ink); }
-.sales-board-filters input, .sales-board-filters select { min-height: 44px; padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--sales-ink); }
+.sales-board-filters input, .sales-board-filters .sales-field select { min-height: 44px; padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--sales-ink); }
 .sales-board-filters .sales-search input { width: 100%; min-width: 0; }
 .sales-board-filters .sales-link { min-height: 44px; padding: 10px 14px; border: 1px solid var(--sales-ring); border-radius: 8px; background: var(--sales-tint); font-size: 14px; font-weight: 700; }
 .sales-board-filters .sales-link:hover { border-color: var(--sales-accent); }

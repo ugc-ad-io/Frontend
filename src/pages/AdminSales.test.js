@@ -141,3 +141,43 @@ test('manager performance board groups stages, filters all executives and sorts 
   expect(host.querySelector('[role=dialog]')).not.toBeNull();
   expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1'));
 });
+
+test.each(['sales', 'sales_manager'])('%s can request a discount directly from Discount requests', async role => {
+  mockUser.admin_role = role; current = workspace(role === 'sales_manager'); mockParams = 'tab=approvals';
+  current.leads[0].brand_id = 'brand-1';
+  current.leads.push({ ...current.leads[0], id: 'unsigned-lead', brand_id: null, brand_name: 'Not signed up' });
+  await mount();
+  await click(button('Add discount request'));
+  expect([...host.querySelector('[role=dialog] select').options].map(option => option.textContent)).toEqual(['Choose a brand', 'Acme']);
+  await setValue(host.querySelector('[role=dialog] input[type=number]'), '10');
+  await setValue(host.querySelector('[role=dialog] textarea'), 'Client offer');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1/discounts'), { percent: 10, reason: 'Client offer' });
+  expect(button('Approve')).toBeUndefined();
+});
+
+test('discount request button explains when no brand has signed up', async () => {
+  mockParams = 'tab=approvals'; await mount();
+  expect(button('Add discount request').disabled).toBe(true);
+  expect(host.textContent).toContain('A brand must sign up');
+});
+
+test('super admin sees discount requests with brand names and can approve', async () => {
+  mockUser.admin_role = 'founder'; current = workspace(true, true); mockParams = 'tab=approvals';
+  current.discounts = [{ id: 'discount-1', lead_id: 'removed-lead', brand_name: 'Historical Brand', percent: 10, reason: 'Client offer', status: 'pending', created_at: '2026-12-14T00:00:00Z' }];
+  await mount();
+  expect(host.textContent).toContain('Historical Brand');
+  expect(button('Reject')).toBeDefined();
+  await click(button('Approve'));
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/sales/discounts/discount-1/decision'), { decision: 'approved', notes: '' });
+});
+
+test.each(['sales', 'sales_manager', 'founder'])('managers hide Raise dispute; %s keeps the disputes page', async role => {
+  mockUser.admin_role = role; current = workspace(role !== 'sales', role === 'founder'); mockParams = 'tab=disputes';
+  current.disputes = [{ id: 'dispute-1', lead_id: 'l1', reason: 'Ownership check', status: 'open' }];
+  await mount();
+  expect(host.textContent).toContain('Brand ownership disputes');
+  expect(Boolean(button('Raise dispute'))).toBe(role !== 'sales_manager');
+  expect(Boolean(button('Resolve dispute'))).toBe(role !== 'sales');
+});

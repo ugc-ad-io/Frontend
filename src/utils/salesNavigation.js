@@ -3,11 +3,11 @@ import { isFounder } from './adminRoles';
 const SECTIONS = [
   ['overview', 'Overview'], ['leads', 'Leads'], ['brands', 'Brands'],
   ['followups', 'Follow-ups'], ['earnings', 'Earnings'], ['assets', 'Sales assets'],
-  ['disputes', 'Ownership disputes'],
+  ['disputes', 'Ownership disputes'], ['approvals', 'Discount requests'],
 ];
 const MANAGEMENT = [
   ['performance', 'Performance'], ['team', 'Team & targets'],
-  ['approvals', 'Discount requests'], ['audit', 'Audit history'],
+  ['audit', 'Audit history'],
 ];
 
 export function salesNavigation(user) {

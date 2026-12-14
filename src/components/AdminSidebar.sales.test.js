@@ -14,7 +14,7 @@ jest.mock('../App', () => ({ useAuth: () => ({ user: mockUser, logout: jest.fn()
 jest.mock('../lib/useIsPhone', () => () => mockPhone);
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
-const labels = ['Overview', 'Leads', 'Brands', 'Follow-ups', 'Earnings', 'Sales assets', 'Ownership disputes'];
+const labels = ['Overview', 'Leads', 'Brands', 'Follow-ups', 'Earnings', 'Sales assets', 'Ownership disputes', 'Discount requests'];
 function Harness() {
   const [location, setLocation] = React.useState(new URL(mockInitialPath, 'http://test'));
   mockLocation = location;

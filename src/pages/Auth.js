@@ -653,8 +653,8 @@ export default function Auth() {
           </motion.div>
 
           {!isLogin && role === 'business' && <div className="ap-field">
-            <label className="ap-label" htmlFor="sales-referral">Referral code (optional)</label>
-            <input id="sales-referral" className="ap-input" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" />
+            <label className="ap-label" htmlFor="sales-referral">Referral or discount code (optional)</label>
+            <input id="sales-referral" className="ap-input" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral or discount code" />
           </div>}
 
           {/* Submit */}

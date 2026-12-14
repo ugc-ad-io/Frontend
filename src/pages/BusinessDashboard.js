@@ -1,3 +1,4 @@
+import BrandDiscountCode from '../components/BrandDiscountCode';
 import HireCostBreakdown, { useHireQuote } from '../components/HireCostBreakdown';
 import BidVideoPreview from '../components/BidVideoPreview';
 import { mediaUrl } from '../utils/mediaUrl';
@@ -2136,6 +2137,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
             return (
             <div className="bui-main bui-main--tight">
               <BrandPageHead title="Wallet" subtitle="Add funds once, then hire creators in a click. Money is held safely until you approve." />
+              <BrandDiscountCode />
 
               <section className="bui-whero">
                 <span className="bui-hero-glow" aria-hidden="true" />

@@ -268,3 +268,12 @@ test.each(['sales_manager', 'founder'])('%s reads friendly audit history and fil
   expect(rows()).toHaveLength(2);
   expect(rows()[0].textContent).toContain('Admin Master');
 });
+
+
+test.each(['sales', 'sales_manager', 'founder'])('%s can copy the approved discount code', async role => {
+  mockUser.admin_role = role; current = workspace(role !== 'sales', role === 'founder'); mockParams = 'tab=approvals';
+  current.discounts = [{ id: 'offer', lead_id: 'l1', percent: 21, status: 'approved', discount_code: 'UGCD1234', reason: 'Pitch', created_at: '2026-12-14T00:00:00Z' }];
+  const copy = jest.fn().mockResolvedValue(); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: copy } });
+  await mount(); expect(host.textContent).toContain('UGCD1234');
+  await click(button('Copy code')); expect(copy).toHaveBeenCalledWith('UGCD1234');
+});

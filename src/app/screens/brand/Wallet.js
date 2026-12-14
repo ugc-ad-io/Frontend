@@ -1,3 +1,4 @@
+import BrandDiscountCode from '../../../components/BrandDiscountCode';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -140,6 +141,7 @@ export default function BrandWallet() {
       </section>
 
       <div className="ap-wl-pad">
+        <BrandDiscountCode />
         {error && (
           <div className="ap-card ap-wl-err" role="alert">
             {error.startsWith("You're offline") ? <WifiOff size={22} /> : null}

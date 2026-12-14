@@ -556,8 +556,8 @@ export default function Auth() {
               </Field>
             </div>
             {passwordField}
-            {role === 'business' && <Field id="sales-referral" label="Referral code (optional)">
-              <span className="ap-auth-box"><input id="sales-referral" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral code" /></span>
+            {role === 'business' && <Field id="sales-referral" label="Referral or discount code (optional)">
+              <span className="ap-auth-box"><input id="sales-referral" autoComplete="off" maxLength={80} value={salesReferral} onChange={e => setSalesReferral(e.target.value.toUpperCase())} placeholder="Referral or discount code" /></span>
             </Field>}
           </div>
           {showConsent && <label className="ap-auth-legal ugc-consent" data-testid="terms-consent">

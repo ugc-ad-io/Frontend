@@ -1,0 +1,13 @@
+.brand-discount { margin: 20px 0; padding: 24px; border: 1px solid #dde0ef; border-radius: 18px; background: #fff; color: #17243b; }
+.brand-discount h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.brand-discount p { margin: 8px 0 16px; font-size: 14px; line-height: 1.6; color: #62718a; }
+.brand-discount label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.brand-discount-controls { display: flex; flex-wrap: wrap; gap: 10px; max-width: 560px; }
+.brand-discount input { flex: 1 1 180px; min-width: 0; width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #d6daeb; border-radius: 10px; background: #fff; color: #17243b; font-size: 16px; }
+.brand-discount button { min-height: 46px; padding: 10px 20px; border: 0; border-radius: 10px; background: #605cff; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.brand-discount button:disabled { opacity: .6; cursor: default; }
+.brand-discount :is(button,input):focus-visible { outline: 3px solid #aaa6ff; outline-offset: 2px; }
+.brand-discount small { display: block; margin-top: 12px; color: #62718a; font-size: 12px; line-height: 1.6; }
+.brand-discount .brand-discount-active { color: #38318e; font-weight: 600; overflow-wrap: anywhere; }
+.brand-discount [role="alert"] { color: #b42318; margin-bottom: 0; }
+@media(max-width: 600px) { .brand-discount { padding: 18px; } }

@@ -7,7 +7,7 @@ const ACTIONS = {
   'activity.logged': 'Recorded a follow-up', reassigned: 'Reassigned a brand',
   'team.changed': 'Changed Sales Manager', 'settings.changed': 'Updated Sales settings',
   'brand.priority_requested': 'Requested priority brand review', 'discount.requested': 'Requested a discount',
-  'discount.approved': 'Approved a discount', 'discount.rejected': 'Rejected a discount',
+  'discount.activated': 'Activated a discount code', 'discount.approved': 'Approved a discount', 'discount.rejected': 'Rejected a discount',
   'commission.paid': 'Recorded a commission payment', 'commission.corrected': 'Corrected commission earnings',
   'target.changed': 'Updated a monthly target', 'asset.created': 'Added a sales asset',
   'asset.uploaded': 'Uploaded a sales file', 'asset.archived': 'Archived a sales asset',

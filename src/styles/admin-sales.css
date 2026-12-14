@@ -169,3 +169,8 @@ button.sales-task { cursor: pointer; }
 .sales-performance-controls .sales-field :is(select,input) { min-height: 46px; font-size: 14px; font-weight: 600; }
 .sales-performance-controls > .sales-button { font-weight: 700; min-height: 46px; }
 @media(max-width: 600px) { .sales-performance-controls .sales-field { flex: 1 1 140px; } }
+
+.sales-heading-tools .sales-referral { background: #11103c; border-color: #494273; padding: 9px 10px 9px 14px; }
+.sales-referral-info { flex: 1; min-width: 0; }
+.sales-referral .sales-referral-label { display: block; width: max-content; margin-bottom: 6px; padding: 2px 6px; border: 1px solid #625995; border-radius: 4px; background: #373064; color: #f2f0ff; font-size: 10px; font-weight: 700; line-height: 1.4; }
+.sales-referral-info code { color: #fff; font-size: 13px; font-weight: 600; }

@@ -46,7 +46,7 @@ test('executive sees referrals and earnings without manager tools or priority ta
   await mount();
   expect(host.textContent).toContain('UGCALICE');
   const referral = host.querySelector('.sales-referral');
-  expect(referral.textContent).toBe('UGCALICECopy code');
+  expect(referral.textContent).toBe('Referral codeUGCALICECopy code');
   const writeText = jest.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   await click(button('Copy code'));

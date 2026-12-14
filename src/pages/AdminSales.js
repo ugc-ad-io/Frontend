@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { ArrowUpRight, Bell, Copy, Download, FileText, Link2, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Copy, Download, FileText, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import { apiErrorMessage } from '../utils/apiError';
 import { useAuth } from '../App';
@@ -127,7 +127,6 @@ export default function AdminSales() {
   const members = data.members || [];
   const canManage = data.can_manage;
   const superAdmin = data.is_super_admin;
-  const referralLink = data.referral_code ? `${window.location.origin}/auth?mode=signup&role=business&ref=${encodeURIComponent(data.referral_code)}` : '';
   const month = monthKey();
   const monthEntries = data.ledger.filter(e => new Date(e.created_at).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).startsWith(month));
   const rechargeValue = monthEntries.reduce((sum, e) => sum + Number(e.recharge_amount || 0), 0);
@@ -163,7 +162,7 @@ export default function AdminSales() {
       <div className="sales-metrics">
         {[ [Users, 'Assigned brands', data.leads.filter(l => l.brand_id).length, `${data.leads.length} leads in your workspace`], [TrendingUp, 'Recharge value this month', cash(rechargeValue), 'Successful wallet recharges'], [Wallet, 'Approved, unpaid earnings', cash(data.earnings.approved), `${cash(data.earnings.paid)} paid externally`], [Target, 'Monthly recharge target', cash(targetAmount), targetAmount ? `${Math.round(rechargeValue / targetAmount * 100)}% achieved` : 'No target set for this month'] ].map(([Icon, title, value, sub]) => <section className="sales-metric" key={title}><span><Icon size={19} />{title}</span><strong>{value}</strong><small>{sub}</small>{title === 'Monthly recharge target' && targetAmount > 0 && <progress value={Math.min(rechargeValue, targetAmount)} max={targetAmount} />}</section>)}
       </div>
-      {referralLink && <section className="sales-referral"><div className="sales-referral-icon"><Link2 size={24} /></div><div><h2>Your brand referral link</h2><p>Share this for brand signup. Earn {data.settings.commission_percent}% on future wallet recharges while the brand is assigned to you.</p><code>{referralLink}</code><small>Referral code: <strong>{data.referral_code}</strong></small></div><button className="sales-button" onClick={() => run(() => navigator.clipboard.writeText(referralLink), 'Referral link copied', false)}><Copy size={16} />Copy link</button></section>}
+      {data.referral_code && <section className="sales-referral" aria-label="Referral code"><code>{data.referral_code}</code><button className="sales-button" onClick={() => run(() => navigator.clipboard.writeText(data.referral_code), 'Referral code copied', false)}><Copy size={16} />Copy code</button></section>}
       <div className="sales-overview-grid"><section className="sales-panel"><div className="sales-panel-head"><h2>Next actions</h2><button className="sales-link" onClick={() => changeTab('followups')}>View all</button></div>{tasks.length ? tasks.slice(0, 5).map(l => <button className="sales-task" key={l.id} onClick={() => showLead(l)}><span><strong>{l.brand_name}</strong><small>{l.needs_reassignment ? '60-day follow-up window needs attention' : 'Follow-up due'} · {l.salesperson_name}</small></span><ArrowUpRight size={17} /></button>) : <Empty>No overdue follow-ups. Keep the conversations going.</Empty>}</section>
         <section className="sales-panel"><div className="sales-panel-head"><h2><Bell size={18} /> Updates</h2></div>{data.alerts.length ? data.alerts.slice(0, 5).map(a => <article className="sales-update" key={a.id}><strong>{a.title}</strong><p>{a.message}</p><small>{date(a.created_at)}</small></article>) : <Empty>Brand activity and follow-up alerts will appear here.</Empty>}</section></div>
     </>}

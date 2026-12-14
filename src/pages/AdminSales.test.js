@@ -45,7 +45,12 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); })
 test('executive sees referrals and earnings without manager tools or priority tags', async () => {
   await mount();
   expect(host.textContent).toContain('UGCALICE');
-  expect(host.textContent).toContain('5%');
+  const referral = host.querySelector('.sales-referral');
+  expect(referral.textContent).toBe('UGCALICECopy code');
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  await click(button('Copy code'));
+  expect(writeText).toHaveBeenCalledWith('UGCALICE');
   expect(host.textContent).not.toContain('Hot');
   expect(button('Performance')).toBeUndefined();
   expect(button('Team & targets')).toBeUndefined();

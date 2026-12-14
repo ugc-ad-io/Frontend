@@ -7,10 +7,12 @@ import { useEffect, useState } from 'react';
  *
  * Render it inside the avatar circle: it returns either the <img> or the plain text.
  */
-export default function PhotoOrInitial({ src, initial = null, alt = '' }) {
-  const [failed, setFailed] = useState(false);
+export default function PhotoOrInitial({ src, fallbackSrcs = [], initial = null, alt = '' }) {
+  const [failedIndex, setFailedIndex] = useState(0);
+  const sources = [...new Set([src, ...fallbackSrcs].filter(Boolean))];
+  const sourceKey = sources.join('|');
   // A different photo (e.g. the creator re-uploaded) gets a fresh chance to load.
-  useEffect(() => { setFailed(false); }, [src]);
-  if (!src || failed) return initial;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  useEffect(() => { setFailedIndex(0); }, [sourceKey]);
+  if (!sources[failedIndex]) return initial;
+  return <img src={sources[failedIndex]} alt={alt} onError={() => setFailedIndex(index => index + 1)} />;
 }

@@ -457,6 +457,10 @@ export default function MyDealsPage() {
 
   const handleFileUpload = async (file, setUrlFn, fileType) => {
     if (!file) return;
+    if (fileType === 'unboxing' && !selectedDeal?.can_mark_received) {
+      toast.error('Wait for the brand to mark the product shipped before uploading an unboxing video.');
+      return;
+    }
     setUploadingFile(fileType);
     setUploadPercent(0);
     try {
@@ -1260,7 +1264,7 @@ function VersionsCard({ deal, versions }) {
   );
 }
 
-function ShippingBlock({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, onActionCard, onRefresh }) {
+export function ShippingBlock({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, onActionCard, onRefresh }) {
   const shipment = deal?.shipment || {};
   const receipt = deal?.receipt || {};
   const damaged = isDamageState(deal);
@@ -1329,8 +1333,8 @@ function ShippingBlock({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitR
                             : 'Ready - tap “Mark received” to confirm.'}
                   </p>
                 )}
-                <input type="file" id="unboxing-upload" hidden accept="video/mp4,video/quicktime" onChange={(event) => onUpload(event.target.files?.[0])} />
-                <UploadZone icon={Paperclip} label="Upload unboxing video" accept={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB}MB`} uploaded={hasVideo} previewUrl={unboxingVideoUrl || receipt.unboxing_video_url} previewType="video" onClick={() => document.getElementById('unboxing-upload').click()} onFile={onUpload} disabled={uploading} progress={uploading ? uploadPercent : null} />
+                <input type="file" id="unboxing-upload" hidden disabled={uploading || !deal?.can_mark_received} accept="video/mp4,video/quicktime" onChange={(event) => onUpload(event.target.files?.[0])} />
+                <UploadZone icon={Paperclip} label="Upload unboxing video" accept={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB}MB`} uploaded={hasVideo} previewUrl={unboxingVideoUrl || receipt.unboxing_video_url} previewType="video" onClick={() => document.getElementById('unboxing-upload').click()} onFile={onUpload} disabled={uploading || !deal?.can_mark_received} progress={uploading ? uploadPercent : null} />
               </>
             ) : (
               <p className="cui-r-hint" style={{ margin: 0 }}>Available once the brand adds shipment tracking.</p>

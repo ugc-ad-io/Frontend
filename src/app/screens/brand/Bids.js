@@ -153,7 +153,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
                   <BidVideoPreview className="ap-cp-poster" video={video} photo={avatar} name={first} initial={<b>{initialOf(name)}</b>} onProfile={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))} />
                   <div className="ap-cp-bid-info">
                     <div className="ap-cp-bid-who">
-                      <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}><PhotoOrInitial src={assetUrl(avatar)} initial={initialOf(name)} /></span></CreatorProfileLink>
+                      <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}><PhotoOrInitial src={assetUrl(avatar)} fallbackSrcs={[...(bid.creator_photos || []), ...(d.profile_photos || [])].map(assetUrl)} initial={initialOf(name)} /></span></CreatorProfileLink>
                       <button type="button" className="ap-cp-namebtn" onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>{first}</button>
                       <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                     </div>

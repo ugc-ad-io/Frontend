@@ -315,7 +315,7 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
               <BidVideoPreview className="bui-bid-poster" video={videoOf(bid)} photo={avatar} name={handleOf(bid)} initial={<b>{initialOf(bid)}</b>} onProfile={() => onViewProfile(campaign.id, bid)} />
               <div className="bui-bid-body">
                 <div className="bui-bid-who2">
-                  <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34"><PhotoOrInitial src={img(avatar)} initial={initialOf(bid)} /></span></CreatorProfileLink>
+                  <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34"><PhotoOrInitial src={img(avatar)} fallbackSrcs={[...(bid.creator_photos || []), ...(d.profile_photos || [])].map(img)} initial={initialOf(bid)} /></span></CreatorProfileLink>
                   <button type="button" className="bui-text-link" onClick={() => onViewProfile(campaign.id, bid)}>{handleOf(bid)}</button>
                   <CreatorVerifiedBadge creator={{ ...bid, ...d }} />
                   {lvl && <span className={`bui-lvl${d.ugcad_approved ? ' bui-lvl--elite' : ''}`}>{lvl}</span>}

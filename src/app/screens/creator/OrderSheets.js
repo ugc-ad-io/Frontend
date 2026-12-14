@@ -189,7 +189,7 @@ export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, v
       </div>
       {choice === 'ok' ? (
         <div style={{ marginTop: 14 }}>
-          <Slot icon={Paperclip} title="Unboxing video" hint={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB} MB`} accept="video/mp4,video/quicktime" name={videoName} done={hasVideo} pct={uploadPct} disabled={busy} onPick={onPick} onClear={onClear} testId="pick-unboxing" />
+          <Slot icon={Paperclip} title="Unboxing video" hint={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB} MB`} accept="video/mp4,video/quicktime" name={videoName} done={hasVideo} pct={uploadPct} disabled={busy || !canMark} onPick={onPick} onClear={onClear} testId="pick-unboxing" />
           {hint && <div className="ap-or-sheet-note">{hint}</div>}
         </div>
       ) : (

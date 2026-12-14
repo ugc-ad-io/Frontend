@@ -1,5 +1,6 @@
 .bid-video-preview{border:0;padding:0;cursor:pointer}
 .bid-video-preview>video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.bid-video-preview>.bid-video-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .bid-video-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.25))}
 .bid-video-play svg{padding:10px;box-sizing:content-box;border-radius:50%;background:rgba(0,0,0,.5)}
 .bid-video-player{padding-top:30px}

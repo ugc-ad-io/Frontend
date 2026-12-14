@@ -165,6 +165,10 @@ export default function OrderRoom() {
   // ---- actions ---------------------------------------------------------------
   const pickFile = async (key, file) => {
     if (!file || uploading) return;
+    if (key === 'unboxingVideoUrl' && !deal?.can_mark_received) {
+      toast.error('Wait for the brand to mark the product shipped before uploading an unboxing video.');
+      return;
+    }
     setUploading({ key, percent: 0 });
     try {
       // uploadMedia refuses an oversized video up front, reports progress, and sends big files straight to S3.

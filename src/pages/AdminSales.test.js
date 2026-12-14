@@ -181,3 +181,17 @@ test.each(['sales', 'sales_manager', 'founder'])('managers hide Raise dispute; %
   expect(Boolean(button('Raise dispute'))).toBe(role !== 'sales_manager');
   expect(Boolean(button('Resolve dispute'))).toBe(role !== 'sales');
 });
+
+test.each(['sales', 'sales_manager', 'founder'])('%s can add a shared sales asset from the assets page', async role => {
+  mockUser.admin_role = role; current = workspace(role !== 'sales', role === 'founder'); mockParams = 'tab=assets';
+  await mount();
+  await click(button('Add asset'));
+  const dialog = host.querySelector('[role=dialog]');
+  expect(dialog.querySelector('input[type=file]')).not.toBeNull();
+  await setValue(dialog.querySelector('input'), 'Pitch deck');
+  await setValue(dialog.querySelector('textarea'), 'Our brand pitch');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/sales/assets'), {
+    title: 'Pitch deck', kind: 'pitch_deck', url: '', content: 'Our brand pitch',
+  });
+});

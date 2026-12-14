@@ -7,7 +7,7 @@ export function DeliveryHint({ days }) {
   const d = Number(days);
   if (!d) return null;
   return d <= 5
-    ? <span role="status" style={{ ...line, color: '#0f7a3d' }}>⚡ The faster the delivery, the better your chance to get hired.</span>
+    ? <span role="status" style={{ ...line, color: '#0f7a3d' }}>The faster the delivery, the better your chance to get hired.</span>
     : <span role="status" style={{ ...line, color: '#b45309' }}>Longer delivery times lower your chance to get hired.</span>;
 }
 

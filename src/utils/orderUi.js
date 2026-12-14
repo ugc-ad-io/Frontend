@@ -17,10 +17,17 @@ export function brandTile(name) {
 }
 
 // Short, single-line status for a deal (list pill + room header): { label, tone }.
+export const isOfferPending = (deal) => Boolean(deal?.private_offer?.pending)
+  || /awaiting (creator|brand) response/.test(key(deal?.current_state));
+
 export function orderStatus(deal) {
   const s = key(deal?.current_state);
   if (s.includes('paid')) return { label: 'Paid', tone: 'ok' };
   if (s.includes('cancel')) return { label: 'Cancelled', tone: 'muted' };
+  if (isOfferPending(deal)) return {
+    label: deal?.private_offer?.is_counter || deal?.private_offer?.card?.type === 'counter_offer' || s.includes('awaiting brand')
+      ? 'Counteroffer pending' : 'Awaiting you', tone: 'warn',
+  };
   if (s.includes('dispute')) return { label: 'Disputed', tone: 'bad' };
   if (s.includes('damaged')) return { label: 'Issue reported', tone: 'bad' };
   if (s.includes('raw approved') && s.includes('editing')) return { label: 'Being edited', tone: 'info' };
@@ -32,6 +39,7 @@ export function orderStatus(deal) {
   if (s.includes('content in progress') || s.includes('received')) return { label: 'Filming', tone: 'info' };
   if (s.includes('shipped') || s.includes('transit')) return { label: 'Shipped', tone: 'info' };
   if (s.includes('awaiting creator')) return { label: 'Awaiting you', tone: 'warn' };
+  if (s.includes('awaiting brand')) return { label: 'Counteroffer pending', tone: 'warn' };
   if (s.includes('accepted')) return { label: 'Awaiting shipment', tone: 'info' };
   return { label: deal?.current_state || 'Active', tone: 'info' };
 }

@@ -1,4 +1,5 @@
 import { creatorNetPayable } from '../../../utils/creatorPayment';
+import PrivateBriefResponse from '../../../components/PrivateBriefResponse';
 import uniqueBriefSections from '../../../utils/uniqueBriefSections';
 import { openSupportTicket } from '../../../utils/supportEvents';
 // Creator app: order room (deal room). Ported from src/pages/MyDealsPage.js (+ the quick form in WorkSubmission.js).
@@ -487,6 +488,7 @@ export default function OrderRoom() {
         )}
 
         <BookingPanel deal={deal} onDone={() => fetchDeal()} />
+        <PrivateBriefResponse key={deal.campaign.id} deal={deal} userId={user?.id} onDone={() => fetchDeal()} />
 
         <section className="ap-or-c">
           <div className="ap-or-head">

@@ -12,6 +12,7 @@ import { uploadMedia, MAX_UPLOAD_MB } from '../utils/upload';
 import UploadProgress from '../components/UploadProgress';
 import { getDealMessages } from '../utils/dealMessages';
 import BookingCard from '../components/BookingCard';
+import PrivateBriefResponse from '../components/PrivateBriefResponse';
 import {
   Archive,
   Check,
@@ -36,7 +37,7 @@ import { toChangeItems, parseChange, tsToSeconds, briefGroups } from '../app/scr
 import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { Skeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
-import { inr, brandTile, orderStatus, dueLabel, shortDate } from '../utils/orderUi';
+import { inr, brandTile, orderStatus, dueLabel, shortDate, isOfferPending } from '../utils/orderUi';
 import './CreatorDashboard.css';
 import './MyDealsPage.css';
 import '../styles/creator-ui-orders.css';
@@ -246,6 +247,7 @@ function getPrimaryActionConfig(deal, uploads, submitting) {
   // A deal cancelled by the brand is terminal — never offer "Submit Content" (or any
   // active action) on it, even if a stale response still reports a content-stage state.
   if (isCancelledDeal(deal)) return { label: 'Deal Cancelled', disabled: true, type: 'passive' };
+  if (isOfferPending(deal)) return { label: orderStatus(deal).label, disabled: true, type: 'passive' };
   if (isDamageState(deal)) return { label: 'Add Evidence', disabled: false, type: 'add_evidence' };
   if (isState(deal, 'Paid - Complete')) return { label: 'Archive Deal', disabled: false, type: 'archive' };
   if (isState(deal, 'Delivered - Awaiting Receipt Confirmation')) {
@@ -305,6 +307,7 @@ function roomProgress(deal, hasShipping) {
   let cur = 0;
   let done = false;
   if (s.includes('cancel')) cur = 0;
+  else if (isOfferPending(deal)) cur = 0;
   else if (s.includes('paid')) { cur = at('Paid'); done = true; }
   else if (s.includes('raw approved') && s.includes('editing')) cur = at('Deliver');
   else if (s.includes('raw approved')) cur = at('Film');
@@ -870,7 +873,7 @@ export default function MyDealsPage() {
   const inReview = isState(deal, 'Content Submitted - Awaiting Review');
   const cancelled = isCancelledDeal(deal);
   const damaged = isDamageState(deal);
-  const contentUnlocked = Boolean(deal?.can_submit_content);
+  const contentUnlocked = Boolean(deal?.can_submit_content) && !isOfferPending(deal);
   const stage = uploadStage(deal);
   const countdown = hoursText(deal?.deadline_countdown_hours);
   const lastVersion = versions.length ? versions[versions.length - 1] : null;
@@ -919,6 +922,7 @@ export default function MyDealsPage() {
 
         {/* A direct booking isn't real work until the creator accepts it. */}
         <BookingCard deal={deal} role="creator" onDone={fetchDeals} />
+        <PrivateBriefResponse key={deal.campaign.id} deal={deal} userId={user?.id} onDone={fetchDeals} />
 
         {/* header */}
         <section className="cui-o-card cui-r-head">

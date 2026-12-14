@@ -1,12 +1,14 @@
 // A saved login the server rejects (401 from the auth dependency) must send the user back to sign-in.
 jest.mock('axios', () => {
   const rejectHandlers = [];
+  const requestHandlers = [];
   const fn = jest.fn();
-  fn.interceptors = { request: { use: jest.fn() }, response: { use: jest.fn((ok, rej) => rejectHandlers.push(rej)) } };
+  fn.interceptors = { request: { use: jest.fn((handler) => requestHandlers.push(handler)) }, response: { use: jest.fn((ok, rej) => rejectHandlers.push(rej)) } };
   fn.getAdapter = jest.fn(() => jest.fn());
   fn.defaults = { adapter: [] };
   fn.getUri = jest.fn(() => '');
   fn.rejectHandlers = rejectHandlers;
+  fn.requestHandlers = requestHandlers;
   return { __esModule: true, default: fn };
 });
 jest.mock('sonner', () => ({ Toaster: () => null, toast: { success: jest.fn(), error: jest.fn() } }));
@@ -48,4 +50,12 @@ test('on a public page the token is cleared but the page is not reloaded', async
 test('a 403 does not end the session', async () => {
   await expect(rejected(err('http://x/api/admin/x', 403, 'Forbidden'))).rejects.toBeDefined();
   expect(localStorage.getItem('token')).toBe('t');
+});
+
+test('push registration and logout keep their captured account authorization', () => {
+  const authorize = axios.requestHandlers[0];
+  localStorage.setItem('token', 'new-creator-session');
+  const config = authorize({ headers: { Authorization: 'Bearer previous-brand-session' } });
+  expect(config.headers.Authorization).toBe('Bearer previous-brand-session');
+  expect(authorize({ headers: {} }).headers.Authorization).toBe('Bearer new-creator-session');
 });

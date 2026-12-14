@@ -1,0 +1,11 @@
+.private-brief-response { padding: 20px; margin-bottom: 16px; border: 1px solid #e8e8f3; border-radius: 18px; background: #fff; color: #07074e; }
+.private-brief-response h2 { margin: 0 0 8px; font-size: 18px; }
+.private-brief-response p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+.private-brief-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.private-brief-actions button { min-height: 44px; padding: 10px 20px; border: 1px solid #d6d6e8; border-radius: 24px; background: #fff; color: #07074e; font: inherit; cursor: pointer; }
+.private-brief-actions button:first-child { background: #07074e; color: #fff; }
+.private-brief-actions button:disabled { opacity: .55; cursor: default; }
+.private-brief-response form { display: grid; gap: 12px; }
+.private-brief-response label { display: grid; gap: 6px; font-size: 14px; }
+.private-brief-response input, .private-brief-response select, .private-brief-response textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px; border: 1px solid #d6d6e8; border-radius: 10px; font: inherit; background: #fff; color: #07074e; }
+@media (max-width: 600px) { .private-brief-actions button { flex: 1 1 auto; } .private-brief-response input, .private-brief-response select, .private-brief-response textarea { font-size: 16px; } }

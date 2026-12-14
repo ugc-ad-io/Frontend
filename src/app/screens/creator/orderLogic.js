@@ -1,6 +1,6 @@
 // Pure order/deal helpers shared by the phone Orders list and Order room.
 // Ported 1:1 from src/pages/MyDealsPage.js + MyDealsHubPage.js so both layers follow the same rules.
-import { orderStatus, isPaidDeal, isInReview } from '../../../utils/orderUi';
+import { orderStatus, isPaidDeal, isInReview, isOfferPending } from '../../../utils/orderUi';
 
 export const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 export const API = `${BACKEND_URL}/api`;
@@ -69,6 +69,7 @@ export function roomProgress(deal, ships = hasShipping(deal)) {
   let cur = 0;
   let done = false;
   if (s.includes('cancel')) cur = 0;
+  else if (isOfferPending(deal)) cur = 0;
   else if (s.includes('paid')) { cur = at('Paid'); done = true; }
   else if (s.includes('raw approved') && s.includes('editing')) cur = at('Deliver');
   else if (s.includes('raw approved')) cur = at('Film');
@@ -118,6 +119,7 @@ export function canSubmitUploadedAssets(deal, uploads) {
 export function getPrimaryActionConfig(deal, uploads, submitting) {
   if (!deal) return { label: 'No deal selected', disabled: true, type: 'none' };
   if (isCancelledDeal(deal)) return { label: 'Deal Cancelled', disabled: true, type: 'passive' };
+  if (isOfferPending(deal)) return { label: orderStatus(deal).label, disabled: true, type: 'passive' };
   if (isDamageState(deal)) return { label: 'Add Evidence', disabled: false, type: 'add_evidence' };
   if (isState(deal, 'Paid - Complete')) return { label: 'Archive Deal', disabled: false, type: 'archive' };
   if (isState(deal, 'Delivered - Awaiting Receipt Confirmation')) {

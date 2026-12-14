@@ -36,7 +36,7 @@ export default function SalesPerformanceBoard({ leads, members, stages, onOpen }
       <label className="sales-search"><Search size={17} /><input aria-label="Search performance by name" placeholder="Search brand, contact or salesperson" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <label className="sales-field"><span>Salesperson</span><select aria-label="Filter performance by salesperson" value={person} onChange={event => setPerson(event.target.value)}><option value="">All salespeople</option>{people.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
       <label className="sales-field"><span>Sort by</span><select aria-label="Sort performance" value={order} onChange={event => setOrder(event.target.value)}>{[['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_asc', 'Name A–Z'], ['name_desc', 'Name Z–A'], ['recharge_desc', 'Highest recharge value'], ['recharge_asc', 'Lowest recharge value'], ['recent_activity', 'Recent follow-up activity'], ['next_followup', 'Next follow-up due']].map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-      <button className="sales-link" onClick={() => { setSearch(''); setPerson(''); setOrder('newest'); }}>Clear filters</button>
+      {(search || person || order !== 'newest') && <button className="sales-link" onClick={() => { setSearch(''); setPerson(''); setOrder('newest'); }}>Clear filters</button>}
     </div>
     <p className="sales-note" role="status">{visible.length} of {leads.length} leads · All stages · Scroll across to see the full pipeline</p>
     <div className="sales-board" tabIndex={0} role="region" aria-label="Lead stages">

@@ -70,6 +70,26 @@ test('leads expose assigned contact details and log follow-up activity', async (
   expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1/activities'), expect.objectContaining({ kind: 'note', message: 'Discussed next campaign', request_id: expect.any(String) }));
 });
 
+test('manager filters leads by salesperson, combines filters and clears them', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=leads';
+  current.leads.push({ ...current.leads[0], id: 'l2', brand_name: 'Other brand', salesperson_id: 'former', salesperson_name: 'Former rep', status: 'submitted' });
+  await mount();
+  const salesperson = host.querySelector('[aria-label="Filter by salesperson"]');
+  expect(button('Clear')).toBeUndefined();
+  expect([...salesperson.options].map(option => option.textContent)).toContain('Former rep');
+  await setValue(salesperson, 'former');
+  expect(button('Acme')).toBeUndefined();
+  expect(button('Other brand')).toBeDefined();
+  expect(host.textContent).toContain('1 records');
+  await setValue(host.querySelector('[aria-label="Filter by status"]'), 'contacted');
+  expect(host.textContent).toContain('No matching brands or leads');
+  await click(button('Clear'));
+  expect(salesperson.value).toBe('');
+  expect(button('Clear')).toBeUndefined();
+  expect(button('Acme')).toBeDefined();
+  expect(button('Other brand')).toBeDefined();
+});
+
 test('manager can record external payments and cannot see rate settings', async () => {
   mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=earnings'; await mount();
   expect(button('Settings')).toBeUndefined();

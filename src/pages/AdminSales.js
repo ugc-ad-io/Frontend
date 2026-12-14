@@ -68,7 +68,7 @@ export default function AdminSales() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState({ status: '', source: '', industry: '', from: '', to: '' });
+  const [filters, setFilters] = useState({ status: '', source: '', industry: '', salesperson_id: '', from: '', to: '' });
   const [dialog, setDialog] = useState(null);
   const [form, setForm] = useState({});
   const [selected, setSelected] = useState(null);
@@ -132,12 +132,16 @@ export default function AdminSales() {
     if (tab === 'brands' && !lead.brand_id) return false;
     if (tab === 'followups' && !lead.follow_up_due && !lead.needs_reassignment) return false;
     if (query && ![lead.brand_name, lead.email, lead.phone, lead.contact_person, lead.industry, lead.salesperson_name].some(x => String(x || '').toLowerCase().includes(query.toLowerCase()))) return false;
-    return (!filters.status || lead.status === filters.status) && (!filters.source || lead.source === filters.source) && (!filters.industry || lead.industry === filters.industry) && (!filters.from || lead.created_at.slice(0, 10) >= filters.from) && (!filters.to || lead.created_at.slice(0, 10) <= filters.to);
+    return (!filters.status || lead.status === filters.status) && (!filters.source || lead.source === filters.source) && (!filters.industry || lead.industry === filters.industry) && (!filters.salesperson_id || lead.salesperson_id === filters.salesperson_id) && (!filters.from || lead.created_at.slice(0, 10) >= filters.from) && (!filters.to || lead.created_at.slice(0, 10) <= filters.to);
   }), [data, query, filters, tab]);
 
   if (loading) return <AdminLayout><div className="sales-loading" role="status">Loading your sales workspace…</div></AdminLayout>;
   if (!data) return <AdminLayout><div className="sales-page"><p role="alert">{error}</p><button onClick={() => reload(true)}>Retry</button></div></AdminLayout>;
   const members = data.members || [];
+  const salespeople = new Map(members.map(member => [member.id, member.name || member.id]));
+  data.leads.forEach(lead => {
+    if (lead.salesperson_id && !salespeople.has(lead.salesperson_id)) salespeople.set(lead.salesperson_id, lead.salesperson_name || lead.salesperson_id);
+  });
   const canManage = data.can_manage;
   const superAdmin = data.is_super_admin;
   const discountBrands = data.leads;
@@ -157,14 +161,15 @@ export default function AdminSales() {
   const targetAmount = data.targets.filter(t => t.month === month).reduce((sum, t) => sum + Number(t.amount), 0);
   const tasks = data.leads.filter(l => l.follow_up_due || l.needs_reassignment);
   const leadList = <>
-    <div className="sales-filters">
+    <div className="sales-filters sales-lead-filters">
       <label className="sales-search"><Search size={17} /><input aria-label="Search leads" placeholder="Search brand, contact or industry" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <select aria-label="Filter by status" value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}><option value="">All stages</option>{Object.entries(STAGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       <select aria-label="Filter by source" value={filters.source} onChange={e => setFilters(f => ({ ...f, source: e.target.value }))}><option value="">All sources</option>{Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       <select aria-label="Filter by industry" value={filters.industry} onChange={e => setFilters(f => ({ ...f, industry: e.target.value }))}><option value="">All industries</option>{[...new Set(data.leads.map(l => l.industry).filter(Boolean))].sort().map(i => <option key={i}>{i}</option>)}</select>
+      {canManage && <select aria-label="Filter by salesperson" value={filters.salesperson_id} onChange={e => setFilters(f => ({ ...f, salesperson_id: e.target.value }))}><option value="">All salespeople</option>{[...salespeople].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}
       <Field label="From" type="date" value={filters.from} onChange={e => setFilters(f => ({ ...f, from: e.target.value }))} />
       <Field label="To" type="date" value={filters.to} onChange={e => setFilters(f => ({ ...f, to: e.target.value }))} />
-      <button className="sales-link" onClick={() => { setFilters({ status: '', source: '', industry: '', from: '', to: '' }); setQuery(''); }}>Clear</button>
+      {(query || Object.values(filters).some(Boolean)) && <button className="sales-link" onClick={() => { setFilters({ status: '', source: '', industry: '', salesperson_id: '', from: '', to: '' }); setQuery(''); }}>Clear</button>}
     </div>
     {visible.length ? <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>Brand / contact</th><th>Stage</th>{canManage && <th>Salesperson</th>}<th>Last follow-up</th><th>Next follow-up</th><th>Recharge value</th><th /></tr></thead><tbody>
       {visible.map(lead => <tr key={lead.id}>

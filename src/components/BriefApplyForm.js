@@ -3,6 +3,8 @@ import SplitBidFields from './SplitBidFields';
 import { BidFeeNotice } from './BidGate';
 import { needsEditSplit } from '../utils/campaignCreators';
 import { maxCampaignBid } from '../utils/bidBudget';
+import { DELIVERY_OPTIONS, clipWords } from '../utils/bidValidation';
+import { DeliveryHint, WordCount } from './ApplyHints';
 import '../styles/creator-ui-apply.css';
 
 /**
@@ -35,10 +37,15 @@ export default function BriefApplyForm({
           )}
           <BidFeeNotice amount={bidAmount} percent={percent} />
           <label>Estimated delivery (days)
-            <input type="number" inputMode="numeric" step="1" min="1" max="14" required value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)} placeholder="How many days to complete?" />
+            <select required value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)}>
+              <option value="" disabled>How many days to complete?</option>
+              {DELIVERY_OPTIONS.map((d) => <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>)}
+            </select>
+            <DeliveryHint days={deliveryDays} />
           </label>
           <label>Why you? (the brand sees this)
-            <textarea maxLength={1000} rows={4} required value={proposal} onChange={(e) => setProposal(e.target.value)} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <textarea maxLength={1000} rows={4} required value={proposal} onChange={(e) => setProposal(clipWords(e.target.value))} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <WordCount text={proposal} />
           </label>
         </div>
 

@@ -84,11 +84,12 @@
 .cui-b-fhead .cui-b-x{display:none}
 .cui-b-fbody{margin-top:16px;display:flex;flex-direction:column;gap:14px}
 .cui-b-fbody label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#6e6e96}
-.cui-b-fbody input,.cui-b-fbody textarea{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px #dadbee;background:#fff;font:inherit;font-size:14.5px;line-height:1.45;font-weight:400;color:#07074e;outline:0}
+.cui-b-fbody input,.cui-b-fbody select,.cui-b-fbody textarea{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px #dadbee;background:#fff;font:inherit;font-size:14.5px;line-height:1.45;font-weight:400;color:#07074e;outline:0}
 .cui-b-fbody input[type=number]{font-weight:700;font-size:18px}
 .cui-b-fbody input::placeholder,.cui-b-fbody textarea::placeholder{font-weight:400;font-size:14.5px;color:#8484b0}
 .cui-b-fbody textarea{resize:vertical;min-height:96px}
-.cui-b-fbody input:focus,.cui-b-fbody textarea:focus{box-shadow:inset 0 0 0 2px #7387ff}
+.cui-b-fbody select{font-size:16px;font-weight:600;cursor:pointer}
+.cui-b-fbody input:focus,.cui-b-fbody select:focus,.cui-b-fbody textarea:focus{box-shadow:inset 0 0 0 2px #7387ff}
 .cui-b-fbody small{font-size:12.5px;color:#6e6e96;line-height:1.5}
 .cui-b-form .bfee{background:#f6f6fd;border:0;color:#6e6e96}
 .cui-b-form .bfee strong{color:#07074e}

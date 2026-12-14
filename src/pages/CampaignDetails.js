@@ -1,4 +1,5 @@
-import { bidDetailsError } from '../utils/bidValidation';
+import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../utils/bidValidation';
+import { DeliveryHint, WordCount } from '../components/ApplyHints';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, Fragment } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -693,28 +694,30 @@ export default function CampaignDetails({ embedId, onClose }) {
               </div>
               <div className="form-group">
                 <label htmlFor="deliveryDays">Estimated Delivery (days)</label>
-                <input
-                  id="deliveryDays" max="14" step="1"
-                  type="number"
+                <select
+                  id="deliveryDays"
                   value={deliveryDays}
                   onChange={(e) => setDeliveryDays(e.target.value)}
-                  placeholder="How many days to complete?"
-                  min="1"
                   required
                   data-testid="delivery-days-input"
-                />
+                >
+                  <option value="" disabled>How many days to complete?</option>
+                  {DELIVERY_OPTIONS.map((d) => <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>)}
+                </select>
+                <DeliveryHint days={deliveryDays} />
               </div>
               <div className="form-group">
                 <label htmlFor="proposal">Your Proposal</label>
                 <textarea
                   id="proposal" maxLength={1000}
                   value={proposal}
-                  onChange={(e) => setProposal(e.target.value)}
+                  onChange={(e) => setProposal(clipWords(e.target.value))}
                   placeholder="Describe your approach, experience, and why you're the right fit for this campaign..."
                   rows="4"
                   required
                   data-testid="proposal-textarea"
                 />
+                <WordCount text={proposal} />
               </div>
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={() => setShowBidModal(false)}>

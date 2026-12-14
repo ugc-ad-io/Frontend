@@ -1,4 +1,5 @@
-import { bidDetailsError } from '../../../utils/bidValidation';
+import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../../../utils/bidValidation';
+import { DeliveryHint, WordCount } from '../../../components/ApplyHints';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -476,11 +477,16 @@ export function useApply(user, onApplied) {
           </div>
           <div className="ap-bf-fld">
             <div className="ap-bf-step"><i>2</i>Estimated delivery (days)</div>
-            <input className="ap-input" required aria-label="Estimated delivery in days" type="number" inputMode="numeric" step="1" min="1" max="14" value={form.days} onChange={set('days')} placeholder="How many days to complete?" />
+            <select className="ap-input" required aria-label="Estimated delivery in days" value={form.days} onChange={set('days')}>
+              <option value="" disabled>How many days to complete?</option>
+              {DELIVERY_OPTIONS.map((d) => <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>)}
+            </select>
+            <DeliveryHint days={form.days} />
           </div>
           <div className="ap-bf-fld">
             <div className="ap-bf-step"><i>3</i>Why you? <span style={{ fontWeight: 400, color: 'var(--ap-muted)', fontSize: 12 }}>(the brand sees this)</span></div>
-            <textarea maxLength={1000} className="ap-input" required aria-label="Why you" rows={4} value={form.proposal} onChange={set('proposal')} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <textarea maxLength={1000} className="ap-input" required aria-label="Why you" rows={4} value={form.proposal} onChange={(e) => setForm((f) => ({ ...f, proposal: clipWords(e.target.value) }))} placeholder="Describe your approach, experience, and why you're the right fit..." />
+            <WordCount text={form.proposal} />
           </div>
         </form>
       </BottomSheet>

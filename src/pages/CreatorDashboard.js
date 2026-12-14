@@ -1,5 +1,6 @@
 import { BidFeeNotice } from '../components/BidGate';
-import { bidDetailsError } from '../utils/bidValidation';
+import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../utils/bidValidation';
+import { DeliveryHint, WordCount } from '../components/ApplyHints';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -644,11 +645,16 @@ export default function CreatorDashboard() {
             <BidFeeNotice amount={bidAmount} />
             <label>
               Delivery Days
-              <input type="number" min="1" max="14" step="1" inputMode="numeric" value={deliveryDays} onKeyDown={blockNonDigitKey} onChange={(event) => setDeliveryDays(digitsOnly(event.target.value))} required />
+              <select value={deliveryDays} onChange={(event) => setDeliveryDays(event.target.value)} required>
+                <option value="" disabled>How many days to complete?</option>
+                {DELIVERY_OPTIONS.map((d) => <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>)}
+              </select>
+              <DeliveryHint days={deliveryDays} />
             </label>
             <label>
               Proposal
-              <textarea maxLength={1000} value={proposal} onChange={(event) => setProposal(event.target.value)} required rows="5" />
+              <textarea maxLength={1000} value={proposal} onChange={(event) => setProposal(clipWords(event.target.value))} required rows="5" />
+              <WordCount text={proposal} />
             </label>
             <div>
               <button type="button" onClick={() => setSelectedCampaign(null)}>Cancel</button>

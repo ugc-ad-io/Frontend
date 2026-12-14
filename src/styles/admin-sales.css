@@ -108,6 +108,9 @@ button.sales-task { cursor: pointer; }
 .sales-board-card > small { font-size: 11px; color: var(--sales-muted); }
 .sales-board-card > .sales-warning { color: #b7791f; }
 .sales-board-empty { margin: auto; padding: 20px 8px; color: var(--sales-muted); font-size: 12px; text-align: center; }
+.sales-demo-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+.sales-demo-form { display: grid; gap: 16px; }
+@media(max-width: 680px) { .sales-demo-fields { grid-template-columns: minmax(0, 1fr); } .sales-demo-fields > .sales-button { justify-self: start; } }
 .sales-settings { max-width: 700px; }
 .sales-loading { padding: 70px; text-align: center; color: #718096; }
 .sales-modal-backdrop { position: fixed; inset: 0; background: rgba(7, 7, 78, .35); backdrop-filter: blur(3px); z-index: 1300; padding: 30px; display: grid; place-items: center; }

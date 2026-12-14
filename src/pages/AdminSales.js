@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ArrowUpRight, Bell, Copy, Download, FileText, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import SalesPerformanceBoard from '../components/SalesPerformanceBoard';
+import SalesDemoLogin from '../components/SalesDemoLogin';
 import { apiErrorMessage } from '../utils/apiError';
 import { useAuth } from '../App';
 import '../styles/admin-sales.css';
@@ -161,6 +162,7 @@ export default function AdminSales() {
     {error && <div role="alert" className="sales-error">{error} <button onClick={() => reload()}>Retry</button></div>}
 
     {tab === 'overview' && <>
+      <SalesDemoLogin canEdit={superAdmin} />
       <div className="sales-metrics">
         {[ [Users, 'Assigned brands', data.leads.filter(l => l.brand_id).length, `${data.leads.length} leads in your workspace`], [TrendingUp, 'Recharge value this month', cash(rechargeValue), 'Successful wallet recharges'], [Wallet, 'Approved, unpaid earnings', cash(data.earnings.approved), `${cash(data.earnings.paid)} paid externally`], [Target, 'Monthly recharge target', cash(targetAmount), targetAmount ? `${Math.round(rechargeValue / targetAmount * 100)}% achieved` : 'No target set for this month'] ].map(([Icon, title, value, sub]) => <section className="sales-metric" key={title}><span><Icon size={19} />{title}</span><strong>{value}</strong><small>{sub}</small>{title === 'Monthly recharge target' && targetAmount > 0 && <progress value={Math.min(rechargeValue, targetAmount)} max={targetAmount} />}</section>)}
       </div>

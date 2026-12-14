@@ -3,7 +3,7 @@ import { isFounder } from './adminRoles';
 const SECTIONS = [
   ['overview', 'Overview'], ['leads', 'Leads'], ['brands', 'Brands'],
   ['followups', 'Follow-ups'], ['earnings', 'Earnings'], ['assets', 'Sales assets'],
-  ['demo', 'Demo brand'], ['disputes', 'Ownership disputes'],
+  ['disputes', 'Ownership disputes'],
 ];
 const MANAGEMENT = [
   ['performance', 'Performance'], ['team', 'Team & targets'],

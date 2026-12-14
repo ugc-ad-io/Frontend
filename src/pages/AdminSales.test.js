@@ -51,6 +51,7 @@ test('executive sees referrals and earnings without manager tools or priority ta
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   await click(button('Copy code'));
   expect(writeText).toHaveBeenCalledWith('UGCALICE');
+  expect(button('Copied')).toBeDefined();
   expect(host.textContent).not.toContain('Hot');
   expect(button('Performance')).toBeUndefined();
   expect(button('Team & targets')).toBeUndefined();

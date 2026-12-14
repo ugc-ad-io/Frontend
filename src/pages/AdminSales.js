@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { ArrowUpRight, Bell, Copy, Download, FileText, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Check, Copy, Download, FileText, Plus, RefreshCw, Search, Target, TrendingUp, Upload, Users, Wallet, X } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import SalesPerformanceBoard from '../components/SalesPerformanceBoard';
 import SalesAuditHistory from '../components/SalesAuditHistory';
@@ -67,6 +67,8 @@ export default function AdminSales() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [copiedCode, setCopiedCode] = useState('');
+  const copyTimer = useRef(null);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ status: '', source: '', industry: '', salesperson_id: '', from: '', to: '' });
   const [dialog, setDialog] = useState(null);
@@ -85,7 +87,7 @@ export default function AdminSales() {
   const [report, setReport] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useEffect(() => { active.current = true; return () => { active.current = false; clearTimeout(copyTimer.current); }; }, []);
 
   const reload = useCallback(async (initial = false) => {
     if (initial) setLoading(true);
@@ -120,6 +122,15 @@ export default function AdminSales() {
     try { await fn(); if (message) toast.success(message); if (shouldClose) close(); await reload(); await fetchExtra(); }
     catch (e) { toast.error(apiErrorMessage(e, 'Could not save. Please try again.')); }
     finally { setBusy(false); }
+  };
+  const copySalesCode = async code => {
+    try {
+      await navigator.clipboard.writeText(code);
+      if (!active.current) return;
+      clearTimeout(copyTimer.current);
+      setCopiedCode(code);
+      copyTimer.current = setTimeout(() => setCopiedCode(''), 2000);
+    } catch (error) { toast.error('Could not copy the code. Please try again.'); }
   };
   const open = (type, values = {}) => { setForm({ ...values, request_id: requestId() }); setDialog(type); };
   const input = (key) => ({ value: form[key] ?? '', onChange: e => setForm(f => ({ ...f, [key]: e.target.value })) });
@@ -183,7 +194,7 @@ export default function AdminSales() {
 
   return <AdminLayout><div className="sales-page" data-testid="sales-workspace">
     <div className="sales-heading"><div><span className="sales-eyebrow">SALES WORKSPACE</span><h1>{superAdmin ? 'Sales overview' : canManage ? 'Your team, in focus' : 'Build lasting brand relationships'}</h1><p>{superAdmin ? 'Manage referrals, team ownership and recharge commissions.' : canManage ? 'Keep your team moving, from first contact to repeat recharge.' : 'Your leads, your brands and every recharge you help bring in.'}</p></div>
-      <div className="sales-heading-tools">{tab === 'overview' && data.referral_code && <section className="sales-referral" aria-label="Referral code"><div className="sales-referral-info"><span className="sales-referral-label">Referral code</span><code>{data.referral_code}</code></div><button className="sales-button" onClick={() => run(() => navigator.clipboard.writeText(data.referral_code), 'Referral code copied', false)}><Copy size={16} />Copy code</button></section>}<div className="sales-actions"><button className="sales-button" aria-label="Refresh sales workspace" disabled={busy} onClick={() => reload()}><RefreshCw size={16} /></button><button className="sales-button" disabled={busy} onClick={() => run(async () => download((await axios.get(`${API}/export`)).data, 'sales-leads-masked.csv'), 'Masked export downloaded', false)}><Download size={16} />Masked export</button>{canManage && canAddLeads && <button className="sales-button" onClick={() => { setReport(null); open('import'); }}><Upload size={16} />Import CSV</button>}{canAddLeads && <button className="sales-button primary" onClick={() => open('lead', { ...NEW_LEAD, salesperson_id: superAdmin ? '' : user?.id })}><Plus size={17} />Add lead</button>}</div></div>
+      <div className="sales-heading-tools">{tab === 'overview' && data.referral_code && <section className="sales-referral" aria-label="Referral code"><div className="sales-referral-info"><span className="sales-referral-label">Referral code</span><code>{data.referral_code}</code></div><button className="sales-button" aria-live="polite" onClick={() => copySalesCode(data.referral_code)}>{copiedCode === data.referral_code ? <Check size={16} /> : <Copy size={16} />}{copiedCode === data.referral_code ? 'Copied' : 'Copy code'}</button></section>}<div className="sales-actions"><button className="sales-button" aria-label="Refresh sales workspace" disabled={busy} onClick={() => reload()}><RefreshCw size={16} /></button><button className="sales-button" disabled={busy} onClick={() => run(async () => download((await axios.get(`${API}/export`)).data, 'sales-leads-masked.csv'), 'Masked export downloaded', false)}><Download size={16} />Masked export</button>{canManage && canAddLeads && <button className="sales-button" onClick={() => { setReport(null); open('import'); }}><Upload size={16} />Import CSV</button>}{canAddLeads && <button className="sales-button primary" onClick={() => open('lead', { ...NEW_LEAD, salesperson_id: superAdmin ? '' : user?.id })}><Plus size={17} />Add lead</button>}</div></div>
     </div>
     {error && <div role="alert" className="sales-error">{error} <button onClick={() => reload()}>Retry</button></div>}
 
@@ -214,7 +225,7 @@ export default function AdminSales() {
 
     {tab === 'team' && canManage && <section className="sales-panel"><div className="sales-panel-head"><h2>Team & monthly targets</h2><button className="sales-button primary" onClick={() => open('target', { salesperson_id: members[0]?.id || '', month, amount: '' })}><Target size={16} />Set target</button></div>{superAdmin && <p className="sales-note">Create Sales Executive and Sales Manager logins in <a href="/dashboard/admin/roles">Team & Roles</a>, then assign executives to their manager here.</p>}{members.length ? members.map(m => <div className="sales-task" key={m.id}><div><strong>{m.name}</strong><small>{m.admin_role === 'sales_manager' ? 'Sales Manager' : 'Sales Executive'}{m.banned ? ' · Inactive' : ''} · {m.email}</small>{m.sales_manager_id && <small>Manager: {members.find(x => x.id === m.sales_manager_id)?.name || 'Assigned'}</small>}</div><div className="sales-actions"><button className="sales-button" onClick={() => open('target', { salesperson_id: m.id, month, amount: data.targets.find(t => t.salesperson_id === m.id && t.month === month)?.amount || '' })}>Set target</button>{superAdmin && m.admin_role === 'sales' && <button className="sales-button" onClick={() => open('team', { employee_id: m.id, salesperson_id: m.sales_manager_id || '', reason: '' })}>Assign manager</button>}</div></div>) : <Empty>Add your sales team in Team & Roles.</Empty>}</section>}
 
-    {tab === 'approvals' && <section className="sales-panel"><div className="sales-panel-head"><h2>Platform commission discounts</h2>{canRequestDiscount && <button className="sales-button primary" onClick={() => open('discount', { lead_id: discountBrands[0]?.id || '', percent: '', reason: '' })}><Plus size={16} />Add discount request</button>}</div><p className="sales-note">All discounts require Super Admin approval. A 10% discount on a 20% platform fee makes the effective fee 18%. Recharge commissions are unchanged.</p>{data.discounts.length ? data.discounts.map(d => <article className="sales-update" key={d.id}><div className="sales-panel-head"><strong>{data.leads.find(l => l.id === d.lead_id)?.brand_name || d.brand_name || 'Brand discount'} · {d.percent}% discount</strong><Stage value={d.status} /></div>{d.status === 'approved' && d.discount_code && <div className="sales-discount-code"><div><small>Approved discount code</small><code>{d.discount_code}</code></div><button className="sales-button" disabled={busy} onClick={() => run(() => navigator.clipboard.writeText(d.discount_code), 'Discount code copied', false)}><Copy size={16} />Copy code</button><p>{d.redeemed_at ? 'Activated by the brand.' : 'Share this code with the brand. They can enter it during signup or apply it in Wallet.'}</p></div>}<p>{d.reason}</p><small>Requested {date(d.created_at)}</small>{d.decision_notes && <p>{d.decision_notes}</p>}{superAdmin && d.status === 'pending' && <div className="sales-actions"><button className="sales-button primary" disabled={busy} onClick={() => open('discountDecision', { id: d.id, decision: 'approved', notes: '' })}>Approve</button><button className="sales-button" disabled={busy} onClick={() => open('discountDecision', { id: d.id, decision: 'rejected', notes: '' })}>Reject</button></div>}</article>) : <Empty>No discount requests yet.</Empty>}</section>}
+    {tab === 'approvals' && <section className="sales-panel"><div className="sales-panel-head"><h2>Platform commission discounts</h2>{canRequestDiscount && <button className="sales-button primary" onClick={() => open('discount', { lead_id: discountBrands[0]?.id || '', percent: '', reason: '' })}><Plus size={16} />Add discount request</button>}</div><p className="sales-note">All discounts require Super Admin approval. A 10% discount on a 20% platform fee makes the effective fee 18%. Recharge commissions are unchanged.</p>{data.discounts.length ? data.discounts.map(d => <article className="sales-update" key={d.id}><div className="sales-panel-head"><strong>{data.leads.find(l => l.id === d.lead_id)?.brand_name || d.brand_name || 'Brand discount'} · {d.percent}% discount</strong><Stage value={d.status} /></div>{d.status === 'approved' && d.discount_code && <div className="sales-discount-code"><div><small>Approved discount code</small><code>{d.discount_code}</code></div><button className="sales-button" disabled={busy} aria-live="polite" onClick={() => copySalesCode(d.discount_code)}>{copiedCode === d.discount_code ? <Check size={16} /> : <Copy size={16} />}{copiedCode === d.discount_code ? 'Copied' : 'Copy code'}</button><p>{d.redeemed_at ? 'Activated by the brand.' : 'Share this code with the brand. They can enter it during signup or apply it in Wallet.'}</p></div>}<p>{d.reason}</p><small>Requested {date(d.created_at)}</small>{d.decision_notes && <p>{d.decision_notes}</p>}{superAdmin && d.status === 'pending' && <div className="sales-actions"><button className="sales-button primary" disabled={busy} onClick={() => open('discountDecision', { id: d.id, decision: 'approved', notes: '' })}>Approve</button><button className="sales-button" disabled={busy} onClick={() => open('discountDecision', { id: d.id, decision: 'rejected', notes: '' })}>Reject</button></div>}</article>) : <Empty>No discount requests yet.</Empty>}</section>}
 
     {tab === 'disputes' && <section className="sales-panel"><div className="sales-panel-head"><h2>Brand ownership disputes</h2>{canRaiseDispute && <button className="sales-button" onClick={() => open('dispute', { lead_id: data.leads[0]?.id || '', reason: '' })}>Raise dispute</button>}</div>{data.disputes.length ? data.disputes.map(d => <article className="sales-update" key={d.id}><div className="sales-panel-head"><strong>{data.leads.find(l => l.id === d.lead_id)?.brand_name || 'Brand ownership'}</strong><Stage value={d.status} /></div><p>{d.reason}</p>{d.resolution_notes && <p>Resolution: {d.resolution_notes}</p>}<small>{date(d.created_at)}</small>{canManage && d.status === 'open' && <button className="sales-button" onClick={() => open('resolve', { id: d.id, notes: '', salesperson_id: '' })}>Resolve dispute</button>}</article>) : <Empty>No ownership disputes.</Empty>}</section>}
 

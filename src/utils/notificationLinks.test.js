@@ -11,3 +11,20 @@ test('old KYC notifications open verification instead of generic settings', () =
   expect(resolveNotifLink('/settings', { title: 'KYC verified' })).toBe('/kyc');
   expect(resolveNotifLink('/settings', { title: 'Password changed' })).toBe('/settings');
 });
+
+test.each([
+  ['/chat', '/messages'],
+  ['/deals?campaign=c&creator=u#delivery', '/my-deals?campaign=c&creator=u#delivery'],
+  ['/payouts/', '/withdrawal'],
+  ['/creator-dashboard', '/dashboard/creator'],
+  ['/dashboard/creator/inbox', '/messages'],
+  ['/dashboard/business/deals', '/dashboard/business/all-campaigns'],
+  ['/dashboard/business/campaigns/c/shortlist?creator=u#bids', '/dashboard/business/campaign/c?creator=u#bids'],
+  ['/admin/campaigns/c', '/dashboard/admin/campaigns'],
+  ['/dashboard/admin/campaigns/c', '/dashboard/admin/campaigns'],
+  ['/admin/match-queue', '/dashboard/admin/campaigns'],
+  ['/dashboard/admin/flagged-messages', '/dashboard/admin/flagged'],
+  ['/unknown-page', '/unknown-page'],
+])('old email path %s resolves to %s', (source, destination) => {
+  expect(resolveNotifLink(source)).toBe(destination);
+});

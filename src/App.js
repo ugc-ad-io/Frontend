@@ -21,6 +21,7 @@ import SelectSheet from './app/shell/SelectSheet';
 import HelpDialogHost from './components/HoverSideRail';
 import SupportChatHost from './components/SupportDesk';
 import { unregisterDevice } from './utils/shellPush';
+import LegacyEmailLink from './components/LegacyEmailLink';
 
 // ── Route-level code splitting ───────────────────────────────────────────────
 // Every page is lazy-loaded so a visitor only downloads the chunk for the route
@@ -1116,7 +1117,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<LegacyEmailLink><NotFound /></LegacyEmailLink>} />
           </Routes>
           </AppRoutes>
           </RouteLoadingBoundary>

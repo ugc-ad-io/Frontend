@@ -30,6 +30,13 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - name: Version the service worker for this release
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'public/sw.js';
+          fs.writeFileSync(path, fs.readFileSync(path, 'utf8').replace(/const VERSION = '[^']+';/, `const VERSION = '${process.env.GITHUB_SHA}';`));
+          NODE
       - run: npm run build
       - name: Publish finished site to frontend-build branch
         shell: bash

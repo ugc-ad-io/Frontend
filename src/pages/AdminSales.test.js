@@ -299,3 +299,25 @@ test('Team performance combines source and custom dates and clears every filter'
   expect(host.querySelector('[aria-label="Leaderboard period"]').value).toBe('monthly');
   expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/analytics'), { params: { period: 'monthly' } });
 });
+
+
+test('audit activity and India date filters combine without rendering technical data', async () => {
+  mockUser.admin_role = 'founder'; current = workspace(true, true); mockParams = 'tab=audit';
+  const entries = [
+    { id: 'one', actor_id: 'alice', action: 'workspace.viewed', created_at: '2026-12-13T18:30:00Z', after: { lead_count: 3 } },
+    { id: 'two', actor_id: 'alice', action: 'lead.viewed', created_at: '2026-12-13T18:29:59Z' },
+    { id: 'three', actor_id: 'alice', action: 'team.changed', created_at: '2026-12-14T18:30:00Z', after: { sales_manager_id: 'manager' } },
+  ];
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.endsWith('/audit') ? entries : current }));
+  await mount();
+  await setValue(host.querySelector('[aria-label="Audit from date"]'), '2026-12-14');
+  await setValue(host.querySelector('[aria-label="Audit to date"]'), '2026-12-14');
+  expect(host.querySelectorAll('.sales-audit-table tbody tr')).toHaveLength(1);
+  expect(host.querySelector('.sales-audit-table').textContent).toContain('Opened Sales workspace');
+  await setValue(host.querySelector('[aria-label="Filter audit by activity"]'), 'lead.viewed');
+  expect(host.textContent).toContain('No audit entries match these filters.');
+  await click(button('Clear filters'));
+  expect(host.querySelectorAll('.sales-audit-table tbody tr')).toHaveLength(3);
+  for (const code of ['workspace.viewed', 'lead.viewed', 'team.changed', 'lead_count', 'sales_manager_id']) expect(host.querySelector('.sales-audit-table').textContent).not.toContain(code);
+  expect(host.querySelector('pre')).toBeNull();
+});

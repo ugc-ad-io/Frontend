@@ -72,6 +72,8 @@ function registerServiceWorker() {
             if (incoming.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(incoming);
           });
         });
+        // Keep open tabs informed of releases without interrupting forms.
+        window.setInterval(() => reg.update().catch(() => {}), 60000);
         // An installed app can stay open for days: look for a new version whenever it returns to the foreground.
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') reg.update().catch(() => {});

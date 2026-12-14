@@ -32,11 +32,15 @@ const LABELS = {
 };
 const stamp = value => Date.parse(value) || 0;
 const date = value => value ? new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Not set';
+const day = value => { const stamp = Date.parse(value); return Number.isNaN(stamp) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(stamp)); };
 const cash = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
 
 export default function SalesAuditHistory({ entries, members, leads }) {
   const [person, setPerson] = useState('');
   const [order, setOrder] = useState('newest');
+  const [action, setAction] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const people = useMemo(() => {
     const names = new Map(members.map(member => [member.id, member.name || member.nickname || 'Team member']));
     (entries || []).forEach(entry => { if (entry.actor_id) names.set(entry.actor_id, entry.actor_name || names.get(entry.actor_id) || 'Team member'); });
@@ -45,8 +49,9 @@ export default function SalesAuditHistory({ entries, members, leads }) {
   const actors = useMemo(() => [...new Set((entries || []).map(entry => entry.actor_id).filter(Boolean))]
     .map(id => [id, people.get(id)]).sort((a, b) => a[1].localeCompare(b[1])), [entries, people]);
   const brands = useMemo(() => new Map(leads.flatMap(lead => [[lead.id, lead.brand_name], ...(lead.brand_id ? [[lead.brand_id, lead.brand_name]] : [])])), [leads]);
-  const visible = useMemo(() => (entries || []).filter(entry => !person || entry.actor_id === person)
-    .sort((a, b) => (order === 'newest' ? stamp(b.created_at) - stamp(a.created_at) : stamp(a.created_at) - stamp(b.created_at))), [entries, person, order]);
+  const actions = useMemo(() => [...new Set((entries || []).map(entry => entry.action))].map(key => [key, ACTIONS[key] || 'Updated Sales information']).sort((a, b) => a[1].localeCompare(b[1])), [entries]);
+  const visible = useMemo(() => (entries || []).filter(entry => (!person || entry.actor_id === person) && (!action || entry.action === action) && (!from || day(entry.created_at) >= from) && (!to || day(entry.created_at) <= to))
+    .sort((a, b) => (order === 'newest' ? stamp(b.created_at) - stamp(a.created_at) : stamp(a.created_at) - stamp(b.created_at))), [entries, person, order, action, from, to]);
 
   const format = (key, value, entry) => {
     if (entry.action === 'analytics.viewed' && key === 'salesperson_id' && !value) return 'All salespeople';
@@ -69,10 +74,13 @@ export default function SalesAuditHistory({ entries, members, leads }) {
 
   return <section className="sales-panel">
     <div className="sales-panel-head sales-team-performance-head"><h2>Sales audit history</h2>
-      <div className="sales-performance-controls">
+      <div className="sales-performance-controls sales-audit-filters" aria-label="Audit history filters">
         <label className="sales-field"><span>Person</span><select aria-label="Filter audit by person" value={person} onChange={event => setPerson(event.target.value)}><option value="">All people</option>{actors.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
         <label className="sales-field"><span>Sort by</span><select aria-label="Sort audit history" value={order} onChange={event => setOrder(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
-        <button className="sales-button" onClick={() => { setPerson(''); setOrder('newest'); }}>Clear filters</button>
+        <label className="sales-field"><span>Activity</span><select aria-label="Filter audit by activity" value={action} onChange={event => setAction(event.target.value)}><option value="">All activities</option>{actions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label className="sales-field"><span>From date</span><input type="date" aria-label="Audit from date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
+        <label className="sales-field"><span>To date</span><input type="date" aria-label="Audit to date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+        <button className="sales-button" onClick={() => { setPerson(''); setOrder('newest'); setAction(''); setFrom(''); setTo(''); }}>Clear filters</button>
       </div>
     </div>
     {entries === null ? <p role="status">Loading audit history…</p> : <>
@@ -84,7 +92,7 @@ export default function SalesAuditHistory({ entries, members, leads }) {
           <td><strong>{ACTIONS[entry.action] || 'Updated Sales information'}</strong>{target && <small>{target}</small>}</td>
           <td>{entry.reason && <p>{entry.reason}</p>}{changes.length ? <dl className="sales-audit-changes">{changes}</dl> : <span>Activity recorded.</span>}</td>
         </tr>;
-      })}</tbody></table></div> : <p className="sales-empty">{entries.length ? 'No audit entries for this person.' : 'No audit entries.'}</p>}
+      })}</tbody></table></div> : <p className="sales-empty">{entries.length ? 'No audit entries match these filters.' : 'No audit entries.'}</p>}
     </>}
   </section>;
 }

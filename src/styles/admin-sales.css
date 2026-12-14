@@ -32,13 +32,15 @@
 .sales-page progress::-moz-progress-bar { background: var(--sales-accent); border-radius: 8px; }
 
 .sales-heading-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 100%; }
-.sales-referral { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; border: 1px solid var(--sales-ring); border-radius: 8px; background: var(--sales-tint); padding: 5px 7px 5px 12px; margin: 0; }
-.sales-referral .sales-button { flex-shrink: 0; }
+.sales-referral { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; border: 1px solid #34315e; border-radius: 8px; background: #11103c; padding: 5px 7px 5px 12px; margin: 0; }
+.sales-referral .sales-button { flex-shrink: 0; background: #292650; border-color: #494573; color: #fff; }
+.sales-referral .sales-button:hover { background: #3b3570; border-color: #7770b7; }
+.sales-referral .sales-button:focus-visible { outline: 2px solid #aaa6ff; outline-offset: 2px; }
 .sales-referral-icon { background: var(--sales-tint); color: var(--sales-accent); width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; }
 .sales-referral > code { flex: 1; min-width: 0; }
 .sales-referral h2, .sales-panel h2 { font-size: 16px; letter-spacing: -.02em; margin: 0 0 9px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .sales-referral p { color: var(--ad-text-2, #5b6573); font-size: 12px; margin: 0 0 10px; line-height: 1.6; }
-.sales-referral code { display: block; color: var(--sales-accent-strong); font-size: 12px; overflow-wrap: anywhere; margin: 0; }
+.sales-referral code { display: block; color: #e5e7ff; font-size: 12px; overflow-wrap: anywhere; margin: 0; }
 .sales-referral small { font-size: 11px; color: var(--ad-text-2, #5b6573); }
 .sales-overview-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
 .sales-panel { background: white; border: 1px solid #e5eaf0; border-radius: 12px; padding: 23px; margin-bottom: 22px; min-width: 0; }

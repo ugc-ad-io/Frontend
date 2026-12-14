@@ -1,4 +1,5 @@
 import PhotoOrInitial from '../../../components/PhotoOrInitial';
+import BidVideoPreview from '../../../components/BidVideoPreview';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -137,10 +138,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
             const first = bidFirstName(bid);
             const isTop = idx === 0 && tab === 'all' && sort === 'match' && counts.all > 1 && !isHired(bid) && !declined.has(id);
             const isShort = shortlist.has(id);
-            const preview = bid.portfolio_preview || d.portfolio_preview || '';
-            const prev = preview && !/\.(mp4|webm|mov|m4v)([?#]|$)/i.test(preview) ? preview : '';
             const video = bid.portfolio_video || d.portfolio_video || '';
-            const poster = prev || bid.creator_photo || bid.profile_photo || d.profile_photo || '';
             const avatar = bid.creator_photo || bid.profile_photo || d.profile_photo || '';
             const lvl = d.ugcad_approved ? 'Choice' : (LEVEL[String(d.level || '').toLowerCase()] || '');
             const rating = Number(d.avg_rating || 0);
@@ -152,9 +150,7 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
               <article key={id} className="ap-card ap-cp-bid">
                 {isTop && <div className="ap-cp-best"><span className="ap-pill ap-cp-pill-ink">&#9733; Best match</span><small>Fits your budget and niche</small></div>}
                 <div className="ap-cp-bid-body">
-                  <button type="button" className="ap-cp-poster" aria-label={`View ${first}'s profile`} onClick={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))}>
-                    <PhotoOrInitial src={assetUrl(poster)} initial={<b>{initialOf(name)}</b>} />
-                  </button>
+                  <BidVideoPreview className="ap-cp-poster" video={video} photo={avatar} name={first} initial={<b>{initialOf(name)}</b>} onProfile={() => bid.creator_id && navigate(ROUTES.creator(bid.creator_id))} />
                   <div className="ap-cp-bid-info">
                     <div className="ap-cp-bid-who">
                       <CreatorProfileLink creatorId={bid.creator_id} name={first} avatar><span className="ap-cp-ava" style={{ width: 24, height: 24, fontSize: 10 }}><PhotoOrInitial src={assetUrl(avatar)} initial={initialOf(name)} /></span></CreatorProfileLink>
@@ -168,7 +164,6 @@ function BidsBoard({ campaign, creatorsById, act, declined, onShortlistSaved }) 
                     </div>
                   </div>
                 </div>
-                {video && <video controls preload="none" src={assetUrl(video)} poster={assetUrl(poster)} aria-label={`${first} portfolio video`} style={{ width: '100%', maxHeight: 240, borderRadius: 12 }} />}
                 <div className="ap-cp-quote">{bid.proposal ? `“${bid.proposal}”` : 'No proposal message provided.'}</div>
                 {isHired(bid) ? (
                   <div className="ap-cp-bid-act">

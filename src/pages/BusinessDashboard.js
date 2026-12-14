@@ -1,4 +1,5 @@
 import HireCostBreakdown, { useHireQuote } from '../components/HireCostBreakdown';
+import BidVideoPreview from '../components/BidVideoPreview';
 import { mediaUrl } from '../utils/mediaUrl';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import useBidShortlist from '../utils/useBidShortlist';
@@ -246,10 +247,6 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
   const handleOf = (b) => String(realName(b) || 'Creator').replace(/^@/, '').trim().split(/\s+/)[0] || 'Creator';
   const initialOf = (b) => (String(nameOf(b)).replace(/[^A-Za-z0-9]/g, '').charAt(0) || 'C').toUpperCase();
   const dirOf = (b) => creatorsById[String(b.creator_id)] || {};
-  const posterOf = (b) => {
-    const preview = b.portfolio_preview || dirOf(b).portfolio_preview || '';
-    return preview && !/\.(mp4|webm|mov|m4v)([?#]|$)/i.test(preview) ? preview : photoOf(b);
-  };
   const photoOf = (b) => b.creator_photo || b.profile_photo || dirOf(b).profile_photo || '';
   const videoOf = (b) => b.portfolio_video || dirOf(b).portfolio_video || '';
   const img = mediaUrl;
@@ -309,16 +306,13 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
           const d = dirOf(bid);
           const isTop = idx === 0 && tab === 'all' && sort === 'match' && openCount > 1 && !isHired(bid) && !declined.has(id);
           const isShort = shortlist.has(id);
-          const poster = posterOf(bid);
           const avatar = photoOf(bid);
           const lvl = d.ugcad_approved ? 'UGCAD.IO Choice' : (LEVEL[String(d.level || '').toLowerCase()] || '');
           const rating = Number(d.avg_rating || 0);
           const reviews = Number(d.review_count || 0);
           return (
             <article key={id} className="bui-bid-row">
-              <button type="button" className="bui-bid-poster" aria-label={`View ${handleOf(bid)} profile`} onClick={() => onViewProfile(campaign.id, bid)}>
-                <PhotoOrInitial src={img(poster)} initial={<b>{initialOf(bid)}</b>} />
-              </button>
+              <BidVideoPreview className="bui-bid-poster" video={videoOf(bid)} photo={avatar} name={handleOf(bid)} initial={<b>{initialOf(bid)}</b>} onProfile={() => onViewProfile(campaign.id, bid)} />
               <div className="bui-bid-body">
                 <div className="bui-bid-who2">
                   <CreatorProfileLink creatorId={bid.creator_id} name={handleOf(bid)} avatar><span className="bui-ava34"><PhotoOrInitial src={img(avatar)} initial={initialOf(bid)} /></span></CreatorProfileLink>
@@ -336,7 +330,6 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
                 <div className="bui-bid-pitch">{bid.proposal ? `“${bid.proposal}”` : 'No proposal message provided.'}</div>
                 <div className="bui-bid-links">
                   <button type="button" onClick={() => onViewProfile(campaign.id, bid)}>View profile</button>
-                  {videoOf(bid) && <video controls preload="none" src={img(videoOf(bid))} poster={img(poster)} aria-label={`${handleOf(bid)} portfolio video`} style={{ width: 160, maxWidth: '100%', borderRadius: 12 }} />}
                 </div>
               </div>
               <div className="bui-bid-side">

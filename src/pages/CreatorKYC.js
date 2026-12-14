@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
-import { ShieldCheck, Upload, FileCheck2, Hourglass, XCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Upload, FileCheck2, Hourglass, XCircle, CheckCircle2 } from 'lucide-react';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
 import '../styles/creator-ui-kyc.css';

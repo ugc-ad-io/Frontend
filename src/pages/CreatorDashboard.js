@@ -415,7 +415,7 @@ export default function CreatorDashboard() {
       />
       {user?.suspended && <div className="cui-d-card" role="alert" style={{ padding: 20, marginBottom: 16 }}><strong>Account suspended</strong><p>Your account is suspended and actions are disabled. {user.suspended_reason || ''}</p><a href="mailto:support@ugcad.io">Contact support</a></div>}
       {user?.latest_warning && <div className="cui-d-card" role="alert" style={{ padding: 20, marginBottom: 16 }}><strong>Account warning</strong><p>{user.latest_warning}</p></div>}
-      {!loading && user?.approval_status === 'approved' && profilePct < 100 && <div className="cui-d-card" style={{ padding: 20, marginBottom: 16 }}><strong>Complete your profile · {profilePct}%</strong><p>Finish your profile and KYC to complete your setup.</p><button type="button" className="cui-btn" onClick={() => navigate(getProfileChecklist(user).find(item => item.mandatory && !item.done)?.to || '/profile')}>Complete profile</button></div>}
+      {!loading && user?.approval_status === 'approved' && profilePct < 100 && <div className="cui-d-card" style={{ padding: 20, marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}><div style={{ minWidth: 0 }}><strong>Complete your profile · {profilePct}%</strong><p style={{ margin: '4px 0 0' }}>Finish your profile and KYC to complete your setup.</p></div><button type="button" className="cui-btn" style={{ flexShrink: 0 }} onClick={() => navigate(getProfileChecklist(user).find(item => item.mandatory && !item.done)?.to || '/profile')}>Complete profile</button></div>}
 
       {loadError && (
         <div className="pcd-load-error" role="alert">

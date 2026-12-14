@@ -109,8 +109,10 @@ test('hire shows server escrow, fee and reserve without charging reserved money 
   await click([...container.querySelectorAll('button')].find(b => b.textContent === 'Hire'));
   const sheet = document.body;
   expect(sheet.textContent).toContain('Held in creator escrow');
-  expect(sheet.textContent).toContain('Already reserved from your wallet');
-  expect(sheet.textContent).toContain('Additional wallet deduction');
+  expect(sheet.textContent).toContain('Total cost');
+  expect(sheet.textContent).not.toContain('Already reserved from your wallet');
+  expect(sheet.textContent).not.toContain('Additional wallet deduction');
+  expect(sheet.textContent).not.toContain('Wallet after hiring');
   expect(sheet.textContent).toContain('\u20b92,400');
   expect(byText('Confirm & hire').disabled).toBe(false);
   await unmount();

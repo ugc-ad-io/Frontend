@@ -384,7 +384,6 @@ function BidsCampaignCard({ campaign, campaignSelector, creatorsById = {}, onAcc
                 <>
                   <HireCostBreakdown quote={quote} error={quoteError} />
                   {quote?.wallet_after < 0 && <p role="alert">Add funds to your wallet before accepting this bid.</p>}
-                  <p className="bui-muted-p">The creator escrow is released after you approve the video. Funds already reserved are applied once; only the additional amount is deducted now.</p>
                 </>
               ) : (
                 <p className="bui-muted-p">{handleOf(confirm.bid)} will be told their bid wasn&rsquo;t picked. Nothing leaves your wallet.</p>

@@ -235,7 +235,6 @@ export function useBidActions(onChanged) {
         )}
       >
         <HireCostBreakdown quote={quote} error={quoteError} className="ap-cp-kvs" />
-        <div className="ap-cp-note"><Info size={18} /><span>The creator escrow is released after you approve the video. Funds already reserved are applied once; only the additional amount is deducted now.</span></div>
         {short && (
           <div className="ap-cp-note ap-cp-note--warn"><Info size={18} /><span>Your wallet has {inr(wallet)}, {inr(held - wallet)} short. Add funds before confirming this hire. <button type="button" className="ap-link" onClick={() => navigate(WALLET_RECHARGE_PATH)}>Add funds</button></span></div>
         )}

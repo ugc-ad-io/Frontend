@@ -69,7 +69,7 @@ export function summarizeDeliverables(c) {
 // bid-style estimate. null = the brief states neither (never guess a number — a made-up
 // default of 5 made "Within 3 days" match nothing and "Within 5 days" match everything).
 export function deliveryWindowDays(c) {
-  const due = c.final_delivery_by || c.draft_delivery_by || c.due_date || c.deadline;
+  const due = c.creator_deadline || c.final_delivery_by || c.draft_delivery_by || c.due_date || c.deadline;
   const ms = due ? new Date(due).getTime() : NaN;
   if (Number.isFinite(ms)) return Math.max(0, Math.ceil((ms - Date.now()) / 86400000));
   const est = Number(c.estimated_delivery_days || c.delivery_days);

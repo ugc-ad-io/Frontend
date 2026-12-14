@@ -28,7 +28,7 @@ export default function HireCostBreakdown({ quote, error, className = 'bui-sum' 
     [`Platform fee (${quote.fee_percent}%)`, quote.platform_fee],
     ['Total cost', quote.total_cost],
     ...(quote.reserved_applied > 0 ? [['Already reserved from your wallet', quote.reserved_applied]] : []),
-    ['Additional wallet deduction', quote.wallet_deduction],
+    [quote.reserved_applied > 0 ? 'Additional wallet deduction' : 'Wallet deduction now', quote.wallet_deduction],
     ...(quote.wallet_refund > 0 ? [['Surplus returned to wallet', quote.wallet_refund]] : []),
     ['Wallet after hiring', quote.wallet_after],
   ];

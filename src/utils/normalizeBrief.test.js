@@ -16,6 +16,11 @@ test('a brief with no deadline has an unknown window and is not forced into "5 d
   expect(b.deliveryLabel).toBe('See brief');
 });
 
+test('hired creator delivery labels use the agreed deadline even after the posted date has expired', () => {
+  const brief = normalizeBrief({ id: 'hired', final_delivery_by: inDays(-5), creator_deadline: inDays(5) });
+  expect(brief.deliveryDays).toBe(5);
+});
+
 test('"Within 3 days" can now match a brief due in 2 days', () => {
   const b = normalizeBrief({ id: 'c2', title: 'T', draft_delivery_by: inDays(2) });
   expect(b.deliveryDays).toBeLessThanOrEqual(3);

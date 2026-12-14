@@ -89,6 +89,25 @@ button.sales-task { cursor: pointer; }
 .sales-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin: 24px 0; font-size: 12px; }
 .sales-facts dt { color: #7a8796; margin-bottom: 5px; font-size: 11px; }
 .sales-facts dd { margin: 0; color: var(--ad-text, #111827); overflow-wrap: anywhere; }
+.sales-performance { min-width: 0; }
+.sales-board-filters { align-items: flex-end; }
+.sales-board-filters .sales-search { flex: 1 1 240px; }
+.sales-board { display: flex; gap: 14px; overflow-x: auto; max-width: 100%; padding: 2px 2px 16px; scroll-snap-type: x proximity; scrollbar-color: var(--sales-accent) var(--sales-tint); }
+.sales-board:focus-visible { outline: 2px solid var(--sales-accent); outline-offset: 3px; }
+.sales-board-column { flex: 0 0 238px; min-width: 0; background: #f7f8fc; border: 1px solid var(--sales-line); border-top: 3px solid var(--sales-accent); border-radius: 10px; scroll-snap-align: start; }
+.sales-board-column > header { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 16px; border-bottom: 1px solid var(--sales-line); }
+.sales-board-column h3 { font-size: 14px; margin: 0; }
+.sales-board-column > header span { font-size: 11px; color: var(--sales-muted); }
+.sales-board-column > header strong { grid-column: 1 / -1; font-size: 13px; color: var(--sales-accent-strong); }
+.sales-board-cards { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 330px; max-height: 560px; overflow-y: auto; }
+.sales-board-card { display: flex; flex-direction: column; flex: 0 0 auto; gap: 8px; width: 100%; padding: 14px; border: 1px solid var(--sales-line); border-radius: 8px; background: white; color: var(--sales-ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.sales-board-card:hover { border-color: var(--sales-accent); background: var(--sales-tint); }
+.sales-board-card:focus-visible { outline: 2px solid var(--sales-accent); outline-offset: 2px; }
+.sales-board-card > strong { font-size: 14px; }
+.sales-board-card > span, .sales-board-card > b { font-size: 12px; }
+.sales-board-card > small { font-size: 11px; color: var(--sales-muted); }
+.sales-board-card > .sales-warning { color: #b7791f; }
+.sales-board-empty { margin: auto; padding: 20px 8px; color: var(--sales-muted); font-size: 12px; text-align: center; }
 .sales-settings { max-width: 700px; }
 .sales-loading { padding: 70px; text-align: center; color: #718096; }
 .sales-modal-backdrop { position: fixed; inset: 0; background: rgba(7, 7, 78, .35); backdrop-filter: blur(3px); z-index: 1300; padding: 30px; display: grid; place-items: center; }

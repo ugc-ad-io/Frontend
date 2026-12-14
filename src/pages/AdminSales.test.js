@@ -101,3 +101,43 @@ test('lost stages and lead search have meaningful empty states', async () => {
   await setValue(select, 'lost');
   expect(host.querySelectorAll('[role=dialog] select').length).toBe(2);
 });
+
+test.each(['overview', 'leads', 'brands', 'followups', 'earnings', 'assets', 'disputes', 'performance', 'team', 'audit', 'settings'])('lead creation and import appear only on Overview and Leads: %s', async tab => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = `tab=${tab}`;
+  await mount();
+  expect(Boolean(button('Import CSV'))).toBe(['overview', 'leads'].includes(tab));
+  expect(Boolean(button('Add lead'))).toBe(['overview', 'leads'].includes(tab));
+});
+
+test('manager performance board groups stages, filters all executives and sorts cards', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+  const original = current.leads[0];
+  current.members.push({ id: 'bob', name: 'Bob', admin_role: 'sales' });
+  current.leads = [
+    { ...original, id: 'l1', brand_name: 'Acme', created_at: '2026-12-01T00:00:00Z', recharge_value: 1000 },
+    { ...original, id: 'l2', brand_name: 'Zeta', created_at: '2026-12-03T00:00:00Z', salesperson_id: 'bob', salesperson_name: 'Bob', recharge_value: 9000 },
+    { ...original, id: 'l3', brand_name: 'Beta', created_at: '2026-12-02T00:00:00Z', recharge_value: 3000 },
+  ];
+  await mount();
+  const cardNames = () => [...host.querySelectorAll('.sales-board-card > strong')].map(el => el.textContent);
+  expect(host.querySelectorAll('.sales-board-column').length).toBe(8);
+  expect(host.querySelector('[aria-label="Contacted stage"] header span').textContent).toBe('3 leads');
+  expect(cardNames()).toEqual(['Zeta', 'Beta', 'Acme']);
+  await setValue(host.querySelector('[aria-label="Sort performance"]'), 'oldest');
+  expect(cardNames()).toEqual(['Acme', 'Beta', 'Zeta']);
+  await setValue(host.querySelector('[aria-label="Sort performance"]'), 'name_asc');
+  expect(cardNames()).toEqual(['Acme', 'Beta', 'Zeta']);
+  await setValue(host.querySelector('[aria-label="Sort performance"]'), 'recharge_desc');
+  expect(cardNames()).toEqual(['Zeta', 'Beta', 'Acme']);
+  await setValue(host.querySelector('[aria-label="Filter performance by salesperson"]'), 'bob');
+  expect(cardNames()).toEqual(['Zeta']);
+  await setValue(host.querySelector('[aria-label="Search performance by name"]'), 'No matching name');
+  expect(cardNames()).toEqual([]);
+  expect(host.textContent).toContain('0 of 3 leads');
+  await click(button('Clear filters'));
+  await setValue(host.querySelector('[aria-label="Search performance by name"]'), 'acme');
+  expect(cardNames()).toEqual(['Acme']);
+  await click(host.querySelector('.sales-board-card'));
+  expect(host.querySelector('[role=dialog]')).not.toBeNull();
+  expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1'));
+});

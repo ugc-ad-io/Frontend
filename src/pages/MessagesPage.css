@@ -356,6 +356,9 @@
   font-size: 0.8rem;
 }
 
+.msg-avatar,.cui-m-who-av{overflow:hidden}
+.msg-avatar img,.cui-m-who-av img{width:100%;height:100%;object-fit:cover}
+
 .msg-avatar-wrap .msg-avatar {
   width: 100%;
   height: 100%;

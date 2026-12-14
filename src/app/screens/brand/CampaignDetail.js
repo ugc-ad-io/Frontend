@@ -71,10 +71,6 @@ const dealStateIndex = (state) => {
 };
 const dealStateText = (state) => normalizeDash(state).replace(' - ', ' · ');
 
-const creatorPhoto = (c) => {
-  const p = c?.profile || {};
-  return c?.profile_photo || c?.profile_picture || p.profile_photo || p.profile_picture || c?.photo || '';
-};
 const fmtLevel = (v) => String(v || '').replace(/^l(\d+)$/i, (_, n) => `L${n}`);
 const safeText = (v, fb = '') => (v == null || v === '' || typeof v === 'object' ? fb : String(v));
 const fmtDur = (s) => { if (!s || !Number.isFinite(s)) return ''; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return `${m}:${String(sec).padStart(2, '0')}`; };
@@ -660,7 +656,7 @@ function CampaignDetail() {
               return (
                 <div key={c.id} className="ap-card ap-cp-hcard">
                   <div className="ap-cp-hcard-main">
-                    <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar src={creatorPhoto(c)} name={nm} size={46} /></CreatorProfileLink>
+                    <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar creator={c} name={nm} size={46} /></CreatorProfileLink>
                     <span className="ap-cp-grow">
                       <b><CreatorProfileLink creatorId={c.id}>{nm}</CreatorProfileLink><CreatorVerifiedBadge creator={c} /></b>
                       <small>{sub || 'Hired'}</small>
@@ -681,7 +677,7 @@ function CampaignDetail() {
                     <div className="ap-cp-eyebrow ap-cp-eyebrow--warn">{openSlots} SLOT{openSlots === 1 ? '' : 'S'} LEFT</div>
                     <b>{openBids.length ? `${openBids.length} bid${openBids.length === 1 ? '' : 's'}${Math.min(...openBids.map((b) => Number(b.amount) || Infinity)) < Infinity ? ` · from ${inr(Math.min(...openBids.map((b) => Number(b.amount) || Infinity)))}` : ''}` : 'Waiting for more creators to apply'}</b>
                   </div>
-                  <span className="ap-cp-stack">{openBids.slice(0, 3).map((b) => <Avatar key={b.id || b.creator_id} src={b.creator_photo || b.profile_photo} name={bidFirstName(b)} size={30} />)}</span>
+                  <span className="ap-cp-stack">{openBids.slice(0, 3).map((b) => <Avatar key={b.id || b.creator_id} creator={b} name={bidFirstName(b)} size={30} />)}</span>
                 </div>
                 <div className="ap-cp-btnrow">
                   {openBids.length > 0 && <button type="button" className="ap-btn ap-cp-lg" style={{ flex: 1 }} onClick={() => navigate(ROUTES.bids)}>Compare bids</button>}
@@ -742,7 +738,7 @@ function CampaignDetail() {
                     const split = bidSplitLabel(b);
                     return (
                       <div key={b.id || b.creator_id} className="ap-row">
-                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><Avatar src={b.creator_photo || b.profile_photo} name={nm} size={40} /></CreatorProfileLink>
+                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><Avatar creator={b} name={nm} size={40} /></CreatorProfileLink>
                         <div className="ap-row-t">
                           <b><button type="button" className="ap-cp-namebtn" onClick={() => navigate(ROUTES.creator(b.creator_id))}>{nm}</button></b>
                           <small>{b.estimated_delivery_days ? `${b.estimated_delivery_days}-day delivery` : 'Delivery not specified'}{split ? ` · ${split}` : ''}</small>
@@ -778,7 +774,7 @@ function CampaignDetail() {
             return (
               <section key={c.id} className="ap-card ap-cp-ccard">
                 <div className="ap-cp-ccard-top">
-                  <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar src={creatorPhoto(c)} name={nm} size={56} /></CreatorProfileLink>
+                  <CreatorProfileLink creatorId={c.id} name={nm} avatar><Avatar creator={c} name={nm} size={56} /></CreatorProfileLink>
                   <div className="ap-cp-grow">
                     <CreatorProfileLink creatorId={c.id}><b>{nm}</b></CreatorProfileLink>
                     <small>{c.ugcad_approved ? 'UGCAD.IO Choice' : fmtLevel(safeText(c.level_label || c.level, 'New'))}</small>

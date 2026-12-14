@@ -36,7 +36,7 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { ...bid, id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first };
 }
 
 function dueText(c) {
@@ -185,7 +185,7 @@ function Campaigns() {
 
                   <div className="ap-cp-camp-meta">
                     {hired ? (
-                      <span className="ap-cp-who"><CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><Avatar src={hired.photo} name={hired.name} size={24} /></CreatorProfileLink><CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} /></span>
+                      <span className="ap-cp-who"><CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><Avatar creator={hired} name={hired.name} size={24} /></CreatorProfileLink><CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} /></span>
                     ) : (
                       <b className="ap-cp-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                     )}

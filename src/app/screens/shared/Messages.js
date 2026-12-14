@@ -1,4 +1,5 @@
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
+import CreatorPhoto from '../../../components/CreatorPhoto';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -127,7 +128,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const money = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const avatarColors = ['#07074e', '#ff7043', '#26a69a', '#ab47bc', '#ef5350', '#42a5f5', '#ffa726', '#29b6f6'];
 const avatarColor = (name) => avatarColors[name?.charCodeAt ? (name.charCodeAt(0) % avatarColors.length) : 0];
-const initialOf = (name) => (String(name || '?').trim().charAt(0) || '?').toUpperCase();
 
 export const timeAgo = (timestamp) => {
   if (!timestamp) return '';
@@ -318,7 +318,7 @@ function Inbox({ user, conversations, loading, error, muted, onOpen, onRetry }) 
               const preview = text || (getMessageAttachments(last).length ? 'File attachment' : '');
               return (
                 <div key={c.user_id} role="button" tabIndex={0} className={`ap-mc-conv${unread ? ' is-unread' : ''}`} onClick={() => onOpen(c.user_id)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onOpen(c.user_id); } }}>
-                  <CreatorProfileLink creatorId={isBusiness ? c.user_id : null} name={name} avatar><span className="ap-mc-av" style={{ background: avatarColor(name) }}>{initialOf(name)}</span></CreatorProfileLink>
+                  <CreatorProfileLink creatorId={isBusiness ? c.user_id : null} name={name} avatar><span className="ap-mc-av" style={{ background: avatarColor(name) }}><CreatorPhoto creator={c} name={name} /></span></CreatorProfileLink>
                   <span className="ap-mc-cb">
                     <span className="ap-mc-top">
                       <CreatorProfileLink creatorId={isBusiness ? c.user_id : null}><strong>{name}</strong></CreatorProfileLink>{isBusiness && <CreatorChatBadges creator={c} />}

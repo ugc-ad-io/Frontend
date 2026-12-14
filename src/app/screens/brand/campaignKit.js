@@ -1,4 +1,6 @@
 import HireCostBreakdown, { useHireQuote } from '../../../components/HireCostBreakdown';
+import PhotoOrInitial from '../../../components/PhotoOrInitial';
+import CreatorPhoto from '../../../components/CreatorPhoto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -99,11 +101,11 @@ export function Thumb({ src, name, w = 48, h = 60, r = 12 }) {
   );
 }
 
-export function Avatar({ src, name, size = 36 }) {
+export function Avatar({ src, creator, name, size = 36 }) {
   const u = src ? assetUrl(src) : '';
   return (
     <span className="ap-cp-ava" style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>
-      {u ? <img src={u} alt="" /> : initialOf(name)}
+      {creator ? <CreatorPhoto creator={creator} name={name} /> : <PhotoOrInitial src={u} initial={initialOf(name)} />}
     </span>
   );
 }

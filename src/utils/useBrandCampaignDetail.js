@@ -35,7 +35,9 @@ export default function useBrandCampaignDetail(id, requestedCreatorId, viewerId)
         const hired = (data.hired_creators || []).find(c => String(c.id) === cid) || {};
         const bid = (data.bids || []).find(b => String(b.creator_id) === cid) || {};
         return { nickname: hired.name || bid.creator_name || bid.creator_nickname || 'Creator',
-          profile_photo: bid.creator_photo, creator_kyc_verified: bid.creator_kyc_verified,
+          profile_photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || hired.profile_photo,
+          profile_photos: bid.creator_photos || bid.profile_photos || hired.profile_photos || [],
+          creator_kyc_verified: bid.creator_kyc_verified,
           ...previous.find(c => String(c.id) === cid), id: cid };
       }));
       setActiveCreatorId(previous => ids.includes(selection.current) ? selection.current

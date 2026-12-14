@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../../../utils/apiError';
 import { creatorFirstName } from '../../../utils/displayName';
 import { creatorRateFromProfile } from '../../../utils/creatorRate';
 import { useSavedCreatorIds, loadSavedCreators, isSavedCreatorsLoaded } from '../../../utils/savedCreators';
-import { API, Avatar, assetUrl, money } from './workShared';
+import { API, Avatar, money } from './workShared';
 import './work.css';
 
 const DEFAULT_FEE_PERCENT = 20;   // same fallback PlanBrief uses until the live rate loads
@@ -279,7 +279,7 @@ export default function BrandMultiBriefApp() {
                 return (
                   <div key={id} className={`ap-wk-mb-row${on ? ' is-on' : ''}`} data-disabled={!selectable(id)} onClick={() => { if (selectable(id)) toggle(id); }}>
                     <button type="button" className="ap-wk-mb-box" role="checkbox" aria-checked={on} aria-label={`Select ${nm}`} disabled={!selectable(id)} onClick={event => { event.stopPropagation(); toggle(id); }}>{on && <Check size={15} strokeWidth={3} />}</button>
-                    <CreatorProfileLink creatorId={id} name={nm} avatar><Avatar name={nm} src={assetUrl(c.profile_photo)} size={44} /></CreatorProfileLink>
+                    <CreatorProfileLink creatorId={id} name={nm} avatar><Avatar name={nm} creator={c} size={44} /></CreatorProfileLink>
                     <span className="ap-wk-mb-who"><CreatorProfileLink creatorId={id}><b>{nm}</b></CreatorProfileLink><small>{levelLabel(c)}</small></span>
                     <span className="ap-wk-mb-price">
                       {sent ? <em className="ap-wk-mb-sent">Sent</em>

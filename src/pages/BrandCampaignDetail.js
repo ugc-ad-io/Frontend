@@ -1,6 +1,8 @@
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import { openSupportTicket } from '../utils/supportEvents';
 import CreatorProfileLink from '../components/CreatorProfileLink';
+import CreatorPhoto from '../components/CreatorPhoto';
+import { creatorPhoto } from '../utils/creatorPhoto';
 import { workReviewFiles } from '../utils/workReviewFiles';
 import { mediaUrl } from '../utils/mediaUrl';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
@@ -50,13 +52,6 @@ const API = `${BACKEND_URL}/api`;
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 const assetUrl = mediaUrl;
-// The /profile endpoint stores the photo under several keys (top-level or nested
-// under `profile`), so a single `.profile_photo` check missed most creators and
-// fell back to the initial. Resolve it the same way CreatorProfileModal does.
-const creatorPhoto = (c) => {
-  const p = c?.profile || {};
-  return assetUrl(c?.profile_photo || c?.profile_picture || p.profile_photo || p.profile_picture || c?.photo || '');
-};
 const isVideo = (u) => /\.(mp4|webm|mov|m4v|avi|mkv)$/i.test(String(u || '').split('?')[0]);
 const fmtDur = (s) => { if (!s || !isFinite(s)) return ''; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return `${m}:${String(sec).padStart(2, '0')}`; };
 const fileExt = (f) => (f ? (String(f).split('?')[0].split('.').pop() || '').toUpperCase() : '');
@@ -712,7 +707,7 @@ export default function BrandCampaignDetail() {
             key={c.id}
             className={`bcd-cre-tab${on ? ' is-active' : ''}`}
           >
-            <CreatorProfileLink creatorId={c.id} name={nm} avatar><span className="bcd-cre-tab-ava">{creatorPhoto(c) ? <img src={creatorPhoto(c)} alt="" /> : nm.replace('@', '').charAt(0).toUpperCase()}</span></CreatorProfileLink>
+            <CreatorProfileLink creatorId={c.id} name={nm} avatar><span className="bcd-cre-tab-ava"><CreatorPhoto creator={c} name={nm} /></span></CreatorProfileLink>
             <CreatorProfileLink creatorId={c.id}>{nm.replace(/^@+/, '')}</CreatorProfileLink>
             <button type="button" role="tab" aria-selected={on} className="bui-linkbtn" aria-label={`View work with ${nm}`} onClick={() => setActiveCreatorId(c.id)} data-testid={`creator-tab-${c.id}`}>View work</button>
           </div>
@@ -1068,7 +1063,7 @@ export default function BrandCampaignDetail() {
                     <CreatorProfileLink creatorId={creator.id} name={creatorName} avatar><span className="bui-hired-poster">{creatorPoster ? <img src={creatorPoster} alt="" /> : <b>{creatorName.charAt(0).toUpperCase()}</b>}</span></CreatorProfileLink>
                     <div className="bui-hired-tx">
                       <div className="bui-hired-name">
-                        <CreatorProfileLink creatorId={creator.id} name={creatorName} avatar><span className="bui-ava30">{creatorPhoto(creator) ? <img src={creatorPhoto(creator)} alt="" /> : creatorName.charAt(0).toUpperCase()}</span></CreatorProfileLink>
+                        <CreatorProfileLink creatorId={creator.id} name={creatorName} avatar><span className="bui-ava30"><CreatorPhoto creator={creator} name={creatorName} /></span></CreatorProfileLink>
                         <button type="button" className="bui-text-link" onClick={() => navigate(`/dashboard/business/creator/${creator.id}`)}>{creatorName}</button><CreatorVerifiedBadge creator={creator} />
                       </div>
                       {creator.ugcad_approved
@@ -1115,7 +1110,7 @@ export default function BrandCampaignDetail() {
                     const nm = String(b.creator_name || b.creator_nickname || 'Creator').replace(/^@+/, '').trim().split(/\s+/)[0];
                     return (
                       <div key={b.id || b.creator_id} className="bui-bid">
-                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><span className="bui-ava36">{nm.charAt(0).toUpperCase()}</span></CreatorProfileLink>
+                        <CreatorProfileLink creatorId={b.creator_id} name={nm} avatar><span className="bui-ava36"><CreatorPhoto creator={b} name={nm} /></span></CreatorProfileLink>
                         <div className="bui-bid-tx">
                           <button type="button" className="bui-linkbtn" onClick={() => navigate(`/dashboard/business/creator/${b.creator_id}`)}>{nm}</button>
                           <small>{b.estimated_delivery_days ? `${b.estimated_delivery_days}-day delivery` : 'Delivery not specified'}{bidSplitLabel(b) ? ` · ${bidSplitLabel(b)}` : ''}</small>

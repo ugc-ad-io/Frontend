@@ -51,7 +51,8 @@
 .bui-btnrow{display:flex;gap:8px;margin-top:16px}
 .bui-bids{display:flex;flex-direction:column}
 .bui-bid{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #eeeef6}
-.bui-ava36{width:36px;height:36px;border-radius:50%;background:var(--bui-badge);display:grid;place-items:center;font-weight:700;font-size:14px}
+.bui-ava36{width:36px;height:36px;border-radius:50%;background:var(--bui-badge);display:grid;place-items:center;font-weight:700;font-size:14px;overflow:hidden;flex:none}
+.bui-ava36 img{width:100%;height:100%;object-fit:cover}
 .bui-bid-tx small{display:block;font-size:12.5px;color:var(--bui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bui-linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:14.5px;color:var(--bui-ink);cursor:pointer}
 .bui-linkbtn:hover{color:var(--bui-link)}

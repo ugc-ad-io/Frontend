@@ -1,4 +1,5 @@
 import CreatorProfileLink from '../components/CreatorProfileLink';
+import CreatorPhoto from '../components/CreatorPhoto';
 import CreatorChatBadges from '../components/CreatorChatBadges';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -9,7 +10,6 @@ import { uploadMedia } from '../utils/upload';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
 import { AlertTriangle, BellOff, CheckCheck, ChevronLeft, ClipboardList, Eye, FileText, Flag, LayoutGrid, MoreHorizontal, Paperclip, Search, Send, ShieldAlert, ShieldCheck, Smile, SquarePen, Upload, User, UserRoundSearch, Wallet, X, Zap, FileCheck, IndianRupee, LayoutDashboard, MessageSquare, Settings, Star, Briefcase, Package, Lock, Plus } from 'lucide-react';
-import { getInitial } from '../components/CreatorComponents';
 import { displayName, creatorFirstName } from '../utils/displayName';
 import DashboardLayout from '../components/DashboardLayout';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
@@ -1066,7 +1066,7 @@ export default function MessagesPage() {
                 >
                   <CreatorProfileLink creatorId={isBusiness ? conv.user_id : null} name={peerLabel(conv)} avatar><div className="msg-avatar-wrap">
                     <div className="msg-avatar" style={{ background: avatarColor(peerLabel(conv)) }}>
-                      {getInitial(peerLabel(conv))}
+                      <CreatorPhoto creator={conv} name={peerLabel(conv)} />
                     </div>
                   </div></CreatorProfileLink>
                   <div className="msg-conv-body">
@@ -1107,7 +1107,7 @@ export default function MessagesPage() {
               </button>
               <CreatorProfileLink creatorId={isBusiness ? selectedId : null} name={peerLabel(selectedConv)} avatar><div className="msg-avatar-wrap" style={{ width: '48px', height: '48px' }}>
                 <div className="msg-avatar" style={{ background: avatarColor(peerLabel(selectedConv)) }}>
-                  {getInitial(peerLabel(selectedConv))}
+                  <CreatorPhoto creator={selectedConv} name={peerLabel(selectedConv)} />
                 </div>
               </div></CreatorProfileLink>
               <div className="msg-header-info">
@@ -1184,7 +1184,7 @@ export default function MessagesPage() {
                     <div key={msg.id || idx} className={`msg-bubble-row ${isOwn ? 'is-own' : ''}`}>
                       {!isOwn && (
                         <CreatorProfileLink creatorId={isBusiness ? selectedId : null} name={peerLabel(selectedConv)} avatar><div className="msg-avatar sm" style={{ background: avatarColor(peerLabel(selectedConv)) }}>
-                          {getInitial(peerLabel(selectedConv))}
+                          <CreatorPhoto creator={selectedConv} name={peerLabel(selectedConv)} />
                         </div></CreatorProfileLink>
                       )}
                       <div className="msg-bubble">
@@ -1361,7 +1361,7 @@ export default function MessagesPage() {
               <section className="msg-side-card cui-m-who">
                 <h3>Brand</h3>
                 <div className="cui-m-who-row">
-                  <span className="cui-m-who-av" style={{ background: avatarColor(peerLabel(selectedConv)) }}>{getInitial(peerLabel(selectedConv))}</span>
+                  <span className="cui-m-who-av" style={{ background: avatarColor(peerLabel(selectedConv)) }}><CreatorPhoto creator={selectedConv} name={peerLabel(selectedConv)} /></span>
                   <div>
                     <strong>{peerLabel(selectedConv)}</strong>{isBusiness && <CreatorChatBadges creator={selectedConv} userId={selectedId} />}
                     {selectedConv?.associated_deal_status ? <small>{selectedConv.associated_deal_status}</small> : null}

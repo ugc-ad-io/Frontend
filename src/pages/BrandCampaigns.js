@@ -1,4 +1,5 @@
 import CreatorProfileLink from '../components/CreatorProfileLink';
+import CreatorPhoto from '../components/CreatorPhoto';
 import CampaignHiringHold from '../components/CampaignHiringHold';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -7,7 +8,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../App';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Search, X, Trash2 } from 'lucide-react';
+import { Search, X, Trash2, SlidersHorizontal } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import BrandPageHead from '../components/BrandPageHead';
 import BriefOverlay from '../components/BriefOverlay';
@@ -21,6 +23,7 @@ import '../styles/creator-marketplace.css';
 import '../styles/brand-mobile.css';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-pages.css';
+import '../styles/brand-campaign-filters.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -46,7 +49,7 @@ function hiredCreator(c) {
   if (!ids.length) return null;
   const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
   const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first, photo: bid.creator_photo || bid.profile_photo || bid.creator_profile_photo || '' };
+  return { ...bid, id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first };
 }
 
 function dueText(c) {
@@ -73,6 +76,22 @@ export default function BrandCampaigns() {
   const setTab = (key) => setParams((p) => { const next = new URLSearchParams(p); next.set('status', key); return next; });
   const query = params.get('q') || '';
   const setQuery = (value) => setParams((p) => { const next = new URLSearchParams(p); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true });
+  const category = params.get('category') || '';
+  const format = params.get('format') || '';
+  const assignment = params.get('assignment') || '';
+  const filterCount = [category, format, assignment].filter(Boolean).length;
+  const setFilter = (key, value) => setParams(p => {
+    const next = new URLSearchParams(p);
+    if (value) next.set(key, value); else next.delete(key);
+    return next;
+  }, { replace: true });
+  const clearFilters = () => setParams(p => {
+    const next = new URLSearchParams(p);
+    ['category', 'format', 'assignment'].forEach(key => next.delete(key));
+    return next;
+  }, { replace: true });
+  const categories = useMemo(() => [...new Set(campaigns.map(c => c.product_category).filter(Boolean))].sort(), [campaigns]);
+  const formats = useMemo(() => [...new Set(campaigns.map(c => c.video_format).filter(Boolean))].sort(), [campaigns]);
   const [briefOpen, setBriefOpen] = useState(false);
   // Id of the draft being edited in the modal, null when writing a fresh brief.
   const [editingDraftId, setEditingDraftId] = useState(null);
@@ -152,17 +171,55 @@ export default function BrandCampaigns() {
     return campaigns
       .filter(t.match)
       .filter((c) => !q || String(c.title || c.product_name || '').toLowerCase().includes(q))
+      .filter(c => !category || c.product_category === category)
+      .filter(c => !format || c.video_format === format)
+      .filter(c => !assignment || (assignment === 'assigned' ? selectedCreators(c).length > 0 : selectedCreators(c).length === 0))
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0));
-  }, [campaigns, tab, query]);
+  }, [campaigns, tab, query, category, format, assignment]);
 
   return (
     <BrandTopNavLayout>
       <div className="bui-main bui-main--tight">
         <BrandPageHead title="Manage campaigns" subtitle="Every brief, its creator, and what you need to do next." hideSearch>
+          <div className="bcf-toolbar">
           <label className="bui-searchbox">
             <Search size={16} />
             <input type="search" placeholder="Search campaigns" aria-label="Search campaigns" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <button type="button" className={`bcf-trigger${filterCount ? ' is-active' : ''}`} aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'}>
+                <SlidersHorizontal size={17} aria-hidden="true" />
+                Filters{filterCount > 0 && <span className="bcf-count">{filterCount}</span>}
+              </button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content className="bcf-panel" align="end" sideOffset={8} collisionPadding={16} aria-label="Campaign filters">
+                <div className="bcf-heading"><strong>Filter campaigns</strong><Popover.Close className="bcf-close" aria-label="Close filters"><X size={18} /></Popover.Close></div>
+                <label>Category
+                  <select value={category} onChange={e => setFilter('category', e.target.value)}>
+                    <option value="">All categories</option>
+                    {[...new Set([...categories, category].filter(Boolean))].map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>Video format
+                  <select value={format} onChange={e => setFilter('format', e.target.value)}>
+                    <option value="">All formats</option>
+                    {[...new Set([...formats, format].filter(Boolean))].map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>Creator
+                  <select value={assignment} onChange={e => setFilter('assignment', e.target.value)}>
+                    <option value="">All campaigns</option>
+                    <option value="assigned">Creator assigned</option>
+                    <option value="unassigned">No creator assigned</option>
+                  </select>
+                </label>
+                <div className="bcf-footer"><button type="button" className="bcf-clear" onClick={clearFilters} disabled={!filterCount}>Clear filters</button><Popover.Close className="bcf-done">Done</Popover.Close></div>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+          </div>
         </BrandPageHead>
 
         <div className="bui-tabs" role="tablist" aria-label="Campaign status">
@@ -188,7 +245,7 @@ export default function BrandCampaigns() {
           </div>
         ) : rows.length === 0 ? (
           <div className="bui-empty">
-            {tab === 'all' && !query ? (
+            {tab === 'all' && !query && !filterCount ? (
               <>
                 <h3>No campaigns yet</h3>
                 <p>Launch your first campaign to start collaborating with creators and getting authentic content.</p>
@@ -197,7 +254,8 @@ export default function BrandCampaigns() {
             ) : (
               <>
                 <h3>Nothing here</h3>
-                <p>{query ? 'No campaign matches your search.' : 'Campaigns will appear here once they reach this stage.'}</p>
+                <p>{filterCount ? 'No campaigns match these filters.' : query ? 'No campaign matches your search.' : 'Campaigns will appear here once they reach this stage.'}</p>
+                {filterCount > 0 && <button type="button" className="bui-btn" onClick={clearFilters}>Clear filters</button>}
               </>
             )}
           </div>
@@ -241,7 +299,7 @@ export default function BrandCampaigns() {
                         <div className="bui-cell bui-cell--sm">
                           {hired ? (
                             <>
-                              <CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><span className="bui-ava30">{hired.photo ? <img src={assetUrl(hired.photo)} alt="" /> : hired.name.charAt(0)}</span></CreatorProfileLink>
+                              <CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><span className="bui-ava30"><CreatorPhoto creator={hired} name={hired.name} /></span></CreatorProfileLink>
                               <CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} />
                             </>
                           ) : (

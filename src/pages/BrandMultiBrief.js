@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Check, ChevronDown } from 'lucide-react';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import BrandPageHead from '../components/BrandPageHead';
-import PhotoOrInitial from '../components/PhotoOrInitial';
+import CreatorPhoto from '../components/CreatorPhoto';
 import { apiErrorMessage } from '../utils/apiError';
 import { creatorFirstName } from '../utils/displayName';
 import { creatorRateFromProfile } from '../utils/creatorRate';
@@ -20,7 +20,6 @@ const API = `${BACKEND_URL}/api`;
 const DEFAULT_FEE_PERCENT = 20;   // same fallback PlanBrief uses until the live rate loads
 const DEFAULT_SLOT = '17:00 - 23:00';
 
-const assetUrl = (u) => (!u ? '' : (/^https?:\/\//i.test(u) ? u : `${BACKEND_URL}/${String(u).replace(/^\//, '')}`));
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const LEVELS = { new: 'New', verified: 'Verified', l1: 'Level 1', l2: 'Level 2', elite: 'Elite' };
@@ -251,7 +250,7 @@ export default function BrandMultiBrief() {
                 return (
                   <div key={id} className={`bui-mb-row${on ? ' is-on' : ''}`} data-disabled={!selectable(id)} onClick={() => { if (selectable(id)) toggle(id); }}>
                     <button type="button" className="bui-mb-box" role="checkbox" aria-checked={on} aria-label={`Select ${nm}`} disabled={!selectable(id)} onClick={event => { event.stopPropagation(); toggle(id); }}>{on && <Check size={15} strokeWidth={3} />}</button>
-                    <CreatorProfileLink creatorId={id} name={nm} avatar><span className="bui-mb-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={(nm.charAt(0) || 'C').toUpperCase()} /></span></CreatorProfileLink>
+                    <CreatorProfileLink creatorId={id} name={nm} avatar><span className="bui-mb-ava"><CreatorPhoto creator={c} name={nm} /></span></CreatorProfileLink>
                     <span className="bui-mb-who">
                       <CreatorProfileLink creatorId={id}><b>{nm}</b></CreatorProfileLink>
                       <small>{levelLabel(c)}</small>

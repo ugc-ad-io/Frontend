@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import CreatorPhoto from '../../../components/CreatorPhoto';
+import PhotoOrInitial from '../../../components/PhotoOrInitial';
+import { mediaUrl } from '../../../utils/mediaUrl';
 import { apiErrorMessage } from '../../../utils/apiError';
 
 export const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -18,14 +20,12 @@ export const loadErrorText = (e, fallback) => (e?.response
   ? apiErrorMessage(e, fallback)
   : "You're offline or we can't reach UGCad. Check your connection and try again.");
 
-// Round avatar: the initial always renders, the photo covers it once it loads.
-export function Avatar({ name, src, size = 40, className = '', bg }) {
-  const [bad, setBad] = useState(false);
+// Round avatar shared by briefs, shipments and work review.
+export function Avatar({ name, src, creator, size = 40, className = '', bg }) {
   const initial = (String(name || 'C').replace(/^@+/, '').trim().charAt(0) || 'C').toUpperCase();
   return (
     <span className={`ap-wk-ava ${className}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...(bg ? { background: bg, color: '#fff' } : null) }} aria-hidden="true">
-      <span>{initial}</span>
-      {src && !bad ? <img src={src} alt="" onError={() => setBad(true)} /> : null}
+      {creator ? <CreatorPhoto creator={creator} name={name} /> : <PhotoOrInitial src={mediaUrl(src)} initial={initial} />}
     </span>
   );
 }

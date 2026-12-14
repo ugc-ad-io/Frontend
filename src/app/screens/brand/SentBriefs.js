@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
-import { API, Avatar, LoadError, Skeletons, assetUrl, firstWord, loadErrorText, money, shortDate } from './workShared';
+import { API, Avatar, LoadError, Skeletons, firstWord, loadErrorText, money, shortDate } from './workShared';
 import './work.css';
 
 // Tone + label for each lifecycle status the backend buckets briefs into (same as the website tab).
@@ -122,7 +122,7 @@ export default function BrandSentBriefsApp() {
                 return (
                   <article key={b.id} data-testid={`brief-${b.id}`} className="ap-card ap-wk-sb">
                     <div className="ap-wk-sb-h">
-                      <CreatorProfileLink creatorId={b.creator_id} name={name} avatar><Avatar name={name} src={b.creator_photo ? assetUrl(b.creator_photo) : ''} size={42} /></CreatorProfileLink>
+                      <CreatorProfileLink creatorId={b.creator_id} name={name} avatar><Avatar name={name} creator={b} size={42} /></CreatorProfileLink>
                       <div className="ap-wk-sb-t">
                         <b><CreatorProfileLink creatorId={b.creator_id}>{name}</CreatorProfileLink><CreatorVerifiedBadge creator={b} />{b.type_label ? <span style={{ fontWeight: 500, color: 'var(--ap-muted)', fontSize: 12 }}> · {b.type_label}</span> : null}</b>
                         <small>{b.campaign_name || b.deliverable_summary || 'Untitled brief'}</small>

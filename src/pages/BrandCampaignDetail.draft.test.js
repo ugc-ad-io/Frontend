@@ -44,6 +44,22 @@ const base = { id: 'camp1', business_id: 'b1', title: 'Summer reel', bids: [], c
 
 beforeEach(() => { jest.clearAllMocks(); });
 
+test('open-slot applicant shows the profile photo and tries alternate images before an initial', async () => {
+  wire({ ...base, status: 'active', creators_wanted: 3, bids: [{
+    id: 'bid', creator_id: 'anuj', creator_name: 'Anuj', amount: 500,
+    creator_photo: '/uploads/anuj.jpg', creator_photos: ['/uploads/alternate.jpg'],
+  }] });
+  const Detail = require('./BrandCampaignDetail').default;
+  const { host, done } = await mount(<Detail />);
+  try {
+    const avatar = host.querySelector('.bui-bid .bui-ava36');
+    expect(avatar.querySelector('img').src).toContain('/uploads/anuj.jpg');
+    await act(async () => avatar.querySelector('img').dispatchEvent(new Event('error')));
+    expect(avatar.querySelector('img').src).toContain('/uploads/alternate.jpg');
+    expect(avatar.closest('a').getAttribute('href')).toBe('/dashboard/business/creator/anuj');
+  } finally { await done(); }
+});
+
 test('campaign heading and creator card render while deal and full profile requests are still pending', async () => {
   axios.get.mockImplementation(url => {
     if (url.includes('/campaigns/camp1')) return Promise.resolve({ data: {

@@ -628,7 +628,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
   }, [page]);
   const [profileView, setProfileView] = useState(null); // { id, name, photo } -> opens a creator profile modal
   const [shipmentsMap, setShipmentsMap] = useState({}); // campaignId -> shipment record (for the shipments table)
-  const [shipTab, setShipTab] = useState('all'); // all | transit | delivered
+  const [shipTab, setShipTab] = useState('all'); // all | pending | transit | delivered
   const [briefs, setBriefs] = useState([]); // sent briefs/offers (private/custom/counter) + their status
   const [briefsLoading, setBriefsLoading] = useState(false);
   const [briefFilter, setBriefFilter] = useState('all'); // all | sent | accepted | declined | countered | expired
@@ -2316,10 +2316,11 @@ export default function BusinessDashboard({ page = 'overview' }) {
                 };
                 const counts = {
                   all: ship.length,
+                  pending: ship.filter((c) => statusOf(c) === 'pending').length,
                   transit: ship.filter((c) => statusOf(c) === 'transit').length,
                   delivered: ship.filter((c) => statusOf(c) === 'delivered').length,
                 };
-                const TABS = [['all', 'All shipments'], ['transit', 'In transit'], ['delivered', 'Delivered']];
+                const TABS = [['all', 'All shipments'], ['pending', 'To be shipped'], ['transit', 'In transit'], ['delivered', 'Delivered']];
                 const rows = ship.filter((c) => (shipTab === 'all' ? true : statusOf(c) === shipTab));
                 const cr = (id) => creatorDirectory.find((x) => x.id === id) || {};
                 // creatorDirectory holds NORMALISED items ({ handle, avatar }), not raw profiles, and the hired

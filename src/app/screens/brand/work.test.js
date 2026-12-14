@@ -121,6 +121,30 @@ test('shipments: failed campaigns load shows Retry', async () => {
   await unmount();
 });
 
+test('shipments: To be shipped lists each hired creator awaiting dispatch and counts them', async () => {
+  const campaign = { id: 'multi', business_id: 'b1', title: 'Serum', requires_shipment: true,
+    selected_creators: ['c1', 'c2', 'c3', 'c4'], bids: [] };
+  axios.get.mockImplementation((url, options) => {
+    const states = { c1: {}, c2: { status: 'awaiting_pickup', tracking_number: 'LABEL' },
+      c3: { status: 'in_transit' }, c4: { status: 'delivered' } };
+    return Promise.resolve({ data: url.endsWith('/campaigns') ? [campaign,
+      { id: 'unhired', business_id: 'b1', requires_shipment: true },
+      { id: 'digital', business_id: 'b1', selected_creator: 'c5' }]
+      : url.includes('/shipment/') ? states[options.params.creator_id] : [] });
+  });
+  const { host, unmount } = await mount(Shipments);
+  const tab = [...host.querySelectorAll('[role=tab]')].find(el => el.textContent.startsWith('To be shipped'));
+  expect(tab.textContent).toBe('To be shipped2');
+  await act(async () => tab.click());
+  expect(tab.getAttribute('aria-selected')).toBe('true');
+  expect([...host.querySelectorAll('[data-testid^="shipment-"]')].map(el => el.dataset.testid))
+    .toEqual(['shipment-multi~c1', 'shipment-multi~c2']);
+  await act(async () => byText(/^In transit/, host).click());
+  expect(host.querySelector('[data-testid="shipment-multi~c3"]')).toBeTruthy();
+  expect(host.querySelector('[data-testid="shipment-multi~c1"]')).toBeNull();
+  await unmount();
+});
+
 const ROW = {
   id: 'camp1', campaignId: 'camp1', title: 'Protein Bar', campaign: 'Protein Bar', creatorId: 'c1', creator: 'Rohan Mehta', photo: '',
   files: ['https://cdn.example.com/a.mp4'], labeledFiles: [], stage: 'edited', status: 'pending_review', submittedAt: new Date().toISOString(),

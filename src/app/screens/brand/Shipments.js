@@ -15,7 +15,7 @@ import { selectedCreators } from '../../../utils/campaignCreators';
 import { API, Avatar, LoadError, Skeletons, assetUrl, firstWord, loadErrorText } from './workShared';
 import './work.css';
 
-const TABS = [['all', 'All'], ['pending', 'To ship'], ['transit', 'In transit'], ['delivered', 'Delivered']];
+const TABS = [['all', 'All'], ['pending', 'To be shipped'], ['transit', 'In transit'], ['delivered', 'Delivered']];
 const fmtDate = (v) => {
   if (!v) return '';
   const d = new Date(v);

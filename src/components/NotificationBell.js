@@ -25,8 +25,10 @@ const NotificationBell = () => {
   const accountKey = `${user?.id}:${user?.role}`;
   const accountRef = useRef(accountKey);
   accountRef.current = accountKey;
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [savedNotifications, setNotifications] = useState([]);
+  const notifications = ownedNotifications(savedNotifications, user?.id);
+  const [unread, setUnread] = useState({ userId: null, count: 0 });
+  const unreadCount = unread.userId === user?.id ? unread.count : 0;
   const [showDropdown, setShowDropdown] = useState(false);
   // All / Unread / Campaigns / Payments / Messages filter in the dropdown (only shown in the brand header, see brand-ui-notifs.css).
   const [tab, setTab] = useState('all');
@@ -37,7 +39,7 @@ const NotificationBell = () => {
   const seenIdsRef = useRef(null);
 
   useEffect(() => {
-    setNotifications([]); setUnreadCount(0); setShowDropdown(false);
+    setNotifications([]); setUnread({ userId: null, count: 0 }); setShowDropdown(false);
     seenIdsRef.current = null;
   }, [accountKey]);
 
@@ -102,7 +104,7 @@ const NotificationBell = () => {
     try {
       const response = await axios.get(`${API}/notifications/unread-count`);
       if (accountRef.current !== requestedAccount) return;
-      setUnreadCount(response.data.user_id === user?.id ? response.data.count : 0);
+      setUnread({ userId: response.data.user_id, count: response.data.count });
     } catch (error) {
       console.error('Failed to fetch unread count');
     }

@@ -52,7 +52,8 @@ export default function NotificationsPage() {
   const accountRef = useRef(accountKey);
   accountRef.current = accountKey;
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
+  const [savedItems, setItems] = useState([]);
+  const items = ownedNotifications(savedItems, user?.id);
   const [loading, setLoading] = useState(true);
   // Set when the list could not be loaded, so a failed request is never shown as "No notifications yet".
   const [error, setError] = useState('');

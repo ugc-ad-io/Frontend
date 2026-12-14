@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ownedNotifications } from '../../../utils/notificationOwnership';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -56,7 +57,7 @@ export default function AppNotifications() {
     try {
       const r = await axios.get(`${API}/notifications/my-notifications`);
       if (accountRef.current !== requestedAccount) return;
-      setItems(Array.isArray(r.data) ? r.data : []);
+      setItems(ownedNotifications(r.data, user?.id));
       setError('');
       loadedRef.current = true;
     } catch (e) {

@@ -2,19 +2,22 @@
 jest.mock('axios', () => {
   const rejectHandlers = [];
   const requestHandlers = [];
+  const successHandlers = [];
   const fn = jest.fn();
-  fn.interceptors = { request: { use: jest.fn((handler) => requestHandlers.push(handler)) }, response: { use: jest.fn((ok, rej) => rejectHandlers.push(rej)) } };
+  fn.interceptors = { request: { use: jest.fn((handler) => requestHandlers.push(handler)) }, response: { use: jest.fn((ok, rej) => { successHandlers.push(ok); rejectHandlers.push(rej); }) } };
   fn.getAdapter = jest.fn(() => jest.fn());
   fn.defaults = { adapter: [] };
   fn.getUri = jest.fn(() => '');
   fn.rejectHandlers = rejectHandlers;
   fn.requestHandlers = requestHandlers;
+  fn.successHandlers = successHandlers;
   return { __esModule: true, default: fn };
 });
 jest.mock('sonner', () => ({ Toaster: () => null, toast: { success: jest.fn(), error: jest.fn() } }));
 
 const axios = require('axios').default;
 require('./App');
+const { setSessionToken } = require('./utils/sessionOwnership');
 
 const rejected = axios.rejectHandlers[axios.rejectHandlers.length - 1];
 const err = (url, status, detail) => ({ config: { url, method: 'post' }, response: { status, data: { detail } } });
@@ -25,7 +28,7 @@ beforeEach(() => {
   delete window.location;
   window.location = { pathname: '/my-deals', search: '?tab=a', replace };
   delete window.__ugcadSessionEnded;
-  localStorage.setItem('token', 't');
+  setSessionToken('t');
 });
 
 test('expired token on an app page clears the token and goes to /auth with ?next', async () => {
@@ -58,4 +61,23 @@ test('push registration and logout keep their captured account authorization', (
   const config = authorize({ headers: { Authorization: 'Bearer previous-brand-session' } });
   expect(config.headers.Authorization).toBe('Bearer previous-brand-session');
   expect(authorize({ headers: {} }).headers.Authorization).toBe('Bearer new-creator-session');
+});
+
+test('an old auth or notification response cannot update the newly signed-in account', () => {
+  const authorize = axios.requestHandlers[0];
+  setSessionToken('creator-one');
+  const config = authorize({ url: '/api/auth/me', headers: {} });
+  setSessionToken('brand-two');
+  expect(() => axios.successHandlers[0]({ config, data: { id: 'creator-one' } })).toThrow('Account session changed');
+});
+
+test('an old request returning 401 cannot log out the next account', async () => {
+  const authorize = axios.requestHandlers[0];
+  setSessionToken('creator-one');
+  const config = authorize({ url: '/api/notifications/my-notifications', headers: {} });
+  setSessionToken('brand-two');
+  await expect(rejected({ config, response: { status: 401, data: { detail: 'Token expired' } } }))
+    .rejects.toMatchObject({ code: 'ERR_CANCELED' });
+  expect(localStorage.getItem('token')).toBe('brand-two');
+  expect(replace).not.toHaveBeenCalled();
 });

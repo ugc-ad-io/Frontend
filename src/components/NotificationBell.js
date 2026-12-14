@@ -1,4 +1,5 @@
 import { useAuth } from '../App';
+import { ownedNotifications } from '../utils/notificationOwnership';
 import { resolveNotifLink } from '../utils/notificationLinks';
 import { useLiveEffect } from '../lib/liveUpdates';
 import React, { useState, useEffect, useRef } from 'react';
@@ -69,7 +70,7 @@ const NotificationBell = () => {
     try {
       const response = await axios.get(`${API}/notifications/my-notifications`);
       if (accountRef.current !== requestedAccount) return;
-      const list = Array.isArray(response.data) ? response.data : [];
+      const list = ownedNotifications(response.data, user?.id);
       setNotifications(list);
 
       // First load: remember what's already there, don't toast any of it.
@@ -101,7 +102,7 @@ const NotificationBell = () => {
     try {
       const response = await axios.get(`${API}/notifications/unread-count`);
       if (accountRef.current !== requestedAccount) return;
-      setUnreadCount(response.data.count);
+      setUnreadCount(response.data.user_id === user?.id ? response.data.count : 0);
     } catch (error) {
       console.error('Failed to fetch unread count');
     }

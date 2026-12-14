@@ -1,4 +1,5 @@
 import { resolveNotifLink } from '../utils/notificationLinks';
+import { ownedNotifications } from '../utils/notificationOwnership';
 import { useLiveEffect, publishLiveUpdate } from '../lib/liveUpdates';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -62,7 +63,7 @@ export default function NotificationsPage() {
     try {
       const r = await axios.get(`${API}/notifications/my-notifications`);
       if (accountRef.current !== requestedAccount) return;
-      setItems(Array.isArray(r.data) ? r.data : []);
+      setItems(ownedNotifications(r.data, user?.id));
       setError('');
     } catch (e) {
       if (accountRef.current !== requestedAccount) return;

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { useAuth } from '../App';
 import { apiErrorMessage } from '../utils/apiError';
+import { setSessionToken } from '../utils/sessionOwnership';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 
@@ -20,7 +21,7 @@ export default function AccountEmailChange() {
         email: confirm ? sentTo : email.trim(), ...(confirm ? { code } : {}),
       });
       if (confirm) {
-        localStorage.setItem('token', data.token);
+        setSessionToken(data.token);
         setUser?.(current => ({ ...current, email: data.email }));
         setOpen(false); setSentTo(''); setCode('');
         toast.success('Login email updated');

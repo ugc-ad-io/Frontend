@@ -1,4 +1,5 @@
 import { createReadCache } from './lib/readCache';
+import { bindSessionRequest, rejectChangedSession, setSessionToken, watchSessionChanges } from './utils/sessionOwnership';
 import { useState, useEffect, createContext, useContext } from 'react';
 import lazy from './lib/retryLazy';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -138,7 +139,7 @@ axios.interceptors.request.use((config) => {
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  return config;
+  return bindSessionRequest(config);
 });
 
 // ── Instant navigation: stale-while-revalidate cache for GET /api reads ──────
@@ -182,9 +183,11 @@ const COLD_START_RETRIES = 4;
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 axios.interceptors.response.use(
-  (response) => response,
+  (response) => { rejectChangedSession(response.config); return response; },
   async (error) => {
     const config = error?.config || {};
+    if (error?.code === 'ERR_CANCELED') return Promise.reject(error);
+    try { rejectChangedSession(config); } catch (cancelled) { return Promise.reject(cancelled); }
     const method = (config.method || 'get').toLowerCase();
     const status = error?.response?.status;
 
@@ -196,7 +199,7 @@ axios.interceptors.response.use(
       && !String(config.url || '').includes('/auth/me')
       && /^(Token expired|Invalid token|User not found)$/.test(String(error.response.data?.detail || ''))) {
       window.__ugcadSessionEnded = true;
-      localStorage.removeItem('token');
+      setSessionToken(null);
       if (!PUBLIC_PATHS.includes(window.location.pathname)) {
         window.location.replace(`/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
@@ -295,6 +298,8 @@ function AuthProvider({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
+  useEffect(() => watchSessionChanges(() => { GET_CACHE.clear(); setUser(null); }), []);
+
   useLiveEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
@@ -304,7 +309,8 @@ function AuthProvider({ children }) {
           setAuthError(false);
         })
         .catch(error => {
-          if (error?.response?.status === 401) { localStorage.removeItem('token'); setUser(null); setAuthError(false); }
+          if (error?.code === 'ERR_CANCELED') return;
+          if (error?.response?.status === 401) { setSessionToken(null); setUser(null); setAuthError(false); }
           else setAuthError(true);
         })
         .finally(() => setLoading(false));
@@ -314,7 +320,8 @@ function AuthProvider({ children }) {
   }, [retryTick]);
 
   const login = (token, userData) => {
-    localStorage.setItem('token', token);
+    GET_CACHE.clear();
+    setSessionToken(token);
     // Login/signup/Google/Apple replies name the id `user_id`; /auth/me and every page
     // read `user.id`. Without it, straight after login every page matched nothing
     // (brand: "No campaigns yet") until a reload. Set it now, then load the full
@@ -339,7 +346,8 @@ function AuthProvider({ children }) {
       localStorage.setItem('ops_admin_token', adminToken || '');
       localStorage.setItem('ops_admin_user', JSON.stringify(user || {}));
     }
-    localStorage.setItem('token', token);
+    GET_CACHE.clear();
+    setSessionToken(token);
     localStorage.setItem('ops_brand_name', brandUser?.profile?.business_name || brandUser?.business_name || brandUser?.email || 'Brand');
     setUser(brandUser);
     navigate('/dashboard/business', { replace: true });
@@ -349,7 +357,8 @@ function AuthProvider({ children }) {
     const adminToken = localStorage.getItem('ops_admin_token');
     const adminUser = JSON.parse(localStorage.getItem('ops_admin_user') || 'null');
     if (!adminToken || !adminUser) return;
-    localStorage.setItem('token', adminToken);
+    GET_CACHE.clear();
+    setSessionToken(adminToken);
     localStorage.removeItem('ops_admin_token');
     localStorage.removeItem('ops_admin_user');
     localStorage.removeItem('ops_brand_name');
@@ -360,7 +369,7 @@ function AuthProvider({ children }) {
   const logout = () => {
     unregisterDevice(); // shell only: drop the push token while the session token still exists
     GET_CACHE.clear();
-    localStorage.removeItem('token');
+    setSessionToken(null);
     localStorage.removeItem('ops_admin_token');
     localStorage.removeItem('ops_admin_user');
     localStorage.removeItem('ops_brand_name');
@@ -380,7 +389,7 @@ function AuthProvider({ children }) {
     return (
       <OfflineNotice
         onRetry={() => { setLoading(true); setAuthError(false); setRetryTick((t) => t + 1); }}
-        onSignOut={() => { localStorage.removeItem('token'); window.location.replace('/auth'); }}
+        onSignOut={() => { setSessionToken(null); window.location.replace('/auth'); }}
       />
     );
   }

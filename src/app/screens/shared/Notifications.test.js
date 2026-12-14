@@ -15,8 +15,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const now = new Date().toISOString();
 const LIST = [
-  { id: 'n1', title: 'Rohan delivered', message: 'Review it', type: 'success', link: '/dashboard/business/work-review', read: false, created_at: now },
-  { id: 'n2', title: 'Wallet topped up', message: '', type: 'info', link: '/dashboard/business/wallet', read: true, created_at: now, category: 'payments' },
+  { id: 'n1', user_id: 'b1', title: 'Rohan delivered', message: 'Review it', type: 'success', link: '/dashboard/business/work-review', read: false, created_at: now },
+  { id: 'n2', user_id: 'b1', title: 'Wallet topped up', message: '', type: 'info', link: '/dashboard/business/wallet', read: true, created_at: now, category: 'payments' },
 ];
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 async function mount() {
@@ -66,7 +66,7 @@ test('late creator notifications cannot populate the brand account after switchi
   let finishCreator;
   mockUser = { id: 'creator', role: 'creator' };
   axios.get.mockImplementationOnce(() => new Promise(resolve => { finishCreator = resolve; }))
-    .mockResolvedValue({ data: [{ id: 'brand-notice', title: 'Brand payment received', created_at: now }] });
+    .mockResolvedValue({ data: [{ id: 'brand-notice', user_id: 'b1', title: 'Brand payment received', created_at: now }] });
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = createRoot(host);

@@ -160,9 +160,10 @@ describe('shellPush', () => {
 
   it('postDeviceToken posts {token, platform, app_version} and swallows a 404', async () => {
     window.__UGCAD_SHELL_VERSION__ = '1.3.0';
+    localStorage.setItem('token', 'session-jwt');
     axios.post.mockResolvedValueOnce({});
     expect(await postDeviceToken('tok', 'ios')).toBe(true);
-    expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/notifications/device-token'), { token: 'tok', platform: 'ios', app_version: '1.3.0' });
+    expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/notifications/device-token'), { token: 'tok', platform: 'ios', app_version: '1.3.0' }, { headers: { Authorization: 'Bearer session-jwt' } });
     axios.post.mockRejectedValueOnce({ response: { status: 404 } });
     expect(await postDeviceToken('tok2', 'ios')).toBe(false);
     delete window.__UGCAD_SHELL_VERSION__;

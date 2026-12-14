@@ -277,3 +277,25 @@ test.each(['sales', 'sales_manager', 'founder'])('%s can copy the approved disco
   await mount(); expect(host.textContent).toContain('UGCD1234');
   await click(button('Copy code')); expect(copy).toHaveBeenCalledWith('UGCD1234');
 });
+
+
+test('Team performance combines source and custom dates and clears every filter', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+  const stats = { leaderboard: [{ salesperson_id: 'bob', name: 'Bob', recharge_count: 2, recharge_value: 200 }, { salesperson_id: 'alice', name: 'Alice', recharge_count: 1, recharge_value: 100 }], funnel: {}, sources: {}, average_lead_to_recharge_days: null };
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.endsWith('/analytics') ? stats : current }));
+  await mount();
+  await setValue(host.querySelector('[aria-label="Filter team performance by source"]'), 'referral');
+  await setValue(host.querySelector('[aria-label="Leaderboard period"]'), 'custom');
+  expect(host.textContent).toContain('Choose From and To dates');
+  await setValue(host.querySelector('[aria-label="Team performance from date"]'), '2026-12-01');
+  await setValue(host.querySelector('[aria-label="Team performance to date"]'), '2026-12-14');
+  expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/analytics'), { params: { period: 'custom', source: 'referral', from_date: '2026-12-01', to_date: '2026-12-14' } });
+  await setValue(host.querySelector('[aria-label="Sort team leaderboard"]'), 'name_asc');
+  expect(host.querySelector('.sales-rank strong').textContent).toBe('Alice');
+  await setValue(host.querySelector('[aria-label="Sort team leaderboard"]'), 'count_desc');
+  expect(host.querySelector('.sales-rank strong').textContent).toBe('Bob');
+  await click([...host.querySelectorAll('.sales-performance-controls button')].find(b => b.textContent === 'Clear filters'));
+  expect(host.querySelector('[aria-label="Filter team performance by source"]').value).toBe('');
+  expect(host.querySelector('[aria-label="Leaderboard period"]').value).toBe('monthly');
+  expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('/analytics'), { params: { period: 'monthly' } });
+});

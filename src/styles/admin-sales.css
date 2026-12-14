@@ -154,3 +154,9 @@ button.sales-task { cursor: pointer; }
 .sales-discount-code code { color: #fff; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .sales-discount-code .sales-button { background: #292650; border-color: #494573; color: #fff; }
 .sales-discount-code p { flex-basis: 100%; color: #d1cfee; margin: 0; font-size: 13px; line-height: 1.6; }
+
+.sales-team-performance-head > h2 { flex-basis: 100%; }
+.sales-performance-controls { width: 100%; justify-content: flex-start; padding: 16px; border: 1px solid #dddafc; border-radius: 12px; background: #f7f6ff; }
+.sales-performance-controls .sales-field :is(select,input) { min-height: 46px; font-size: 14px; font-weight: 600; }
+.sales-performance-controls > .sales-button { font-weight: 700; min-height: 46px; }
+@media(max-width: 600px) { .sales-performance-controls .sales-field { flex: 1 1 140px; } }

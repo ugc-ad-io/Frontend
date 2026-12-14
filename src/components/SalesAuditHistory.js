@@ -20,13 +20,13 @@ const FIELDS = {
   masked: 'Private data masked', commission_percent: 'Commission rate', percent: 'Platform fee discount',
   inactivity_days: 'Follow-up inactivity window', dormant_days: 'No-recharge alert after',
   low_wallet_amount: 'Low-wallet threshold', reference: 'Payment reference', paid_date: 'Payment date',
-  amount: 'Amount', adjustment: 'Adjustment', month: 'Target month', period: 'Performance period',
+  source: 'Lead source', from_date: 'From date', to_date: 'To date', amount: 'Amount', adjustment: 'Adjustment', month: 'Target month', period: 'Performance period',
   status: 'Lead stage', notes: 'Notes', next_follow_up: 'Next follow-up', lost_reason: 'Lost reason',
   last_activity_at: 'Last follow-up', last_activity_kind: 'Follow-up type',
   last_activity_message: 'Follow-up note', updated_at: 'Updated on',
 };
 const LABELS = {
-  weekly: 'This week', monthly: 'This month', quarterly: 'This quarter', submitted: 'Submitted',
+  all_time: 'All time', custom: 'Custom dates', referral: 'Referral', past_client: 'Past client', cold_outreach: 'Cold outreach', event: 'Event', weekly: 'This week', monthly: 'This month', quarterly: 'This quarter', submitted: 'Submitted',
   contacted: 'Contacted', demo_done: 'Demo done', signed_up: 'Signed up', approved: 'Approved',
   first_recharge: 'First recharge', repeat_recharge: 'Repeat recharge', lost: 'Lost',
 };

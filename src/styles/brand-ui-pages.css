@@ -22,6 +22,8 @@
 .bui-nowrap{white-space:nowrap}
 .bui-strong{font-weight:600;font-variant-numeric:tabular-nums;color:var(--bui-ink)}
 .bui-right{text-align:right;white-space:nowrap}
+.bui-table--camp .bui-status{height:auto;min-height:22px;box-sizing:border-box;padding:4px 9px;line-height:1.35;vertical-align:middle;white-space:normal}
+.bui-table--camp .bui-cta{justify-content:center}
 .bui-cell{display:flex;align-items:center;gap:14px}
 .bui-cell--sm{gap:10px}
 .bui-cell-t{font-weight:600;color:var(--bui-ink)}

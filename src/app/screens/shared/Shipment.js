@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Package, Truck, AlertTriangle, ClipboardList, WifiOff, RefreshCw, Info, Paperclip, X, Play, Check } from 'lucide-react';
+import { Package, Truck, AlertTriangle, WifiOff, RefreshCw, Info, Paperclip, X, Play } from 'lucide-react';
+import AppShippingLabel, { isPreparingShipment, isAwaitingLabel, packingSteps } from '../../../components/AppShippingLabel';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
@@ -31,7 +32,7 @@ const lookupPincode = async (pin) => {
 };
 const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height: '', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '' };
 
-function nextStepsFor({ isCreator, isBusiness, status }) {
+function nextStepsFor({ isCreator, isBusiness, status, shipment }) {
   if (isCreator) {
     return status === 'received'
       ? ['Create the content exactly as described in the brief.', 'Submit your work for review from "My Active Work".', 'Wait for the brand to approve it - your payment is released on approval.']
@@ -39,7 +40,7 @@ function nextStepsFor({ isCreator, isBusiness, status }) {
   }
   if (isBusiness) {
     if (status === 'received') return ['The creator has received the product.', 'Wait for them to submit the content, then review it.', 'Approve the work to release payment, or request changes.'];
-    if (status === 'requested') return ['Your shipment request has been submitted.', 'Our team is preparing your pre-paid shipping label.', 'Tracking will appear here once the package is dispatched.'];
+    if (isPreparingShipment(shipment)) return packingSteps(shipment);
     return ['The product is on its way to the creator.', 'Wait for the creator to confirm receipt.', 'Tracking updates will appear here as the courier scans the package.'];
   }
   return null;
@@ -110,9 +111,8 @@ export default function Shipment() {
   const status = String(shipment?.status || '').toLowerCase();
   // A shipment only counts as real once a label/tracking exists or it is actually moving; a stale empty record still needs shipping.
   const hasReal = !!shipment && (!!shipment.requested || !!shipment.tracking_number || !!shipment.label_url || MOVING.includes(status));
-  const awaitingLabel = status === 'requested' && !shipment?.label_url && !shipment?.tracking_number;
-  const steps = nextStepsFor({ isCreator, isBusiness, status });
-  const checklist = shipment?.shipment_checklist || {};
+  const awaitingLabel = isAwaitingLabel(shipment);
+  const steps = nextStepsFor({ isCreator, isBusiness, status, shipment });
 
   return (
     <AppShell back={back} title="Shipment" subtitle={campaign.title} tabs={false}>
@@ -133,32 +133,17 @@ export default function Shipment() {
             </div>
           </section>
 
-          {awaitingLabel && (
-            <div className="ap-sm-note">
-              <ClipboardList size={20} />
-              <div><strong>Shipment requested</strong><p>Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</p></div>
-            </div>
-          )}
-
           <section className="ap-card ap-sm-kv">
             <h3>Tracking</h3>
             <dl>
               <div><dt>Tracking number</dt><dd>{shipment.tracking_number || '-'}</dd></div>
               {shipment.courier_name && <div><dt>Courier</dt><dd>{shipment.courier_name}</dd></div>}
               {shipment.expected_delivery && <div><dt>Expected delivery</dt><dd>{new Date(shipment.expected_delivery).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>}
-              {shipment.label_url && isBusiness && <div><dt>Shipping label</dt><dd><a href={mediaUrl(shipment.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></dd></div>}
               {shipment.courier_slip && <div><dt>Courier slip</dt><dd><a href={mediaUrl(shipment.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></dd></div>}
             </dl>
           </section>
 
-          <section className="ap-card ap-sm-kv">
-            <h3>Shipment checklist</h3>
-            <ul className="ap-sm-check">
-              {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, label]) => (
-                <li key={k} className={checklist[k] ? 'is-on' : ''}><i>{checklist[k] && <Check size={12} strokeWidth={3} />}</i>{label}</li>
-              ))}
-            </ul>
-          </section>
+          {isBusiness && <div className="ap-card"><AppShippingLabel shipment={shipment} resolveUrl={mediaUrl} /></div>}
 
           {shipment.unboxing_video && (
             <section className="ap-card ap-sm-row">
@@ -268,7 +253,7 @@ function ShipSheet({ campaignId, onClose, onDone }) {
       )}
     >
       <form id="ap-sm-ship" className="ap-sm-form" onSubmit={submit}>
-        <div className="ap-sm-info"><Info size={16} /><span>Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator’s delivery address is handled securely - you don’t need it.</span></div>
+        <div className="ap-sm-info"><Info size={16} /><span>Enter the product details and your pickup address. The admin will generate a shipping label for you to print and paste on the package before pickup. The creator’s delivery address is handled securely.</span></div>
         <label className="ap-label">Product description
           <input className="ap-input" required placeholder="e.g. Skincare gift box" value={form.description} onChange={(e) => set('description', e.target.value)} />
         </label>

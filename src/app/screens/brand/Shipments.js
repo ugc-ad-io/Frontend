@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, Info, Package } from 'lucide-react';
+import { AlertTriangle, Info, Package } from 'lucide-react';
+import AppShippingLabel, { isPreparingShipment, isAwaitingLabel, packingSteps } from '../../../components/AppShippingLabel';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
@@ -32,7 +33,7 @@ const hasRealShipment = (s) => !!s && (
   !!s.requested || !!s.tracking_number || !!s.label_url
   || ['requested', 'awaiting_pickup', 'label_generated', 'shipped', 'in_transit', 'delivered', 'received'].includes(String(s.status || '').toLowerCase())
 );
-const awaitingLabel = (s) => String(s?.status || '').toLowerCase() === 'requested' && !s?.label_url && !s?.tracking_number;
+const awaitingLabel = isAwaitingLabel;
 
 // Resolve a 6-digit Indian PIN to { city, state } via India Post so City/State always match the Pincode.
 const lookupPincode = async (pin) => {
@@ -119,7 +120,7 @@ function ShipSheet({ row, onClose, onDone }) {
       <form id="ap-ship-form" onSubmit={submit}>
         <div className="ap-wk-info">
           <Info size={16} />
-          <span>Enter the product and your pickup address. Our team prepares a pre-paid label and sends it to the creator. Their delivery address stays private - you don’t need it.</span>
+          <span>Enter the product and your pickup address. The admin will generate a shipping label for you to print and paste on the package before pickup. The creator’s delivery address stays private.</span>
         </div>
         <label className="ap-wk-field">What you’re sending
           <input className="ap-input" required placeholder="e.g. Skincare gift box" value={form.description} onChange={(e) => set('description', e.target.value)} />
@@ -172,7 +173,6 @@ function ShipSheet({ row, onClose, onDone }) {
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
   const real = hasRealShipment(ship);
   const status = statusOf(ship);
-  const checklist = ship?.shipment_checklist || {};
   return (
     <BottomSheet
       open
@@ -188,24 +188,14 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
         </div>
       ) : (
         <>
-          {awaitingLabel(ship) && (
-            <div className="ap-wk-info"><Package size={16} /><span><strong>Shipment requested.</strong> Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</span></div>
-          )}
           <div className="ap-wk-kv" style={{ marginTop: 6 }}>
             <div><span>Status</span><b>{awaitingLabel(ship) ? 'Awaiting label' : String(ship.status || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</b></div>
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}
-            {ship.label_url ? <div><span>Shipping label</span><a className="ap-link" href={assetUrl(ship.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}
           </div>
-          {ship.shipment_checklist ? (
-            <div className="ap-wk-checklist" aria-label="Shipment checklist">
-              {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, l]) => (
-                <span key={k} className={checklist[k] ? '' : 'is-off'}><Check size={16} /> {l}</span>
-              ))}
-            </div>
-          ) : null}
+          <AppShippingLabel shipment={ship} resolveUrl={assetUrl} />
           {ship.unboxing_video ? (
             <div style={{ marginTop: 12 }}>
               <div className="ap-label" style={{ marginBottom: 6 }}>Unboxing video</div>
@@ -215,14 +205,17 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
           {ship.dispute ? (
             <div className="ap-wk-warn" role="alert"><AlertTriangle size={16} /><span><strong>Dispute reported.</strong> {ship.dispute.reason}</span></div>
           ) : null}
-          <div className="ap-wk-info" style={{ marginTop: 12 }}>
+          {isPreparingShipment(ship) ? (
+            <section style={{ marginTop: 16 }} data-testid="next-steps">
+              <h3 className="ap-label">What to do next</h3>
+              <ol>{packingSteps(ship).map((step) => <li key={step} style={{ marginBottom: 8, fontSize: 14, lineHeight: 1.5 }}>{step}</li>)}</ol>
+            </section>
+          ) : <div className="ap-wk-info" style={{ marginTop: 12 }}>
             <Info size={16} />
             <span>{status === 'delivered'
               ? 'The creator has received the product. Wait for them to submit the content, then review it and approve to release payment.'
-              : awaitingLabel(ship)
-                ? 'Our team is preparing your label. You will see the tracking ID here once the package is dispatched.'
-                : 'The product is on its way. Wait for the creator to confirm receipt; tracking updates appear here as the courier scans the package.'}</span>
-          </div>
+              : 'The product is on its way. Wait for the creator to confirm receipt; tracking updates appear here as the courier scans the package.'}</span>
+          </div>}
         </>
       )}
     </BottomSheet>
@@ -363,7 +356,7 @@ export default function BrandShipmentsApp() {
                     const pill = st === 'delivered' ? { t: 'Delivered', c: 'ap-pill--ok' }
                       : st === 'transit' ? { t: 'In transit', c: '' }
                         : !r.creatorId ? { t: 'Awaiting creator', c: 'ap-pill--muted' }
-                          : awaitingLabel(s) ? { t: 'Pickup requested', c: 'ap-pill--warn' } : { t: 'Ready to ship', c: 'ap-pill--warn' };
+                          : awaitingLabel(s) ? { t: 'Awaiting label', c: 'ap-pill--warn' } : real ? { t: 'Awaiting pickup', c: 'ap-pill--warn' } : { t: 'Ready to ship', c: 'ap-pill--warn' };
                     const eta = s?.expected_delivery ? fmtDate(s.expected_delivery) : '';
                     const courier = s?.courier || s?.courier_name;
                     return (

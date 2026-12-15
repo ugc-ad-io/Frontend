@@ -317,48 +317,6 @@ a, button, [role="button"], input, select, textarea, label, summary {
     }
 }
 
-/* "A new version is available" bar (created by src/index.js when a new service worker is
-   waiting). Sits above the 80px mobile bottom controls and the home-bar inset. */
-.pwa-update {
-    position: fixed;
-    left: 50%;
-    bottom: calc(var(--space-6) + 48px + var(--sa-bottom));
-    transform: translateX(-50%);
-    z-index: 2147483000;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2) var(--space-3);
-    width: max-content;
-    max-width: calc(100vw - 2 * var(--space-4));
-    padding: var(--space-3) var(--space-4);
-    border-radius: 14px;
-    background: #0a0a47;
-    color: #fff;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    font: 600 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-.pwa-update span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.pwa-update button {
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border: 0;
-    border-radius: 10px;
-    background: #fff;
-    color: #0a0a47;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.pwa-update .pwa-update__later {
-    background: transparent;
-    color: rgba(255, 255, 255, 0.8);
-}
-
 
 /* ── Installed-app / phone fixes for the shared creator + brand shell ────────────────
    These sit here (not in creator-marketplace.css) so they apply to every page that uses

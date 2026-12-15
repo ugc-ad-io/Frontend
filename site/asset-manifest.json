@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.f27a7c31.css",
-    "main.js": "/static/js/main.3753dd25.js",
+    "main.js": "/static/js/main.522fcafb.js",
     "static/css/1664.854ff690.chunk.css": "/static/css/1664.854ff690.chunk.css",
     "static/js/1664.c7cfce59.chunk.js": "/static/js/1664.c7cfce59.chunk.js",
     "static/css/2736.854ff690.chunk.css": "/static/css/2736.854ff690.chunk.css",
@@ -121,7 +121,7 @@
     "static/css/9924.8b7c69e0.chunk.css": "/static/css/9924.8b7c69e0.chunk.css",
     "static/js/9924.f3ba91d3.chunk.js": "/static/js/9924.f3ba91d3.chunk.js",
     "static/css/9337.e293e0b6.chunk.css": "/static/css/9337.e293e0b6.chunk.css",
-    "static/js/9337.4e61d1be.chunk.js": "/static/js/9337.4e61d1be.chunk.js",
+    "static/js/9337.a6c24c88.chunk.js": "/static/js/9337.a6c24c88.chunk.js",
     "static/css/3271.7e3c1563.chunk.css": "/static/css/3271.7e3c1563.chunk.css",
     "static/js/3271.b08e99ad.chunk.js": "/static/js/3271.b08e99ad.chunk.js",
     "static/css/6467.d55ec4bf.chunk.css": "/static/css/6467.d55ec4bf.chunk.css",
@@ -269,6 +269,6 @@
   },
   "entrypoints": [
     "static/css/main.f27a7c31.css",
-    "static/js/main.3753dd25.js"
+    "static/js/main.522fcafb.js"
   ]
 }

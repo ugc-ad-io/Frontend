@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import { uploadMedia } from '../../../utils/upload';
 import Orders from './Orders';
-import { roomProgress, groupDeals, getPrimaryActionConfig, toChangeItems, parseChange, briefGroups } from './orderLogic';
+import { hasShipping, roomProgress, groupDeals, getPrimaryActionConfig, toChangeItems, parseChange, briefGroups } from './orderLogic';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -115,4 +115,14 @@ Colour: black`);
   expect(g.map((x) => x.title)).toEqual(['Product', 'Message & audience', 'What to deliver', 'Avoid', 'Other details']);
   expect(g[2].items[0]).toEqual({ label: 'Deliverables', lines: ['1. 1 x Reel (9:16)'] });
   expect(JSON.stringify(g)).not.toContain('hidden');
+});
+
+
+it.each(['digital', 'service', 'other'])('does not ask for shipping on a %s brief with stale flags', (product_type) => {
+  const d = deal('digital', 'Received - Content in Progress', {
+    campaign: { product_type, requires_shipment: true }, shipment: { required: true },
+  });
+  expect(hasShipping(d)).toBe(false);
+  expect(roomProgress(d).labels).not.toContain('Product');
+  expect(getPrimaryActionConfig(d, {}, false).label).not.toMatch(/address|shipment|receipt/i);
 });

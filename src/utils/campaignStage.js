@@ -1,17 +1,23 @@
-// Campaign lifecycle shown as a 6-step bar (design boards 01 / 04 / 05).
+// Full lifecycle indices stay stable for status pills and actions.
 export const STAGE_LABELS = ['Brief', 'Bids', 'Shipped', 'Filming', 'Review', 'Done'];
+
+export const campaignRequiresShipment = (c = {}) => {
+  const productType = String(c.product_type || '').trim().toLowerCase();
+  if (['digital', 'service', 'other'].includes(productType)) return false;
+  return productType === 'physical' || c.requires_shipment === true || c.shipment_required === true || c.shipment_option === 'yes';
+};
 
 const has = (v) => Array.isArray(v) ? v.length > 0 : Boolean(v);
 
-// Keep one timeline across every brand surface. Digital briefs pass the shipping step automatically.
-export const stageLabelsFor = () => STAGE_LABELS;
+// Non-physical briefs have no shipping step, including drafts.
+export const stageLabelsFor = (requiresShip) => requiresShip ? STAGE_LABELS : STAGE_LABELS.filter((label) => label !== 'Shipped');
 // Position of a full 6-step index (idx) inside the labels that are actually shown.
-export const stageIndexFor = (idx) => idx;
+export const stageIndexFor = (idx, requiresShip) => requiresShip || idx < 2 ? idx : Math.max(2, idx - 1);
 
 // `shipped` is true once a tracking record exists for the hired creator; callers that
 // haven't loaded shipments pass undefined and a shipping campaign sits on "Shipped".
 export function campaignStage(c, shipped) {
-  const requiresShip = Boolean(c.requires_shipment || c.shipment_required || c.shipment_option === 'yes');
+  const requiresShip = campaignRequiresShipment(c);
   const hired = has(c.selected_creator) || has(c.selected_creators);
   const status = c.brand_status || c.status;
   let idx = 0;
@@ -22,6 +28,7 @@ export function campaignStage(c, shipped) {
   else if (hired) idx = requiresShip && !shipped ? 2 : 3;
   else if ((c.bids || []).length > 0) idx = 1;
   if (Number.isInteger(c.progress_stage) && !['draft', 'pending_approval', 'rejected', 'paused', 'cancelled', 'banned', 'awaiting_brand_confirmation'].includes(status)) idx = c.progress_stage;
+  if (!requiresShip && idx === 2) idx = hired ? 3 : 1;
   // idx stays the full 6-step position (pills / CTAs rely on it); labels / shownIdx / step / total are what to draw.
   const labels = stageLabelsFor(requiresShip);
   const shownIdx = stageIndexFor(idx, requiresShip);

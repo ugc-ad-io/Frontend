@@ -16,7 +16,7 @@ import CampaignHiringHold from '../../../components/CampaignHiringHold';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { findCreatorDeal, getDealMessages } from '../../../utils/dealMessages';
 import { downloadDeliverable } from '../../../utils/downloadDeliverable';
-import { campaignPill, campaignStage, stageLabelsFor, stageIndexFor } from '../../../utils/campaignStage';
+import { campaignPill, campaignStage, stageLabelsFor, stageIndexFor, campaignRequiresShipment } from '../../../utils/campaignStage';
 import { draftTotalBudget } from '../../../utils/budgetLabel';
 import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../../../utils/campaignCreators';
 import { creatorFirstName } from '../../../utils/displayName';
@@ -474,7 +474,7 @@ function CampaignDetail() {
   const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
   const shippingAllowed = !['rejected', 'cancelled', 'banned'].includes(campaign.status) && campaign.booking_status !== 'declined';
-  const requiresShipHere = Boolean(campaign.requires_shipment || campaign.shipment_required || campaign.shipment_option === 'yes');
+  const requiresShipHere = campaignRequiresShipment(campaign);
   const stageLabels = stageLabelsFor(requiresShipHere);
   const dealIdxNow = deal ? dealStateIndex(deal.current_state) : -1;
   const baseStage = campaignStage(campaign, shipped);

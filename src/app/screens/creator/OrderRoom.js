@@ -22,7 +22,7 @@ import AppShell from '../../shell/AppShell';
 import { BookingPanel, DeliverSheet, ReceiptSheet, AddressSheet, ChangesVideoSheet, ProblemSheet } from './OrderSheets';
 import {
   API, assetUrl, initial, dealBrand, dealTitle, escrowAmount, getState, isState, isDamageState, isCancelledDeal,
-  getPrimaryActionConfig, roomProgress, hoursText, uploadStage, getRequiredAssets, missingAssets, toChangeItems, parseChange,
+  getPrimaryActionConfig, roomProgress, hasShipping, hoursText, uploadStage, getRequiredAssets, missingAssets, toChangeItems, parseChange,
   revisionVideoInfo, versionStatusMeta, formatDateTime, formatDate, pillClass, loadErrorText, briefGroups,
 } from './orderLogic';
 import './orders.css';
@@ -397,7 +397,7 @@ export default function OrderRoom() {
   const logo = deal?.brand?.logo_url;
   const status = orderStatus(deal);
   const due = dueLabel(deal);
-  const ships = Boolean(deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment);
+  const ships = hasShipping(deal);
   const progress = roomProgress(deal, ships);
   const escrow = deal.escrow || {};
   const net = creatorNetPayable(escrow, escrowAmount(deal));

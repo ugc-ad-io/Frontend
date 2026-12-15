@@ -1,4 +1,4 @@
-import { campaignStage, campaignPill, STAGE_LABELS } from './campaignStage';
+import { campaignStage, campaignPill, campaignRequiresShipment, STAGE_LABELS } from './campaignStage';
 
 const hiredCreator = [{ id: 'cr1' }];
 
@@ -28,26 +28,36 @@ describe('campaignStage', () => {
     expect(campaignStage(c, true).label).toBe('Filming');
   });
 
-  it('digital products share the same six steps and pass shipping automatically', () => {
+  it('digital products omit shipping from their timeline', () => {
     const c = { status: 'in_progress', requires_shipment: false, selected_creators: hiredCreator };
     const s = campaignStage(c);
-    expect(s.labels).toEqual(STAGE_LABELS);
+    expect(s.labels).toEqual(['Brief', 'Bids', 'Filming', 'Review', 'Done']);
     expect(s.label).toBe('Filming');
-    expect(s.step).toBe(4);
-    expect(s.total).toBe(6);
-    expect(s.shownIdx).toBe(3);
+    expect(s.step).toBe(3);
+    expect(s.total).toBe(5);
+    expect(s.shownIdx).toBe(2);
     expect(campaignPill(c).text).toBe('In progress');
   });
 
-  it('review and done land on the same positions for digital and physical briefs', () => {
+  it('review and done use the shortened nonphysical timeline', () => {
     expect(campaignStage({ status: 'work_submitted' }).label).toBe('Review');
-    expect(campaignStage({ status: 'work_submitted' }).step).toBe(5);
+    expect(campaignStage({ status: 'work_submitted' }).step).toBe(4);
     expect(campaignStage({ status: 'completed' }).label).toBe('Done');
-    expect(campaignStage({ status: 'completed' }).step).toBe(6);
+    expect(campaignStage({ status: 'completed' }).step).toBe(5);
   });
 
   it('bids and brief stay the same for both kinds of campaign', () => {
     expect(campaignStage({ status: 'active', bids: [{}] }).label).toBe('Bids');
     expect(campaignStage({ status: 'draft' }).label).toBe('Brief');
   });
+});
+
+
+it.each(['digital', 'service', 'other', ' Digital '])('ignores stale shipping flags for %s products', (product_type) => {
+  const campaign = { product_type, requires_shipment: true, shipment_required: true, shipment_option: 'yes', selected_creator: 'creator', status: 'in_progress', progress_stage: 2 };
+  expect(campaignRequiresShipment(campaign)).toBe(false);
+  expect(campaignStage(campaign).labels).not.toContain('Shipped');
+  expect(campaignStage(campaign).label).toBe('Filming');
+  expect(campaignPill(campaign).text).toBe('In progress');
+  expect(campaignStage({ ...campaign, status: 'draft' }).labels).not.toContain('Shipped');
 });

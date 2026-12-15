@@ -38,7 +38,7 @@ import '../styles/brand-mobile.css';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-pages.css';
 import '../styles/brand-ui-detail.css';
-import { campaignStage, campaignPill, stageLabelsFor, stageIndexFor } from '../utils/campaignStage';
+import { campaignStage, campaignPill, stageLabelsFor, stageIndexFor, campaignRequiresShipment } from '../utils/campaignStage';
 import EmptyState from '../components/EmptyState';
 import { budgetLabel, draftTotalBudget } from '../utils/budgetLabel';
 import { selectedCreators, creatorsWanted, slotsLeft, bidSplitLabel, isCampaignOnHold } from '../utils/campaignCreators';
@@ -451,8 +451,10 @@ export default function BrandCampaignDetail() {
     const rec = deal?.receipt || {};
     const defs = [
       { label: 'Brief Sent', date: campaign?.createdAt || campaign?.created_at, done: true },
-      { label: 'Product Shipped', date: ship.shipped_at, done: idx >= 1 },
-      { label: 'Product Received', date: rec.received_at, done: idx >= 3 },
+      ...(campaignRequiresShipment(campaign || {}) ? [
+        { label: 'Product Shipped', date: ship.shipped_at, done: idx >= 1 },
+        { label: 'Product Received', date: rec.received_at, done: idx >= 3 },
+      ] : []),
       { label: 'Content Submitted', date: campaign?.work_submission?.submitted_at, done: idx >= 4 },
       { label: 'Under Review', date: null, done: idx >= 5 },
       { label: 'Completed', date: deal?.escrow?.released_at, done: idx >= 6 },
@@ -720,7 +722,7 @@ export default function BrandCampaignDetail() {
   const dealIdxNow = deal ? dealStateIndex(deal.current_state) : -1;
   const baseStage = campaignStage(campaign, shipped);
   const stageIdx = baseStage.idx;
-  const requiresShipHere = Boolean(campaign.requires_shipment || campaign.shipment_required || campaign.shipment_option === 'yes');
+  const requiresShipHere = campaignRequiresShipment(campaign);
   const stageLabels = stageLabelsFor(requiresShipHere);
   const shownStageIdx = stageIndexFor(stageIdx, requiresShipHere);
   const heroThumb = campaign.image_url || campaign.product_image || (campaign.product_images || [])[0] || campaign.cover_image || campaign.brand_logo_url || campaign.brand_logo;
@@ -1001,7 +1003,7 @@ export default function BrandCampaignDetail() {
                     </div>
                   ))}
                 </div>
-                {(campaign.requires_shipment || ship.required) && unboxingUrl && (
+                {requiresShipHere && unboxingUrl && (
                   <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--mt" onClick={() => setVideoModal({ src: unboxingUrl, title: 'Unboxing Video' })}><Play size={13} /> Unboxing video</button>
                 )}
                 {turn && (
@@ -1199,7 +1201,7 @@ export default function BrandCampaignDetail() {
 
       {/* Same shipment drawer the dashboard uses — reload on close so the panel's
           tracking id / courier reflect whatever was just entered. */}
-      {shippingAllowed && shipmentOpen && (
+      {shippingAllowed && requiresShipHere && shipmentOpen && (
         <PageModal drawer maxWidth={560} onClose={() => { setShipmentOpen(false); load(); }}>
           <ShipmentTracking
             embedCampaignId={campaign.id || campaign._id}

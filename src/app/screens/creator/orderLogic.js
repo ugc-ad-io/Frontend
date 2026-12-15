@@ -1,3 +1,4 @@
+import { campaignRequiresShipment } from '../../../utils/campaignStage';
 // Pure order/deal helpers shared by the phone Orders list and Order room.
 // Ported 1:1 from src/pages/MyDealsPage.js + MyDealsHubPage.js so both layers follow the same rules.
 import { orderStatus, isPaidDeal, isInReview, isOfferPending } from '../../../utils/orderUi';
@@ -59,7 +60,7 @@ export function rowAction(d) {
   return { label: 'View', soft: true };
 }
 
-export const hasShipping = (deal) => Boolean(deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment);
+export const hasShipping = (deal) => campaignRequiresShipment({ ...deal?.campaign, requires_shipment: deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment });
 
 // Six-step progress (Selected / Product / Film / Deliver / Review / Paid). `fill`: 1 done, 0.5 current, 0 todo.
 export function roomProgress(deal, ships = hasShipping(deal)) {
@@ -134,7 +135,7 @@ export function getPrimaryActionConfig(deal, uploads, submitting) {
     };
   }
   if (isState(deal, 'Accepted - Awaiting Shipment')) {
-    const needsShipping = deal?.shipment?.required || deal?.campaign?.requires_shipment;
+    const needsShipping = hasShipping(deal);
     if (needsShipping) {
       if (deal?.shipment?.creator_address_confirmed) return { label: 'Delivery Address Submitted', disabled: true, type: 'ship_address_done' };
       return { label: 'Confirm Delivery Address', disabled: false, type: 'ship_address' };

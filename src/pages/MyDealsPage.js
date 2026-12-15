@@ -33,7 +33,7 @@ import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import { openSupportTicket } from '../utils/supportEvents';
 import VideoReviewModal from '../components/VideoReviewModal';
 // Shared with the app's creator Orders screen: reads the brand's pinned timestamps.
-import { toChangeItems, parseChange, tsToSeconds, briefGroups } from '../app/screens/creator/orderLogic';
+import { toChangeItems, parseChange, tsToSeconds, briefGroups, hasShipping as dealHasShipping } from '../app/screens/creator/orderLogic';
 import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { Skeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -270,7 +270,7 @@ function getPrimaryActionConfig(deal, uploads, submitting) {
   // and showing it to the creator as a dead, greyed-out button is just confusing.
   // The creator's real job is to confirm where the product should be sent.
   if (isState(deal, 'Accepted - Awaiting Shipment')) {
-    const needsShipping = deal?.shipment?.required || deal?.campaign?.requires_shipment;
+    const needsShipping = dealHasShipping(deal);
     if (needsShipping) {
       // Once the creator has saved their address there is nothing left for them to do
       // here — the ball is with the brand. Keeping the "Confirm" call-to-action live
@@ -843,10 +843,10 @@ export default function MyDealsPage() {
   ].filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([label, value]) => ({ label, value: String(value) }));
 
   // A deal only shows the Product step if a physical product is being sent.
-  const hasShipping = Boolean(deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment);
+  const hasShipping = dealHasShipping(deal);
   const progress = roomProgress(deal, hasShipping);
   const brandName = deal?.brand?.name || getBrandHandle(deal);
-  const shipmentRequired = deal?.shipment?.required || deal?.campaign?.requires_shipment;
+  const shipmentRequired = dealHasShipping(deal);
   const chatMessages = getDealMessages(deal, 'creator', user?.id);
   // Unread chip = inbound messages (from the brand / system, not the creator's own) that
   // haven't been seen. Focusing the composer marks everything seen (persisted per deal in

@@ -17,7 +17,7 @@ import { loadCreatorDeal } from '../../../utils/creatorDeals';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { uploadMedia, MAX_UPLOAD_MB } from '../../../utils/upload';
 import { getDealMessages } from '../../../utils/dealMessages';
-import { inr, brandTile, orderStatus, dueLabel, shortDate } from '../../../utils/orderUi';
+import { inr, brandTile, orderStatus, dueLabel, shortDate, isOfferPending } from '../../../utils/orderUi';
 import AppShell from '../../shell/AppShell';
 import { BookingPanel, DeliverSheet, ReceiptSheet, AddressSheet, ChangesVideoSheet, ProblemSheet } from './OrderSheets';
 import {
@@ -400,7 +400,8 @@ export default function OrderRoom() {
   const ships = hasShipping(deal);
   const progress = roomProgress(deal, ships);
   const escrow = deal.escrow || {};
-  const net = creatorNetPayable(escrow, escrowAmount(deal));
+  const pendingOffer = isOfferPending(deal);
+  const net = creatorNetPayable(pendingOffer ? { creator_commission_percent: escrow.creator_commission_percent } : escrow, escrowAmount(deal));
   const versions = deal?.content_submission?.versions || [];
   const lastVersion = versions.length ? versions[versions.length - 1] : null;
   const revision = deal?.revision_tracker || {};
@@ -451,7 +452,7 @@ export default function OrderRoom() {
   else if (inRevision) hero = null;
   else if (primary.type === 'passive') hero = { eyebrow: 'In progress', title: primary.label, sub: deal?.active_party === 'brand' ? `Waiting for ${brandName}.` : '' };
 
-  const payNote = isPaid ? (payoutDate ? `Paid ${payoutDate}.` : 'Payment complete.')
+  const payNote = pendingOffer ? 'Proposed terms. Payment is confirmed after the offer is accepted.' : isPaid ? (payoutDate ? `Paid ${payoutDate}.` : 'Payment complete.')
     : isApproved ? 'Approved. Your payout is being processed.'
     : inRevision ? `Paid after ${brandName} approves the new version.`
     : inReview ? `Paid when ${brandName} approves, or automatically if they do not reply.`
@@ -731,10 +732,10 @@ export default function OrderRoom() {
         <section className="ap-or-c">
           <div className="ap-or-c-h"><b>Payment</b></div>
           <div className="ap-or-kv">
-            <div><span>Order price</span><span>{inr(escrow.held_amount || escrowAmount(deal))}</span></div>
+            <div><span>{pendingOffer ? 'Proposed price' : 'Order price'}</span><span>{inr(escrowAmount(deal))}</span></div>
             {deductions.map((x) => <div key={x.label}><span>{x.label}</span><span>-{inr(x.amount)}</span></div>)}
-            <div><span>Status</span><span>{escrow.status === 'released' ? 'Released' : escrow.status === 'on_hold' ? 'On hold' : 'Held safely'}</span></div>
-            <div className="tot"><span>{isPaid ? 'You got' : 'You get'}</span><span>{inr(net)}</span></div>
+            <div><span>Status</span><span>{pendingOffer ? 'Awaiting acceptance' : escrow.status === 'released' ? 'Released' : escrow.status === 'on_hold' ? 'On hold' : 'Held safely'}</span></div>
+            <div className="tot"><span>{pendingOffer ? 'Estimated payout' : isPaid ? 'You got' : 'You get'}</span><span>{inr(net)}</span></div>
           </div>
           <div className="ap-or-note">{payNote}</div>
           {isPaid && <button type="button" className="ap-or-btn ap-or-btn--ghost ap-or-btn--block" style={{ marginTop: 12 }} onClick={archive}><Archive size={16} /> Archive order</button>}

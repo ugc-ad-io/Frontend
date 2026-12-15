@@ -1,6 +1,14 @@
 import { isOfferPending, orderStatus } from './orderUi';
 import { roomProgress, getPrimaryActionConfig } from '../app/screens/creator/orderLogic';
 
+test('legacy counter booking cannot show filming or unlock delivery', () => {
+  const deal = { current_state: 'Received - Content in Progress', can_submit_content: true,
+    campaign: { booking_status: 'price_revision' } };
+  expect(orderStatus(deal).label).toBe('Counteroffer pending');
+  expect(roomProgress(deal, false).fill[1]).toBe(0);
+  expect(getPrimaryActionConfig(deal, {}, false).type).toBe('passive');
+});
+
 test.each(['Awaiting Brand Response', 'Received - Content in Progress'])(
   'pending counter takes precedence over %s', (current_state) => {
     const deal = { current_state, can_submit_content: true,

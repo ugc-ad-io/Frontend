@@ -109,7 +109,7 @@ export default function VideoReviewModal({
 
   const feeNotice = revisionFeeNotice({ freeRemaining, nextFee, paidFee });
 
-  const ordered = [...comments].sort((a, b) => a.timestamp_seconds - b.timestamp_seconds);
+  const ordered = readOnly ? comments : [...comments].sort((a, b) => (a.timestamp_seconds ?? Infinity) - (b.timestamp_seconds ?? Infinity));
 
   // Resolve the chosen deadline to an ISO timestamp. Custom must be a valid future date.
   const deadlineAt = (() => {
@@ -209,7 +209,7 @@ export default function VideoReviewModal({
           </div>
 
           {readOnly && (
-            <div className="vrm-free">Tap a timestamp to jump to the exact moment the brand marked for a change.</div>
+            <div className="vrm-free">Numbered video markers match the changes below. General changes apply to the whole video and have no marker.</div>
           )}
           {!readOnly && feeNotice && (
             <div className={feeNotice.kind === 'free' ? 'vrm-free' : 'vrm-fee'}>{feeNotice.text}</div>
@@ -229,8 +229,9 @@ export default function VideoReviewModal({
                   ? 'The brand left no timestamped notes on this video.'
                   : 'Play the video, pause where you want a change, and type below - your note is pinned to that moment.'}</small>
               </div>
-            ) : ordered.map((c) => (
+            ) : ordered.map((c, i) => (
               <div className="vrm-c" key={c.id}>
+                {readOnly && <span aria-label={`Change ${i + 1}`}>{i + 1}.</span>}
                 {c.timestamp_seconds != null ? (
                   <button type="button" className="vrm-c-ts" onClick={() => seek(c.timestamp_seconds)}>
                     {fmtTs(c.timestamp_seconds)}

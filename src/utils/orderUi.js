@@ -18,6 +18,8 @@ export function brandTile(name) {
 
 // Short, single-line status for a deal (list pill + room header): { label, tone }.
 export const isOfferPending = (deal) => Boolean(deal?.private_offer?.pending)
+  || ['pending_creator', 'price_revision'].includes(deal?.campaign?.booking_status)
+  || (!deal?.campaign?.counter_accepted && ['open', 'pending', 'counter'].includes(deal?.private_offer?.card?.status))
   || /awaiting (creator|brand) response/.test(key(deal?.current_state));
 
 export function orderStatus(deal) {
@@ -25,7 +27,7 @@ export function orderStatus(deal) {
   if (s.includes('paid')) return { label: 'Paid', tone: 'ok' };
   if (s.includes('cancel')) return { label: 'Cancelled', tone: 'muted' };
   if (isOfferPending(deal)) return {
-    label: deal?.private_offer?.is_counter || deal?.private_offer?.card?.type === 'counter_offer' || s.includes('awaiting brand')
+    label: deal?.private_offer?.is_counter || deal?.private_offer?.card?.type === 'counter_offer' || deal?.campaign?.booking_status === 'price_revision' || s.includes('awaiting brand')
       ? 'Counteroffer pending' : 'Awaiting you', tone: 'warn',
   };
   if (s.includes('dispute')) return { label: 'Disputed', tone: 'bad' };
@@ -49,6 +51,7 @@ export const isInReview = (d) => /content submitted|approved - payment|raw appro
 
 // "Due in 2 days" / "Due in 5h" / "Overdue" from the backend's deadline_countdown_hours. null when there is nothing to show.
 export function dueLabel(deal) {
+  if (isOfferPending(deal)) return null;
   const h = deal?.deadline_countdown_hours;
   if (typeof h !== 'number' || isPaidDeal(deal) || key(deal?.current_state).includes('cancel')) return null;
   if (deal.active_party === 'creator') {

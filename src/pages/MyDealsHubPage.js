@@ -1,4 +1,5 @@
 import { useLiveEffect } from '../lib/liveUpdates';
+import { creatorOrderAmount } from '../utils/creatorPayment';
 import { useState, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../App';
@@ -6,7 +7,7 @@ import axios from 'axios';
 import { Clock } from 'lucide-react';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
-import { inr, brandTile, orderStatus, dueLabel, isPaidDeal, isInReview, shortDate } from '../utils/orderUi';
+import { inr, brandTile, orderStatus, dueLabel, isPaidDeal, isInReview, shortDate, isOfferPending } from '../utils/orderUi';
 import EmptyState from '../components/EmptyState';
 import { MyBidsContent } from './MyBidsPage';
 import { Skeleton } from '../components/Skeleton';
@@ -55,8 +56,7 @@ const dealBrand = (d) => {
 const dealLogo = (d) => d?.brand?.logo_url || d?.campaign?.brand_logo_url || '';
 const dealTitle = (d) => d?.campaign?.title || 'Untitled campaign';
 const dealId = (d) => d?.deal_id || d?.campaign?.id;
-const dealAmount = (d) =>
-  Number(d?.escrow?.held_amount ?? d?.campaign?.budget_max ?? d?.campaign?.budget_min ?? d?.my_bid?.amount ?? 0);
+const dealAmount = creatorOrderAmount;
 const bookingStatus = (d) => d?.campaign?.booking_status;
 
 // A booking the creator still has to answer (private/direct or custom-priced).
@@ -79,6 +79,7 @@ const stateText = (d) => String(d?.current_state || '').replace(/\s*(?:—|–|-
 
 // The one button on each row: what the creator does next.
 function rowAction(d) {
+  if (isOfferPending(d)) return { label: 'View offer', soft: true };
   const s = stateText(d);
   if (s.includes('revision')) return { label: 'See changes', soft: true };
   if (s.includes('content in progress') || s.includes('edited video due')) return { label: 'Deliver' };
@@ -159,7 +160,7 @@ export default function MyDealsHubPage() {
   const delivered = useMemo(() => live.filter((d) => !isPaidDeal(d) && isInReview(d)), [live]);
   const active = useMemo(() => live.filter((d) => !isPaidDeal(d) && !isInReview(d)), [live]);
 
-  const inEscrow = active.concat(delivered).reduce((sum, d) => sum + dealAmount(d), 0);
+  const inEscrow = active.concat(delivered).filter(d => !isOfferPending(d)).reduce((sum, d) => sum + dealAmount(d), 0);
   const paidOut = completed.reduce((sum, d) => sum + dealAmount(d), 0);
   const needYou = active.filter((d) => d.active_party === 'creator').length;
   const soonest = delivered.map((d) => d.deadline_countdown_hours).filter((h) => typeof h === 'number' && h >= 0).sort((a, b) => a - b)[0];

@@ -1,4 +1,5 @@
 import { campaignRequiresShipment } from '../../../utils/campaignStage';
+import { creatorOrderAmount } from '../../../utils/creatorPayment';
 // Pure order/deal helpers shared by the phone Orders list and Order room.
 // Ported 1:1 from src/pages/MyDealsPage.js + MyDealsHubPage.js so both layers follow the same rules.
 import { orderStatus, isPaidDeal, isInReview, isOfferPending } from '../../../utils/orderUi';
@@ -32,8 +33,8 @@ export function dealBrand(d) {
 export const dealLogo = (d) => d?.brand?.logo_url || d?.campaign?.brand_logo_url || '';
 export const dealTitle = (d) => d?.campaign?.title || 'Untitled campaign';
 export const dealKey = (d) => d?.deal_id || d?.campaign?.id;
-export const dealAmount = (d) => Number(d?.escrow?.held_amount ?? d?.campaign?.budget_max ?? d?.campaign?.budget_min ?? d?.my_bid?.amount ?? 0);
-export const escrowAmount = (d) => Number(d?.escrow?.held_amount ?? d?.escrow?.amount ?? d?.my_bid?.amount ?? 0);
+export const dealAmount = creatorOrderAmount;
+export const escrowAmount = creatorOrderAmount;
 
 // ---- list grouping (hub tabs) -----------------------------------------------
 export const bookingStatus = (d) => d?.campaign?.booking_status;
@@ -52,6 +53,7 @@ export function groupDeals(deals) {
 
 // The one button on each order card: what the creator does next.
 export function rowAction(d) {
+  if (isOfferPending(d)) return { label: 'View offer', soft: true };
   const s = stateKey(d?.current_state);
   if (s.includes('revision')) return { label: 'See changes', soft: true, deliver: true };
   if (s.includes('content in progress') || s.includes('edited video due')) return { label: 'Deliver', deliver: true };

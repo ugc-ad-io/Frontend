@@ -6,7 +6,7 @@ import axios from 'axios';
 import { Clock, Package, RefreshCw, WifiOff } from 'lucide-react';
 import { useAuth } from '../../../App';
 import { useLiveEffect } from '../../../lib/liveUpdates';
-import { inr, brandTile, orderStatus, dueLabel, shortDate } from '../../../utils/orderUi';
+import { inr, brandTile, orderStatus, dueLabel, shortDate, isOfferPending } from '../../../utils/orderUi';
 import AppShell from '../../shell/AppShell';
 import OrderRoom from './OrderRoom';
 import {
@@ -191,7 +191,7 @@ function OrdersList() {
 
   const groups = useMemo(() => groupDeals(deals), [deals]);
   const { active, delivered, completed, requested, cancelled } = groups;
-  const inEscrow = active.concat(delivered).reduce((s, d) => s + dealAmount(d), 0);
+  const inEscrow = active.concat(delivered).filter(d => !isOfferPending(d)).reduce((s, d) => s + dealAmount(d), 0);
   const paidOut = completed.reduce((s, d) => s + dealAmount(d), 0);
   const needYou = active.filter((d) => d.active_party === 'creator').length;
   const nOpen = active.length + delivered.length;

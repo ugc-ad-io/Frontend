@@ -3,6 +3,25 @@ import { createRoot } from 'react-dom/client';
 import VideoReviewModal from './VideoReviewModal';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+test('creator sees all four numbered changes with matching video markers and a general note', async () => {
+  const { host, done } = await setup({ readOnly: true, initialComments: [
+    { id: 'a', text: 'not good frame', timestamp_seconds: 4 },
+    { id: 'b', text: 'water clip', timestamp_seconds: 10 },
+    { id: 'c', text: 'road clip', timestamp_seconds: 13 },
+    { id: 'd', text: 'Note: change required', timestamp_seconds: null },
+  ] });
+  try {
+    const video = host.querySelector('video');
+    Object.defineProperty(video, 'duration', { configurable: true, value: 18 });
+    await act(async () => video.dispatchEvent(new Event('loadedmetadata', { bubbles: true })));
+    expect(host.querySelectorAll('.vrm-c')).toHaveLength(4);
+    expect([...host.querySelectorAll('.vrm-marker')].map(el => el.textContent)).toEqual(['1', '2', '3']);
+    expect([...host.querySelectorAll('.vrm-c [aria-label^="Change"]')].map(el => el.textContent)).toEqual(['1.', '2.', '3.', '4.']);
+    expect(host.querySelectorAll('.vrm-c')[3].textContent).toContain('general');
+    expect(host.querySelectorAll('.vrm-c')[3].textContent).toContain('Note: change required');
+  } finally { await done(); }
+});
+
 function type(el, value) {
   const proto = Object.getPrototypeOf(el);
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);

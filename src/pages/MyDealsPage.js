@@ -1,4 +1,4 @@
-import { creatorNetPayable } from '../utils/creatorPayment';
+import { creatorNetPayable, creatorOrderAmount } from '../utils/creatorPayment';
 import { loadCreatorDeal } from '../utils/creatorDeals';
 import { useLiveEffect } from '../lib/liveUpdates';
 import briefDeliveryLabel from '../utils/briefDeliveryLabel';
@@ -186,7 +186,7 @@ function versionStatusMeta(status) {
 }
 
 function getEscrowAmount(deal) {
-  return Number(deal?.escrow?.held_amount ?? deal?.escrow?.amount ?? deal?.my_bid?.amount ?? 0);
+  return creatorOrderAmount(deal);
 }
 
 function getDealId(deal) {
@@ -908,7 +908,8 @@ export default function MyDealsPage() {
   const onBar = () => (primaryAction.type === 'content' ? handleHeroPrimary() : primaryAction.type === 'add_evidence' ? handleAddEvidenceClick() : handlePrimaryAction());
   const barDisabled = primaryAction.type === 'content' ? submitting : primaryAction.disabled;
 
-  const payNote = isPaid ? (payoutDate ? `Paid ${payoutDate}.` : 'Payment complete.')
+  const pendingOffer = isOfferPending(deal);
+  const payNote = pendingOffer ? 'Proposed terms. Payment is confirmed after the offer is accepted.' : isPaid ? (payoutDate ? `Paid ${payoutDate}.` : 'Payment complete.')
     : isApproved ? 'Approved. Your payout is being processed.'
     : inRevision ? `Paid after ${brandName} approves the new version.`
     : inReview ? `Paid when ${brandName} approves, or automatically if they do not reply.`
@@ -1076,10 +1077,10 @@ export default function MyDealsPage() {
             <section className="cui-o-card cui-r-pcard">
               <div className="cui-o-h"><span>Payment</span></div>
               <div className="cui-r-pay">
-                <div><span>Order price</span><span>{inr(escrow.held_amount || escrowAmount)}</span></div>
+                <div><span>{pendingOffer ? 'Proposed price' : 'Order price'}</span><span>{inr(escrowAmount)}</span></div>
                 {deductions.map((x) => <div key={x.label}><span>{x.label}</span><span>-{inr(x.amount)}</span></div>)}
-                <div><span>Status</span><span>{escrow.status === 'released' ? 'Released' : escrow.status === 'on_hold' ? 'On hold' : 'Held safely'}</span></div>
-                <div className="tot"><span>{isPaid ? 'You got' : 'You get'}</span><span>{inr(creatorNetPayable(escrow, escrowAmount))}</span></div>
+                <div><span>Status</span><span>{pendingOffer ? 'Awaiting acceptance' : escrow.status === 'released' ? 'Released' : escrow.status === 'on_hold' ? 'On hold' : 'Held safely'}</span></div>
+                <div className="tot"><span>{pendingOffer ? 'Estimated payout' : isPaid ? 'You got' : 'You get'}</span><span>{inr(creatorNetPayable(pendingOffer ? { creator_commission_percent: escrow.creator_commission_percent } : escrow, escrowAmount))}</span></div>
               </div>
               <div className="cui-r-pnote">{payNote}</div>
               {isPaid && (
@@ -1538,7 +1539,9 @@ function RevisionCard({ deal, submitting, onRevisionResponse, onDiscussWithBrand
             const isDone = responded && acceptedAlready.some((a) => String(a).toLowerCase() === item.toLowerCase());
             return (
               <div key={`${item}-${idx}`} className="cui-r-chg">
+                <span className="cui-r-change-number" aria-label={`Change ${idx + 1}`}>{idx + 1}.</span>
                 {c.timestamp && <span className="t" title="Moment in your video">{c.timestamp}</span>}
+                {!c.timestamp && <span className="t" title="Applies to the whole video">General</span>}
                 <span className="x">
                   {c.severity && <span className={`cui-r-sev ${c.severity === 'must-fix' ? 'must' : ''}`}>{c.severity === 'must-fix' ? 'Must-fix' : 'Preference'}</span>}
                   {c.text}

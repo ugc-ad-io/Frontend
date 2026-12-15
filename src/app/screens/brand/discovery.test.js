@@ -96,7 +96,7 @@ test.each([['directory', Creators], ['saved creators', Saved]])('%s avatars try 
     await act(async () => avatar.querySelector('img').dispatchEvent(new Event('error')));
     expect(avatar.querySelector('img').src).toContain('/uploads/current.jpg');
     if (Screen === Creators) {
-      await click(container.querySelector('.ap-rc-who'));
+      await click(container.querySelector('.ap-rc-novid, .ap-rc-play'));
       const preview = document.querySelector('.ap-cr-pv-ava');
       expect(preview.querySelector('img').src).toContain('/uploads/broken.jpg');
       await act(async () => preview.querySelector('img').dispatchEvent(new Event('error')));

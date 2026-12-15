@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { creatorOrderAmount } from '../utils/creatorPayment';
 import { useState, useMemo, useRef } from 'react';
@@ -93,9 +94,9 @@ function BrandTile({ deal, size }) {
   const { bg, fg } = brandTile(name);
   const logo = dealLogo(deal);
   return (
-    <span className="cui-o-tile" style={{ width: size, height: size, background: logo ? '#fff' : bg, color: fg, fontSize: size * 0.4 }}>
+    <BrandProfileLink brandId={brandIdOf(deal)} name={name} avatar><span className="cui-o-tile" style={{ width: size, height: size, background: logo ? '#fff' : bg, color: fg, fontSize: size * 0.4 }}>
       {logo ? <img src={assetUrl(logo)} alt="" loading="lazy" /> : getInitial(name)}
-    </span>
+    </span></BrandProfileLink>
   );
 }
 
@@ -105,7 +106,7 @@ function BrandBy({ deal }) {
   return (
     <div className="cui-o-by">
       <span className="cui-o-mini" style={{ background: fg }}>{getInitial(name)}</span>
-      <span>{name}</span>
+      <span><BrandProfileLink brandId={brandIdOf(deal)} name={name}>{name}</BrandProfileLink></span>
     </div>
   );
 }

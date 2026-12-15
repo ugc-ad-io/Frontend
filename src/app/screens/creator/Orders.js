@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 // Creator app: Orders list (replaces /my-deals hub and /my-active-work).
 // /my-deals?campaign=<id> | ?deal=<id> is the order room, exactly like the website route.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,9 +29,9 @@ function BrandTile({ deal, size }) {
   const { bg, fg } = brandTile(name);
   const logo = dealLogo(deal);
   return (
-    <span className="ap-or-tile" style={{ width: size, height: size, background: logo ? '#fff' : bg, color: fg, fontSize: size * 0.42 }}>
+    <BrandProfileLink brandId={brandIdOf(deal)} name={name} avatar><span className="ap-or-tile" style={{ width: size, height: size, background: logo ? '#fff' : bg, color: fg, fontSize: size * 0.42 }}>
       {logo ? <img src={assetUrl(logo)} alt="" /> : initial(name)}
-    </span>
+    </span></BrandProfileLink>
   );
 }
 
@@ -40,7 +41,7 @@ function BrandLine({ deal, right }) {
   return (
     <div className="ap-or-by">
       <span className="ap-or-mini" style={{ background: fg }}>{initial(name)}</span>
-      <span className="n">{name}</span>
+      <span className="n"><BrandProfileLink brandId={brandIdOf(deal)} name={name}>{name}</BrandProfileLink></span>
       {right}
     </div>
   );
@@ -71,7 +72,7 @@ function OrderCard({ deal, kind, onOpen }) {
   if (kind === 'requested') {
     return (
       <article className="ap-or-card">
-        <button type="button" className="ap-or-main" onClick={() => open()}>
+        <div role="button" tabIndex={0} className="ap-or-main" onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }} onClick={() => open()}>
           <div className="ap-or-top">
             <BrandTile deal={deal} size={44} />
             <div className="ap-or-grow">
@@ -79,7 +80,7 @@ function OrderCard({ deal, kind, onOpen }) {
               <div className="ap-or-ttl">{dealTitle(deal)}</div>
             </div>
           </div>
-        </button>
+        </div>
         <div className="ap-or-foot">
           <div className="ap-or-grow">
             <span className={pillClass(price ? 'warn' : 'info')}><Clock size={12} />{price ? 'Awaiting brand' : 'Awaiting your reply'}</span>
@@ -93,7 +94,7 @@ function OrderCard({ deal, kind, onOpen }) {
 
   return (
     <article className={`ap-or-card${kind === 'cancelled' ? ' ap-or-card--dim' : ''}`}>
-      <button type="button" className="ap-or-main" onClick={() => open()} aria-label={`Open order: ${dealTitle(deal)}`}>
+      <div role="button" tabIndex={0} className="ap-or-main" onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }} onClick={() => open()} aria-label={`Open order: ${dealTitle(deal)}`}>
         <div className="ap-or-top">
           <BrandTile deal={deal} size={44} />
           <div className="ap-or-grow">
@@ -106,7 +107,7 @@ function OrderCard({ deal, kind, onOpen }) {
           <span className={pillClass(st.tone)}>{st.label}</span>
         </div>
         <Segs progress={progress} />
-      </button>
+      </div>
       <div className="ap-or-foot">
         <div className="ap-or-grow">
           {due ? <DuePill due={due} /> : priv ? <span className="ap-pill ap-pill--muted">Private</span> : null}
@@ -122,14 +123,14 @@ function OrderCard({ deal, kind, onOpen }) {
 
 function DoneRows({ list, onOpen }) {
   return list.map((d) => (
-    <button key={dealKey(d)} type="button" className="ap-or-drow" onClick={() => onOpen(d)}>
+    <div role="button" tabIndex={0} key={dealKey(d)} className="ap-or-drow" onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(d); } }} onClick={() => onOpen(d)}>
       <BrandTile deal={d} size={34} />
       <div className="ap-or-grow">
         <div className="t">{dealTitle(d)}</div>
         <div className="s">{dealBrand(d)} · {d?.escrow?.estimated_payout_at ? `paid ${shortDate(d.escrow.estimated_payout_at)}` : 'paid'}</div>
       </div>
       <strong>{inr(dealAmount(d))}</strong>
-    </button>
+    </div>
   ));
 }
 

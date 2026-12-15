@@ -40,6 +40,26 @@ async function mount(ui, search = '') {
 
 beforeEach(() => { jest.clearAllMocks(); mockUser = null; localStorage.clear(); });
 
+test('brand settings uploads a banner and previews the persisted image', async () => {
+  mockUser = { id: 'brand1', role: 'business', profile: { business_name: 'Glow Labs' } };
+  axios.get.mockResolvedValue({ data: {} });
+  axios.post.mockResolvedValue({ data: { banner: '/uploads/banners/glow.png' } });
+  const { container, unmount } = await mount(<Settings />, '?s=profile');
+  try {
+    const input = container.querySelector('input[aria-label="Brand banner"]');
+    expect(input).not.toBeNull();
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['banner'], 'cover.png', { type: 'image/png' })] });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/profile/upload-banner'), expect.any(FormData), expect.any(Object));
+    expect(container.querySelector('img[alt="Brand banner"]').getAttribute('src')).toContain('/uploads/banners/glow.png');
+    expect(container.textContent).toContain('Change banner');
+    axios.post.mockClear();
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['bad'], 'cover.txt', { type: 'text/plain' })] });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(axios.post).not.toHaveBeenCalled();
+  } finally { await unmount(); }
+});
+
 test('log in: validates, posts /auth/login, then routes a creator to the dashboard', async () => {
   axios.post.mockResolvedValue({ data: { token: 't', role: 'creator', profile_completed: true, user_id: 'c1' } });
   const { container, unmount } = await mount(<Auth />, '?view=auth');

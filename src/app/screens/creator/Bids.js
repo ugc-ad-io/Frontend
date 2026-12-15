@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -179,8 +180,8 @@ export function BidsContent({ onCount, query = '', onClearQuery }) {
               return (
                 <div role="button" tabIndex={0} key={bid.id || c.id} className={`ap-bf-bid${won ? ' is-won' : ''}${lost ? ' is-closed' : ''}`} onClick={() => openView(item)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openView(item); } }}>
                   <div className="ap-bf-bid-h">
-                    <Logo name={brand} src={c.brand_logo} size="sm" />
-                    <div><b title={c.title}>{c.title || 'Campaign'}</b><small>{brand}</small></div>
+                    <BrandProfileLink brandId={brandIdOf(c)} name={brand} avatar><Logo name={brand} src={c.brand_logo} size="sm" /></BrandProfileLink>
+                    <div><b title={c.title}>{c.title || 'Campaign'}</b><small><BrandProfileLink brandId={brandIdOf(c)} name={brand}>{brand}</BrandProfileLink></small></div>
                     <div><small>Your bid</small><strong>{inr(bid.amount || c.budget_max || c.budget)}</strong></div>
                   </div>
                   <div className="ap-bf-seg" aria-hidden="true"><span className="on" style={won ? { background: '#13774f' } : undefined} /><span className={won ? 'won' : lost ? 'lost' : ''} /></div>
@@ -211,7 +212,7 @@ export function BidsContent({ onCount, query = '', onClearQuery }) {
         onClose={() => setSelected(null)}
         tall
         title={sheetC.title || 'Campaign'}
-        subtitle={sheetBrand}
+        subtitle={<BrandProfileLink brandId={brandIdOf(sheetC)} name={sheetBrand}>{sheetBrand}</BrandProfileLink>}
         footer={(
           <>
             <button type="button" className="ap-btn ap-btn--ghost" style={{ flex: 1 }} onClick={() => setSelected(null)}>Close</button>

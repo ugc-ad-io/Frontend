@@ -3,13 +3,15 @@ import path from 'path';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
-import BrandCreators from './BrandCreators';
+import BrandCreators, { ReelCard } from './BrandCreators';
 
 // Browse Creators: card shows the FULL name + price, and the "preferred" collection wording.
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), delete: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.mock('../components/BrandTopNavLayout', () => ({ children }) => <div>{children}</div>);
 jest.mock('../components/ChatPopup', () => () => null);
+jest.mock('../components/NotificationBell', () => () => null);
+jest.mock('../components/CreatorProfileModal', () => ({ CreatorProfileContent: ({ id }) => <div data-profile-id={id}>Creator profile card</div> }));
 let mockSearch = '';
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
@@ -42,6 +44,18 @@ beforeAll(() => {
   window.IntersectionObserver = window.IntersectionObserver || class { observe() {} disconnect() {} };
 });
 beforeEach(() => { jest.clearAllMocks(); mockSearch = ''; axios.get.mockResolvedValue({ data: creators }); });
+
+test('the discovery name and photo open a card without the media capture handler navigating away', async () => {
+  const host = document.createElement('div'); document.body.append(host);
+  const root = createRoot(host), onView = jest.fn();
+  try {
+    await act(async () => root.render(<ReelCard c={creators[0]} onView={onView} />));
+    await act(async () => host.querySelector('.bui-reel-glass').click());
+    expect(document.querySelector('[role="dialog"] [data-profile-id]').getAttribute('data-profile-id')).toBe('c1');
+    expect(onView).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
 
 test('language filter selects several languages and visibly marks the active filter', async () => {
   axios.get.mockResolvedValue({ data: [
@@ -169,7 +183,7 @@ test('outside profile preview uses the banner card and opens the brief or full p
     profile: { banner: '/banner.jpg', languages: ['English', 'Hindi'] },
   } : creators }));
   const { host, done } = await mount();
-  await act(async () => host.querySelector('.bui-reel-glass').click());
+  await act(async () => host.querySelector('.bui-reel-media').click());
   const card = document.querySelector('.bcq-profile-preview .creator-profile-card');
   expect(card).not.toBeNull();
   expect(card.querySelector('.cpc-banner img').getAttribute('src')).toContain('/banner.jpg');

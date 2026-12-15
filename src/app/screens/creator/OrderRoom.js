@@ -1,5 +1,6 @@
 import TrackOrderLink from '../../../components/TrackOrderLink';
 import { getShipmentTrackingUrl } from '../../../utils/shipmentTracking';
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { creatorNetPayable } from '../../../utils/creatorPayment';
 import PrivateBriefResponse from '../../../components/PrivateBriefResponse';
 import uniqueBriefSections from '../../../utils/uniqueBriefSections';
@@ -496,11 +497,11 @@ export default function OrderRoom() {
 
         <section className="ap-or-c">
           <div className="ap-or-head">
-            <span className="ap-or-tile" style={{ width: 56, height: 56, borderRadius: 15, background: logo ? '#fff' : bg, color: fg, fontSize: 22 }}>
+            <BrandProfileLink brandId={brandIdOf(deal)} name={brandName} avatar><span className="ap-or-tile" style={{ width: 56, height: 56, borderRadius: 15, background: logo ? '#fff' : bg, color: fg, fontSize: 22 }}>
               {logo ? <img src={assetUrl(logo)} alt={brandName} /> : initial(brandName)}
-            </span>
+            </span></BrandProfileLink>
             <div className="ap-or-grow">
-              <div className="ap-or-by"><span className="ap-or-mini" style={{ background: fg }}>{initial(brandName)}</span><span className="n">{brandName}</span></div>
+              <div className="ap-or-by"><span className="ap-or-mini" style={{ background: fg }}>{initial(brandName)}</span><span className="n"><BrandProfileLink brandId={brandId} name={brandName}>{brandName}</BrandProfileLink></span></div>
               <div className="ttl">{dealTitle(deal)}</div>
               <div className="sub">{inr(escrow.held_amount || escrowAmount(deal))}</div>
             </div>

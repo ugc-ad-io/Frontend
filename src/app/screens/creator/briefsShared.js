@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../../../utils/bidValidation';
 import { DeliveryHint, WordCount } from '../../../components/ApplyHints';
 import { useEffect, useRef, useState } from 'react';
@@ -100,8 +101,8 @@ export function BriefCard({ brief: b, saved, onOpen, onToggleSave, busy = false,
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}
     >
       <div className="ap-bf-ctop">
-        <Logo name={b.brand} src={b.logo} />
-        <div className="ap-bf-cbrand"><b>{b.brand}</b>{b.industryType ? <small>{b.industryType}</small> : null}</div>
+        <BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand} avatar><Logo name={b.brand} src={b.logo} /></BrandProfileLink>
+        <div className="ap-bf-cbrand"><b><BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand}>{b.brand}</BrandProfileLink></b>{b.industryType ? <small>{b.industryType}</small> : null}</div>
         <button type="button" className={`ap-bf-save${saved ? ' is-on' : ''}`} aria-label={saved ? 'Remove from saved' : 'Save brief'} aria-pressed={saved} onClick={(e) => { e.stopPropagation(); onToggleSave(b); }}>
           <span><Bookmark size={16} fill={saved ? 'currentColor' : 'none'} /></span>
         </button>
@@ -263,8 +264,8 @@ export function BriefDetail({ brief: b, saved, onToggleSave, onClose, onApply, a
         <div className="ap-bf-ticket">
           <div className="ap-bf-ticket-t">
             <div className="ap-bf-ticket-b">
-              <Logo name={b.brand} src={b.logo} size="lg" />
-              <div><b>{b.brand}</b>{b.industryType ? <small>{b.industryType}</small> : null}</div>
+              <BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand} avatar><Logo name={b.brand} src={b.logo} size="lg" /></BrandProfileLink>
+              <div><b><BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand}>{b.brand}</BrandProfileLink></b>{b.industryType ? <small>{b.industryType}</small> : null}</div>
               {n != null ? <span className="ap-pill ap-pill--muted">{n} applied</span> : null}
             </div>
             <h1>{b.title}</h1>

@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from './BrandProfileLink';
 import { useNavigate } from 'react-router-dom';
 import EmptyState from './EmptyState';
 import { Skeleton } from './Skeleton';
@@ -47,9 +48,9 @@ export default function BriefInvites({ invites, loading, error, onRetry }) {
             <article className="cui-b-inv" key={d.deal_id || c.id}>
               <div className="cui-b-inv-head">
                 <div className="cui-b-inv-row">
-                  <BriefLogo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} />
+                  <BrandProfileLink brandId={brandIdOf(d)} name={brand} avatar><BriefLogo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} /></BrandProfileLink>
                   <div>
-                    <small>{brand} {countered ? 'is reviewing your counter' : 'invited you'} · no bidding needed</small>
+                    <small><BrandProfileLink brandId={brandIdOf(d)} name={brand}>{brand}</BrandProfileLink> {countered ? 'is reviewing your counter' : 'invited you'} · no bidding needed</small>
                     <b>{c.title || 'Untitled brief'}</b>
                   </div>
                   <span className="cui-b-inv-amt">{inr(amount)}</span>

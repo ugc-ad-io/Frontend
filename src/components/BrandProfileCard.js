@@ -84,7 +84,7 @@ export default function BrandProfileCard({ id, fallbackName, onClose, onMessage,
   const name = (brandName(data) !== 'Brand' ? brandName(data) : (fallbackName || 'Brand')).replace(/^@/, '');
   const publicId = data?.public_business_id || String(id || '').slice(0, 12);
   const logo = assetUrl(p.logo || data?.profile_photo || p.profile_photo || '');
-  const banner = assetUrl(p.banner || data?.banner || '');
+  const banner = assetUrl(data?.banner || p.banner || '');
   const website = p.website || p.website_url || '';
   const websiteHref = website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : '';
   const industry = p.industry_category || p.industry || '';

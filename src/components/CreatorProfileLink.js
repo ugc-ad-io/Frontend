@@ -1,20 +1,16 @@
 import { useNavigate } from 'react-router-dom';
-import '../styles/creator-profile-link.css';
+import { lazy, Suspense, useState } from 'react';
+import ProfileCardTrigger from './ProfileCardTrigger';
+const CreatorProfileContent = lazy(() => import('./CreatorProfileModal').then(module => ({ default: module.CreatorProfileContent })));
 
-/** A creator identity links to their public brand-facing profile. */
+/** Open the same creator profile card from names and photos. */
 export default function CreatorProfileLink({ creatorId, children, name = 'creator', avatar = false, className = '' }) {
   const navigate = useNavigate();
-  const classes = `ugc-creator-profile-link${avatar ? ' ugc-creator-profile-link--avatar' : ''}${className ? ` ${className}` : ''}`;
-  if (!creatorId) return <span className={className}>{children}</span>;
-  const href = `/dashboard/business/creator/${encodeURIComponent(creatorId)}`;
-  return <a href={href} className={classes} aria-label={avatar ? `View ${name}'s profile` : undefined}
-    onKeyDown={event => event.stopPropagation()}
-    onClick={event => {
-      event.stopPropagation();
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      navigate(href);
-    }}>
+  const [open, setOpen] = useState(false);
+  return <ProfileCardTrigger id={creatorId} name={name} avatar={avatar} className={className}
+    href={creatorId ? `/dashboard/business/creator/${encodeURIComponent(creatorId)}` : undefined}
+    open={open} setOpen={setOpen}
+    card={open && <Suspense fallback={<div className="ugc-profile-loading" role="status">Loading profile...</div>}><CreatorProfileContent id={creatorId} fallbackName={name} onClose={() => setOpen(false)} onMessage={() => { setOpen(false); navigate(`/messages?conv=${encodeURIComponent(creatorId)}`); }} /></Suspense>}>
     {children}
-  </a>;
+  </ProfileCardTrigger>;
 }

@@ -1,5 +1,6 @@
 import TrackOrderLink from '../components/TrackOrderLink';
 import { getShipmentTrackingUrl } from '../utils/shipmentTracking';
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { creatorNetPayable, creatorOrderAmount } from '../utils/creatorPayment';
 import { loadCreatorDeal } from '../utils/creatorDeals';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -930,9 +931,9 @@ export default function MyDealsPage() {
 
         {/* header */}
         <section className="cui-o-card cui-r-head">
-          <BrandLogo deal={deal} name={brandName} />
+          <BrandProfileLink brandId={brandIdOf(deal)} name={brandName} avatar><BrandLogo deal={deal} name={brandName} /></BrandProfileLink>
           <div className="cui-r-ht">
-            <small>{brandName} &middot; order {getDealId(deal)}</small>
+            <small><BrandProfileLink brandId={brandIdOf(deal)} name={brandName}>{brandName}</BrandProfileLink> &middot; order {getDealId(deal)}</small>
             <h1>{getDealTitle(deal)}</h1>
           </div>
           <span className={`cui-o-pill ${status.tone}`} title={selectedState}>

@@ -811,6 +811,11 @@ export default function ProfileSettings() {
   const handleBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Choose a JPG, PNG or WebP image.');
+      e.target.value = '';
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image too large. Maximum 5MB allowed.');
       return;
@@ -819,21 +824,20 @@ export default function ProfileSettings() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await axios.post(`${API}/upload/file`, formData, {
+      const res = await axios.post(`${API}/profile/upload-banner`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      let url = res.data?.file_url || res.data?.url;
+      const url = res.data?.banner;
       if (!url) { toast.error('Banner upload failed.'); return; }
       const fullUrl = url.startsWith('http') ? url : `${BACKEND_URL}${url}`;
-      // Persist via the dedicated banner endpoint (stores under the user's `banner` field).
-      await axios.patch(`${API}/profile/banner`, { banner: fullUrl });
       setProfileBanner(fullUrl);
-      setUser({ ...user, banner: fullUrl });
+      setUser(current => ({ ...current, banner: fullUrl }));
       toast.success('Banner image updated!');
     } catch (error) {
       toast.error(apiErrorMessage(error, 'Failed to upload banner'));
     } finally {
       setUploadingBanner(false);
+      e.target.value = '';
     }
   };
 
@@ -1046,6 +1050,47 @@ export default function ProfileSettings() {
                 </button>
               )}
             </div>
+          </div>
+          <div className="bs-card-body">
+                  <div className="ps-form-group">
+                    <label>Banner Image</label>
+                    <div className="ps-banner-upload">
+                      <div
+                        className="ps-banner-preview"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => bannerInputRef.current?.click()}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') bannerInputRef.current?.click(); }}
+                      >
+                        {profileBanner ? (
+                          <img src={profileBanner.startsWith('http') ? profileBanner : `${BACKEND_URL}${profileBanner}`} alt="Banner" />
+                        ) : (
+                          <div className="ps-banner-placeholder"><Camera size={28} /> Add a banner</div>
+                        )}
+                      </div>
+                      <div className="ps-photo-actions">
+                        <input
+                          ref={bannerInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleBannerUpload}
+                          id="banner-upload"
+                          style={{ display: 'none' }}
+                        />
+                        <button
+                          type="button"
+                          className="ps-upload-btn"
+                          onClick={() => bannerInputRef.current?.click()}
+                          disabled={uploadingBanner}
+                        >
+                          {uploadingBanner ? 'Uploading...' : (profileBanner ? 'Change Banner' : 'Upload Banner')}
+                        </button>
+                        <p className="ps-hint">Wide cover image. JPG, PNG or WebP. Max 5MB.</p>
+                      </div>
+                    </div>
+                  </div>
+
           </div>
           <div className="bs-card-body bs-profile-grid">
             <div className="bs-logo-block">

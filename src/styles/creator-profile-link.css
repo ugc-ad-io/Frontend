@@ -3,3 +3,7 @@
 .ugc-creator-profile-link--avatar{display:inline-flex;flex:none;vertical-align:middle;border-radius:inherit}
 .ugc-creator-profile-link--avatar:hover,.ugc-creator-profile-link--avatar:focus-visible{text-decoration:none}
 .ugc-creator-profile-link:focus-visible{outline:2px solid #5b6bff;outline-offset:3px}
+
+.ugc-profile-trigger{border:0;padding:0;background:none;font:inherit;text-align:inherit;line-height:inherit}
+
+.ugc-profile-loading{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;background:rgba(7,7,78,.45);color:#fff}

@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from './BrandProfileLink';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, X, Download, Play, Bookmark } from 'lucide-react';
@@ -215,8 +216,8 @@ export default function BriefDetailDrawer({ brief, onClose, onBid, applyPanel })
         <div className="cui-b-dmain">
           <section className="cui-b-dcard cui-b-dhead">
             <div className="cui-b-dbrand">
-              <BriefLogo name={b.brand} src={b.logo} className="cui-b-logo cui-b-logo--lg" />
-              <div><strong>{b.brand}</strong>{b.industryType ? <small>{b.industryType}</small> : null}</div>
+              <BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand} avatar><BriefLogo name={b.brand} src={b.logo} className="cui-b-logo cui-b-logo--lg" /></BrandProfileLink>
+              <div><strong><BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand}>{b.brand}</BrandProfileLink></strong>{b.industryType ? <small>{b.industryType}</small> : null}</div>
               {c.requires_shipment ? <span className="cui-b-flag">Product will be shipped</span> : null}
             </div>
             <h2>{b.title}</h2>

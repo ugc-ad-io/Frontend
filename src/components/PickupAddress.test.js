@@ -1,0 +1,43 @@
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import axios from 'axios';
+import PickupAddress from './PickupAddress';
+jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
+const address = { full_name: 'Brand', phone: '9876543210', line1: 'Warehouse', city: 'Mumbai', state: 'MH', pincode: '400001' };
+let host, root;
+beforeEach(() => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
+  jest.clearAllMocks();
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+test('saved pickup is selected without a confirmation step or address POST', async () => {
+  axios.get.mockResolvedValue({ data: { address } });
+  const onChange = jest.fn();
+  await act(async () => root.render(<PickupAddress campaignId="brief" creatorId="second" onChange={onChange} />));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining(address));
+  expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/shipping/address'), { params: { campaign_id: 'brief', creator_id: 'second' } });
+  expect(host.textContent).toContain('Change address');
+  expect(host.textContent).not.toContain('Confirm');
+  expect(axios.post).not.toHaveBeenCalled();
+  await act(async () => host.querySelector('button').click());
+  const phone = host.querySelectorAll('input')[1];
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(phone, '123');
+    phone.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(onChange).toHaveBeenLastCalledWith(null);
+});
+test('incomplete saved address falls back to a complete company address', async () => {
+  axios.get.mockResolvedValue({ data: { address: { line1: 'Incomplete' }, account_address: address } });
+  const onChange = jest.fn();
+  await act(async () => root.render(<PickupAddress campaignId="brief" onChange={onChange} />));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining(address));
+});
+test('no address opens the fields and keeps shipping unavailable', async () => {
+  axios.get.mockResolvedValue({ data: {} });
+  const onChange = jest.fn();
+  await act(async () => root.render(<PickupAddress campaignId="brief" onChange={onChange} />));
+  expect(onChange).toHaveBeenLastCalledWith(null);
+  expect(host.querySelectorAll('input')).toHaveLength(7);
+});

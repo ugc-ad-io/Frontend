@@ -1,10 +1,11 @@
+import PickupAddress from '../../../components/PickupAddress';
 import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../../../components/ShippingChargeSummary';
 import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Package, Truck, AlertTriangle, ClipboardList, WifiOff, RefreshCw, Info, Paperclip, X, Play } from 'lucide-react';
+import { Package, Truck, AlertTriangle, ClipboardList, WifiOff, RefreshCw, Paperclip, X, Play } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
@@ -215,7 +216,7 @@ function ShipSheet({ campaignId, creatorId, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
+    if (!pickupReady) { toast.error('Complete your pickup address first.'); return; }
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -253,7 +254,7 @@ function ShipSheet({ campaignId, creatorId, onClose, onDone }) {
     >
       <form id="ap-sm-ship" className="ap-sm-form" onSubmit={submit}>
         <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy || !pickupReady} />
-        <div className="ap-sm-info"><Info size={16} /><span>Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator’s delivery address is handled securely - you don’t need it.</span></div>
+
         <label className="ap-label">Product description
           <input className="ap-input" required placeholder="e.g. Skincare gift box" value={form.description} onChange={(e) => set('description', e.target.value)} />
         </label>
@@ -267,8 +268,8 @@ function ShipSheet({ campaignId, creatorId, onClose, onDone }) {
             ))}
           </div>
         </div>
-        <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} confirmAgain
-          onConfirmationChange={(address) => {
+        <PickupAddress campaignId={campaignId} creatorId={creatorId}
+          onChange={(address) => {
             setPickupReady(!!address);
             if (address) setForm((current) => ({ ...current, ...address }));
           }} />

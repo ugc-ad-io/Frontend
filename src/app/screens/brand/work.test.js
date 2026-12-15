@@ -102,10 +102,8 @@ test('shipments: reviews the Delhivery quote before posting a confirmed wallet p
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await act(async () => { byText(/^Confirm pickup address$/, document.body).click(); });
-  expect(axios.post.mock.calls[0][1]).toMatchObject({ campaign_id: 'camp1', creator_id: 'c1', line1: 'MIDC' });
-  axios.post.mockClear();
-  toast.success.mockClear();
+  expect(document.body.textContent).not.toContain('Confirm pickup address');
+  expect(axios.post).not.toHaveBeenCalled();
   const form = document.getElementById('ap-ship-form');
   await set(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Kurta set');
   await set(form.querySelector('input[placeholder="0.5"]'), '1.2');

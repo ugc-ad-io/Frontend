@@ -140,7 +140,7 @@ test('Shipment (brand, nothing shipped yet): Ship product opens the pickup form'
   axios.get.mockImplementation((url) => (url.includes('/shipping/address') ? Promise.resolve({ data: { my_role: 'brand', requires_shipment: true } }) : url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));
   const { host, unmount } = await mount(Shipment);
   await act(async () => { byText(/Ship product/, host).click(); });
-  expect(document.body.textContent).toContain('Confirm your pickup address');
+  expect(document.body.textContent).toContain('Pickup address');
   await unmount();
 });
 
@@ -201,12 +201,12 @@ test.each([true, false])('brand shipment reviews a delivery fee for the second c
     : {} }));
   const { host, unmount } = await mount(Shipment);
   try {
-    expect(host.textContent).not.toContain('Confirm your pickup address');
+    expect(host.textContent).not.toContain('Pickup address');
     await act(async () => byText(/Ship product/, host).click());
-    expect(document.querySelectorAll('.sdc-head h3').length).toBe(1);
+    expect(document.querySelectorAll('.pickup-address').length).toBe(1);
+    expect(document.body.textContent).not.toContain('Confirm pickup address');
     const form = document.getElementById('ap-sm-ship');
-    expect(document.querySelector('[data-testid="submit-ship-btn"]').disabled).toBe(true);
-    await act(async () => byText(/^Confirm pickup address$/, form).click());
+    expect(axios.post).not.toHaveBeenCalled();
     await typeInto(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Sample box');
     await typeInto(form.querySelector('input[placeholder="0.5"]'), '1');
     axios.post.mockClear(); toast.success.mockClear();

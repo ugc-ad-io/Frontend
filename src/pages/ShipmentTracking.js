@@ -1,4 +1,5 @@
 import TrackOrderLink from '../components/TrackOrderLink';
+import PickupAddress from '../components/PickupAddress';
 import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { shipmentLabelState } from '../utils/shipmentLabelState';
@@ -826,7 +827,7 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
 
   const handleShipProduct = async (e) => {
     e.preventDefault();
-    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
+    if (!pickupReady) { toast.error('Complete your pickup address first.'); return; }
     setUploading(true);
     try {
       if (!shippingCheckout.quote) { await shippingCheckout.getQuote(); return; }
@@ -1141,7 +1142,6 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
         <div className="modal-overlay shp-ov ship-portal-overlay" onClick={() => !uploading && setShowShipModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h2>Ship Product</h2>
-            <p className="ship-help">Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator's delivery address is handled securely - you don't need it.</p>
             <form onSubmit={handleShipProduct} className="shipment-form">
               <ShippingChargeSummary quote={shippingCheckout.quote} onRefresh={refreshShippingPrice} busy={uploading || !pickupReady} />
               <div className="form-group">
@@ -1167,8 +1167,8 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
                 </div>
               </div>
 
-        <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} confirmAgain
-          onConfirmationChange={(address) => {
+        <PickupAddress campaignId={campaignId} creatorId={creatorId}
+          onChange={(address) => {
             setPickupReady(!!address);
             if (address) setShipForm((current) => ({ ...current, ...address }));
           }} />

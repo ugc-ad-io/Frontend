@@ -1,0 +1,9 @@
+.pickup-address{padding:16px;border:1px solid #e2e2f0;border-radius:16px;color:#07074e;min-width:0}
+.pickup-address-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pickup-address p{margin:8px 0 0;color:#5a5a8c;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.pickup-address button{border:0;background:none;color:#4e60e6;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:36px;padding:4px 0}
+.pickup-address-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pickup-address-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:0}
+.pickup-address-fields input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #c9cbea;border-radius:10px;padding:10px;font:inherit;color:#07074e}
+.pickup-address-wide{grid-column:1/-1}
+@media(max-width:480px){.pickup-address-fields{grid-template-columns:minmax(0,1fr)}.pickup-address-fields input{font-size:16px}}

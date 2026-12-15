@@ -1,5 +1,5 @@
 import TrackOrderLink from '../../../components/TrackOrderLink';
-import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
+import PickupAddress from '../../../components/PickupAddress';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -61,7 +61,7 @@ function ShipSheet({ row, onClose, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
+    if (!pickupReady) { toast.error('Complete your pickup address first.'); return; }
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -91,10 +91,7 @@ function ShipSheet({ row, onClose, onDone }) {
     >
       <form id="ap-ship-form" onSubmit={submit}>
         <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy || !pickupReady} />
-        <div className="ap-wk-info">
-          <Info size={16} />
-          <span>Enter the product and your pickup address. Our team prepares a pre-paid label and sends it to the creator. Their delivery address stays private - you don’t need it.</span>
-        </div>
+
         <label className="ap-wk-field">What you’re sending
           <input className="ap-input" required placeholder="e.g. Skincare gift box" value={form.description} onChange={(e) => set('description', e.target.value)} />
         </label>
@@ -111,8 +108,8 @@ function ShipSheet({ row, onClose, onDone }) {
           </div>
         </div>
 
-        <ShippingDetailsCard campaignId={row.c.id} creatorId={row.creatorId} confirmAgain
-          onConfirmationChange={(address) => {
+        <PickupAddress campaignId={row.c.id} creatorId={row.creatorId}
+          onChange={(address) => {
             setPickupReady(!!address);
             if (address) setForm((current) => ({ ...current, ...address }));
           }} />

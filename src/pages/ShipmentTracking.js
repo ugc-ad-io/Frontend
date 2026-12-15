@@ -1,3 +1,4 @@
+import TrackOrderLink from '../components/TrackOrderLink';
 import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { shipmentLabelState } from '../utils/shipmentLabelState';
@@ -1036,6 +1037,7 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
                   <span className="label">Tracking Number:</span>
                   <span className="value">{shipment.tracking_number || '-'}</span>
                 </div>
+                <TrackOrderLink shipment={shipment} />
                 {shipment.courier_name && (
                   <div className="detail-item">
                     <span className="label">Courier:</span>

@@ -1,3 +1,4 @@
+import { getShipmentTrackingUrl } from '../../../utils/shipmentTracking';
 import { campaignRequiresShipment } from '../../../utils/campaignStage';
 import { creatorOrderAmount } from '../../../utils/creatorPayment';
 // Pure order/deal helpers shared by the phone Orders list and Order room.
@@ -153,7 +154,7 @@ export function getPrimaryActionConfig(deal, uploads, submitting) {
     }
   }
   if (stateKey(deal.primary_next_action || '').includes('track')) {
-    return { label: deal.primary_next_action || 'Track shipment', disabled: !deal?.shipment?.courier_tracking_url, type: 'track_shipment' };
+    return { label: deal.primary_next_action || 'Track shipment', disabled: !getShipmentTrackingUrl(deal?.shipment), type: 'track_shipment' };
   }
   return { label: deal.primary_next_action || 'Waiting', disabled: true, type: 'passive' };
 }

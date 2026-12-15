@@ -1,3 +1,4 @@
+import TrackOrderLink from '../../../components/TrackOrderLink';
 import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
@@ -145,6 +146,7 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
           <div className="ap-wk-kv" style={{ marginTop: 6 }}>
             <div><span>Status</span><b>{isTestShipment(ship) ? String(ship.status || '').replace(/_/g, ' ') : labelState.label}</b></div>
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
+            <TrackOrderLink shipment={ship} className="ap-link" />
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}

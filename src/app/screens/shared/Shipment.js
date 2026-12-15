@@ -34,17 +34,18 @@ const lookupPincode = async (pin) => {
 };
 const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height: '', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '' };
 
-function nextStepsFor({ isCreator, isBusiness, status, test }) {
+function nextStepsFor({ isCreator, isBusiness, status, test, labelReady }) {
+  const dispatched = ['shipped', 'in_transit', 'delivered'].includes(status);
   if (isCreator) {
-    if (test && status !== 'received') return ['This is a simulated shipment. No real parcel is on its way.', 'Wait for admin to mark the test shipment shipped.', 'After dispatch, upload a test unboxing video and mark it received to continue.'];
+    if (test && status !== 'received') return ['This is a simulated shipment. No real parcel is on its way.', dispatched ? 'Upload a test unboxing video and mark it received to continue.' : 'Wait for admin to mark the test shipment shipped before uploading your test unboxing video.'];
     return status === 'received'
       ? ['Create the content exactly as described in the brief.', 'Submit your work for review from "My Active Work".', 'Wait for the brand to approve it - your payment is released on approval.']
       : ['Watch for the package to arrive at your address.', 'Record an unboxing video as you open it (you may need it if anything is wrong).', 'Tap "Mark as Received" once it arrives - report any damage or wrong item there.', 'Then create your content and submit it from "My Active Work".'];
   }
   if (isBusiness) {
     if (status === 'received') return ['The creator has received the product.', 'Wait for them to submit the content, then review it.', 'Approve the work to release payment, or request changes.'];
-    if (test) return ['This is a simulated shipment. No real courier pickup is scheduled.', 'Admin can mark it shipped to test the delivery flow.', 'The creator can then upload an unboxing video and confirm receipt.'];
-    if (!['shipped', 'in_transit', 'delivered'].includes(status)) return ['Your shipment request has been submitted.', 'Wait for admin to generate the shipping label.', 'Print the label and paste it on your package before courier pickup.'];
+    if (test) return ['This is a simulated shipment. No real courier pickup is scheduled.', dispatched ? 'The test shipment is marked shipped. Wait for the creator to confirm receipt.' : 'Admin can mark it shipped to test the delivery flow.', 'The creator can upload a test unboxing video and confirm receipt after dispatch.'];
+    if (!dispatched) return labelReady ? ['Download and print your shipping label.', 'Paste it on the outside of the package.', 'Keep the package ready for courier pickup.'] : ['Your shipment request has been submitted.', 'Wait for admin to generate the shipping label.', 'Print the label and paste it on your package before courier pickup.'];
     return ['The product is on its way to the creator.', 'Wait for the creator to confirm receipt.', 'Tracking updates will appear here as the courier scans the package.'];
   }
   return null;
@@ -126,7 +127,7 @@ export default function Shipment() {
   const hasReal = !!shipment && (!!shipment.requested || !!shipment.product || !!shipment.tracking_number || !!shipment.label_url || MOVING.includes(status));
   const test = isTestShipment(shipment);
   const awaitingLabel = !test && ['pending', 'requested', 'awaiting_dispatch', 'awaiting_pickup', 'label_generated'].includes(status) && !shipment?.label_url;
-  const steps = nextStepsFor({ isCreator, isBusiness, status, test });
+  const steps = nextStepsFor({ isCreator, isBusiness, status, test, labelReady: Boolean(shipment?.label_url) });
 
   return (
     <AppShell back={back} title="Shipment" subtitle={campaign.title} tabs={false}>

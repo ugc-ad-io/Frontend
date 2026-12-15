@@ -109,7 +109,10 @@ test.each([
   const { host, unmount } = await mount(Shipment);
   expect(host.textContent).toContain(text);
   expect(host.textContent).not.toContain('Shipment checklist');
-  if (shipment.label_url) expect(host.querySelector('[data-testid="app-shipping-label"] a').href).toContain('/uploads/label.pdf');
+  if (shipment.label_url) {
+    expect(host.querySelector('[data-testid="app-shipping-label"] a').href).toContain('/uploads/label.pdf');
+    expect(host.querySelector('[data-testid="next-steps"]').textContent).not.toContain('Wait for admin');
+  }
   if (shipment.is_test) expect(host.textContent).not.toContain('Waiting for admin');
   await unmount();
 });

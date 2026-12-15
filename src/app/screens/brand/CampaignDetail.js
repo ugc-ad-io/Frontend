@@ -1,3 +1,4 @@
+import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
 import SubmissionHistory from '../../../components/SubmissionHistory';
 import { brandRevisionStatus } from '../../../utils/brandRevisionStatus';
@@ -694,6 +695,7 @@ function CampaignDetail() {
                   <h2 className="ap-card-h" style={{ margin: 0 }}>Shipping</h2>
                   <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{delivered ? 'Delivered' : shipped ? 'In transit' : 'Ready to ship'}</span>
                 </div>
+                {creatorSelected && <ShippingDetailsCard campaignId={id} creatorId={activeCreatorId} />}
                 <div className="ap-cp-kvs">
                   <Row label="Courier" value={ship.courier || '—'} />
                   <Row label="Ship by" value={ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'} />

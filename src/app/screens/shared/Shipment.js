@@ -1,3 +1,5 @@
+import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../../../components/ShippingChargeSummary';
+import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -25,14 +27,7 @@ const MOVING = ['requested', 'awaiting_pickup', 'label_generated', 'shipped', 'i
 // Uploaded files come back as a relative "/uploads/..." path; absolute URLs (legacy/cloud) are used as-is.
 const mediaUrl = (u) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${BACKEND_URL}${u.startsWith('/') ? '' : '/'}${u}`);
 
-// Resolve a 6-digit Indian PIN to { city, state } via India Post so the pickup City/State always match the Pincode.
-const lookupPincode = async (pin) => {
-  try {
-    const json = await (await fetch(`https://api.postalpincode.in/pincode/${pin}`)).json();
-    const office = json?.[0]?.PostOffice?.[0];
-    return office ? { city: office.District || '', state: office.State || '' } : null;
-  } catch { return null; }
-};
+
 const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height: '', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '' };
 
 function nextStepsFor({ isCreator, isBusiness, status, test, labelReady, labelState }) {
@@ -53,9 +48,10 @@ function nextStepsFor({ isCreator, isBusiness, status, test, labelReady, labelSt
   return null;
 }
 
-export default function Shipment() {
+function Shipment() {
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaign');
+  const creatorId = searchParams.get('creator');
   const navigate = useNavigate();
   const { user } = useAuth();
   const isBrandRole = user?.role === 'business';
@@ -70,7 +66,7 @@ export default function Shipment() {
 
   const fetchShipment = async () => {
     try {
-      setShipment((await axios.get(`${API}/shipment/${campaignId}`)).data);
+      setShipment((await axios.get(`${API}/shipment/${campaignId}`, { params: { creator_id: creatorId || undefined } })).data);
     } catch (e) {
       if (e?.response?.status === 404) setShipment(null);
       else throw e;
@@ -90,7 +86,7 @@ export default function Shipment() {
   useLiveEffect(() => {
     // Opened without ?campaign=: show "not found" instead of a skeleton forever.
     if (campaignId) fetchAll(); else setLoading(false);
-  }, [campaignId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [campaignId, creatorId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = window.history.length > 1 ? true : (isBrandRole ? '/dashboard/business/shipments' : '/my-active-work');
   const retry = () => { setLoading(true); fetchAll(); };
@@ -134,6 +130,7 @@ export default function Shipment() {
 
   return (
     <AppShell back={back} title="Shipment" subtitle={campaign.title} tabs={false}>
+      {(isBusiness || isCreator) && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
       {!hasReal ? (
         <div className="ap-card ap-empty">
           <Package size={40} />
@@ -197,7 +194,7 @@ export default function Shipment() {
         </>
       )}
 
-      {shipOpen && <ShipSheet campaignId={campaignId} onClose={() => setShipOpen(false)} onDone={() => { setShipOpen(false); fetchAll(); }} />}
+      {shipOpen && <ShipSheet creatorId={creatorId} campaignId={campaignId} onClose={() => setShipOpen(false)} onDone={() => { setShipOpen(false); fetchAll(); }} />}
       {recvOpen && isCreator && ['shipped', 'in_transit', 'delivered'].includes(status) && <ReceiveSheet campaignId={campaignId} onClose={() => setRecvOpen(false)} onDone={() => { setRecvOpen(false); fetchAll(); }} />}
 
       <BottomSheet open={!!videoUrl} onClose={() => setVideoUrl('')} title="Unboxing video">
@@ -208,60 +205,37 @@ export default function Shipment() {
 }
 
 /* Brand: product details + pickup address -> pre-paid label (POST /deals/:campaign/request-shipment). */
-function ShipSheet({ campaignId, onClose, onDone }) {
+function ShipSheet({ campaignId, creatorId, onClose, onDone }) {
   const [form, setForm] = useState(EMPTY_SHIP);
-  const [fromAccount, setFromAccount] = useState(false);
+  const checkout = useShippingQuote(form, creatorId ? `${campaignId}~${creatorId}` : campaignId);
+  const [pickupReady, setPickupReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Pre-fill the pickup address from the brand's account (Settings > Company); editable.
-  useEffect(() => {
-    let alive = true;
-    axios.get(`${API}/shipping/account-address`).then(({ data }) => {
-      const a = data?.address;
-      if (!alive || !a) return;
-      setForm((f) => (f.line1 || f.pincode ? f : { ...f, full_name: a.full_name || '', phone: a.phone || '', line1: a.line1 || '', line2: a.line2 || '', city: a.city || '', state: a.state || '', pincode: a.pincode || '' }));
-      setFromAccount(true);
-    }).catch(() => { /* no saved address: the brand types it */ });
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    const pin = String(form.pincode || '').replace(/\D/g, '');
-    if (pin.length !== 6) return undefined;
-    let cancelled = false;
-    lookupPincode(pin).then((info) => {
-      if (cancelled || !info) return;
-      setForm((f) => ({ ...f, city: info.city || f.city, state: info.state || f.state }));
-    });
-    return () => { cancelled = true; };
-  }, [form.pincode]);
-
   const submit = async (e) => {
     e.preventDefault();
+    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     try {
-      const { data } = await axios.post(`${API}/deals/${campaignId}/request-shipment`, {
-        description: form.description,
-        weight: Number(form.weight),
-        dimensions: {
-          length: form.length ? Number(form.length) : null,
-          width: form.width ? Number(form.width) : null,
-          height: form.height ? Number(form.height) : null,
-        },
-        pickup_address: {
-          full_name: form.full_name, phone: form.phone, line1: form.line1, line2: form.line2,
-          city: form.city, state: form.state, pincode: form.pincode, country: 'India',
-        },
-      });
-      toast.success(isTestShipment(data) ? 'Test shipment created. No real courier booking or charge.' : 'Shipment requested - our team will prepare your label shortly.');
+      if (!checkout.quote) { await checkout.getQuote(); return; }
+      await checkout.submitRequest();
+      toast.success(`Shipment requested. ${shippingMoney(checkout.quote.amount)} deducted from your brand wallet.`);
       onDone();
     } catch (err) {
       toast.error(err?.response ? apiErrorMessage(err, 'Failed to generate shipping label') : OFFLINE);
     } finally { lock.current = false; setBusy(false); }
+  };
+
+  const refreshPrice = async () => {
+    if (!pickupReady || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try { await checkout.getQuote(); }
+    catch (error) { toast.error(apiErrorMessage(error, 'Could not fetch shipping price')); }
+    finally { lock.current = false; setBusy(false); }
   };
 
   return (
@@ -273,11 +247,12 @@ function ShipSheet({ campaignId, onClose, onDone }) {
       footer={(
         <>
           <button type="button" className="ap-btn ap-btn--ghost" style={{ flex: 1, height: 50 }} disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="submit" form="ap-sm-ship" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy} data-testid="submit-ship-btn">{busy ? 'Submitting…' : 'Submit request'}</button>
+          <button type="submit" form="ap-sm-ship" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || !pickupReady || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? `Confirm & pay ${shippingMoney(checkout.quote.amount)}` : 'Get shipping price'}</button>
         </>
       )}
     >
       <form id="ap-sm-ship" className="ap-sm-form" onSubmit={submit}>
+        <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy || !pickupReady} />
         <div className="ap-sm-info"><Info size={16} /><span>Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator’s delivery address is handled securely - you don’t need it.</span></div>
         <label className="ap-label">Product description
           <input className="ap-input" required placeholder="e.g. Skincare gift box" value={form.description} onChange={(e) => set('description', e.target.value)} />
@@ -292,31 +267,11 @@ function ShipSheet({ campaignId, onClose, onDone }) {
             ))}
           </div>
         </div>
-        <div className="ap-sm-div">Pickup address</div>
-        {fromAccount && <p className="ap-sm-hint">Filled in from your account (Settings, Company). Change anything if the pickup is from a different place.</p>}
-        <label className="ap-label">Full name
-          <input className="ap-input" required autoComplete="name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} />
-        </label>
-        <label className="ap-label">Phone
-          <input className="ap-input" type="tel" inputMode="numeric" maxLength={15} required autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/[^0-9]/g, ''))} />
-        </label>
-        <label className="ap-label">Address line 1
-          <input className="ap-input" required autoComplete="address-line1" value={form.line1} onChange={(e) => set('line1', e.target.value)} />
-        </label>
-        <label className="ap-label">Address line 2 (optional)
-          <input className="ap-input" autoComplete="address-line2" value={form.line2} onChange={(e) => set('line2', e.target.value)} />
-        </label>
-        <label className="ap-label">Pincode
-          <input className="ap-input" inputMode="numeric" maxLength={6} required autoComplete="postal-code" value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-        </label>
-        <div className="ap-sm-two">
-          <label className="ap-label">City
-            <input className="ap-input" required value={form.city} onChange={(e) => set('city', e.target.value)} />
-          </label>
-          <label className="ap-label">State
-            <input className="ap-input" required value={form.state} onChange={(e) => set('state', e.target.value)} />
-          </label>
-        </div>
+        <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} confirmAgain
+          onConfirmationChange={(address) => {
+            setPickupReady(!!address);
+            if (address) setForm((current) => ({ ...current, ...address }));
+          }} />
       </form>
     </BottomSheet>
   );
@@ -386,4 +341,9 @@ function ReceiveSheet({ campaignId, onClose, onDone }) {
       </form>
     </BottomSheet>
   );
+}
+
+export default function ShipmentForCreator() {
+  const [params] = useSearchParams();
+  return <Shipment key={JSON.stringify([params.get('campaign'), params.get('creator')])} />;
 }

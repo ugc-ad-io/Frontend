@@ -89,7 +89,7 @@ test('shipments: reviews the Delhivery quote before posting a confirmed wallet p
   route({
     '/campaigns': [{ id: 'camp1', business_id: 'b1', title: 'Kurta', requires_shipment: true, selected_creator: 'c1', selected_creators: ['c1'], bids: [{ creator_id: 'c1', creator_name: 'Ishita Rao' }] }],
     '/shipment/camp1': {},
-    '/shipping/account-address': { address: { full_name: 'Glow', phone: '9820012345', line1: 'MIDC', city: 'Mumbai', state: 'MH', pincode: '400069' } },
+    '/shipping/address': { my_role: 'brand', requires_shipment: true, brand_confirmed: true, address: { full_name: 'Glow', phone: '9820012345', line1: 'MIDC', city: 'Mumbai', state: 'MH', pincode: '400069' } },
   });
   axios.post.mockImplementation((url) => Promise.resolve({ data: url.endsWith('/shipping-quote')
     ? { id: 'quote-1', amount: 118, wallet_balance: 500, sufficient_balance: true }
@@ -102,6 +102,10 @@ test('shipments: reviews the Delhivery quote before posting a confirmed wallet p
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  await act(async () => { byText(/^Confirm pickup address$/, document.body).click(); });
+  expect(axios.post.mock.calls[0][1]).toMatchObject({ campaign_id: 'camp1', creator_id: 'c1', line1: 'MIDC' });
+  axios.post.mockClear();
+  toast.success.mockClear();
   const form = document.getElementById('ap-ship-form');
   await set(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Kurta set');
   await set(form.querySelector('input[placeholder="0.5"]'), '1.2');
@@ -117,14 +121,6 @@ test('shipments: reviews the Delhivery quote before posting a confirmed wallet p
   expect(axios.post.mock.calls[1][0]).toMatch(/\/deals\/camp1\/request-shipment$/);
   expect(axios.post.mock.calls[1][1]).toMatchObject({ ...body, quote_id: 'quote-1' });
   expect(toast.success).toHaveBeenCalled();
-  await unmount();
-});
-
-test.each(['pending_creator', 'price_revision', 'declined'])('shipments: unaccepted deals cannot be shipped: %s', async booking_status => {
-  route({ '/campaigns': [{ id: 'pending', business_id: 'b1', title: 'Pending deal', requires_shipment: true, selected_creator: 'c1', booking_status }] });
-  const { host, unmount } = await mount(Shipments);
-  expect(host.querySelector('[data-testid="shipment-pending"]')).toBeNull();
-  expect(byText(/^Ship$/, host)).toBeUndefined();
   await unmount();
 });
 

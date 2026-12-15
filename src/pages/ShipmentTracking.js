@@ -1,3 +1,4 @@
+import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { shipmentLabelState } from '../utils/shipmentLabelState';
 import { useState, useEffect, useRef } from 'react';
@@ -643,19 +644,9 @@ const PAGE_CSS = `
 
 // Resolve a 6-digit Indian PIN → { city, state } via India Post so the pickup
 // City/State always match the Pincode (they're auto-filled, not free text).
-const lookupPincode = async (pin) => {
-  try {
-    const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-    const json = await res.json();
-    const office = json?.[0]?.PostOffice?.[0];
-    if (!office) return null;
-    return { city: office.District || '', state: office.State || '' };
-  } catch {
-    return null;
-  }
-};
 
-export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
+
+function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
   const [searchParams] = useSearchParams();
   const campaignId = embedCampaignId || searchParams.get('campaign');
   const navigate = useNavigate();
@@ -764,6 +755,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
       setShipment(response.data);
     } catch (error) {
       // Shipment might not exist yet: the page then shows its "no shipment" state.
+      setShipment(null);
     } finally {
       setShipmentLoaded(true);
     }
@@ -827,38 +819,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
   const shippingCheckout = useShippingQuote(shipForm, creatorId ? `${campaignId}~${creatorId}` : campaignId);
   const setShip = (field, value) => setShipForm((f) => ({ ...f, [field]: value }));
 
-  // Auto-fill City + State from the Pincode so they can never mismatch.
-  useEffect(() => {
-    const pin = String(shipForm.pincode || '').replace(/\D/g, '');
-    if (pin.length !== 6) return;
-    let cancelled = false;
-    lookupPincode(pin).then((info) => {
-      if (cancelled || !info) return;
-      setShipForm((f) => ({ ...f, city: info.city || f.city, state: info.state || f.state }));
-    });
-    return () => { cancelled = true; };
-  }, [shipForm.pincode]);
 
-  // Pre-fill the pickup address from the brand's account (Settings → Company) so it is
-  // never retyped. Editable — the pickup can be elsewhere than the billing address.
-  const [pickupFromAccount, setPickupFromAccount] = useState(false);
-  useLiveEffect(() => {
-    if (!showShipModal) return undefined;
-    let alive = true;
-    axios.get(`${API}/shipping/account-address`).then(({ data }) => {
-      const a = data?.address;
-      if (!alive || !a) return;
-      setShipForm((f) => (f.line1 || f.pincode ? f : {
-        ...f, full_name: a.full_name || '', phone: a.phone || '', line1: a.line1 || '', line2: a.line2 || '',
-        city: a.city || '', state: a.state || '', pincode: a.pincode || '',
-      }));
-      setPickupFromAccount(true);
-    }).catch(() => { /* no saved address — the brand types it */ });
-    return () => { alive = false; };
-  }, [showShipModal]);
+
+  const [pickupReady, setPickupReady] = useState(false);
 
   const handleShipProduct = async (e) => {
     e.preventDefault();
+    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
     setUploading(true);
     try {
       if (!shippingCheckout.quote) { await shippingCheckout.getQuote(); return; }
@@ -1034,9 +1001,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
         </div>
         )}
 
-        {/* The BRAND enters their pickup address inside the "Ship Product" form below
-            (request-shipment). The CREATOR confirms their delivery address in their own
-            deal room — never here. So no address card on this page. */}
+        {(isBusiness || isCreator) && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
 
         {!hasRealShipment ? (
           <div className="no-shipment cmk-emptystate bui-es">
@@ -1176,7 +1141,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
             <h2>Ship Product</h2>
             <p className="ship-help">Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator's delivery address is handled securely - you don't need it.</p>
             <form onSubmit={handleShipProduct} className="shipment-form">
-              <ShippingChargeSummary quote={shippingCheckout.quote} onRefresh={refreshShippingPrice} busy={uploading} />
+              <ShippingChargeSummary quote={shippingCheckout.quote} onRefresh={refreshShippingPrice} busy={uploading || !pickupReady} />
               <div className="form-group">
                 <label htmlFor="s-desc">Product description</label>
                 <input id="s-desc" type="text" className="input-field" required
@@ -1200,58 +1165,16 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
                 </div>
               </div>
 
-              <div className="ship-divider">Pickup address</div>
-              {pickupFromAccount && (
-                <p className="ship-help">Filled in from your account (Settings → Company). Change anything if the pickup is from a different place.</p>
-              )}
-
-              <div className="ship-row">
-                <div className="form-group">
-                  <label htmlFor="s-name">Full name</label>
-                  <input id="s-name" type="text" className="input-field" required
-                    value={shipForm.full_name} onChange={(e) => setShip('full_name', e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-phone">Phone</label>
-                  <input id="s-phone" type="tel" inputMode="numeric" maxLength={15} className="input-field" required
-                    value={shipForm.phone} onChange={(e) => setShip('phone', e.target.value.replace(/[^0-9]/g, ''))} />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="s-line1">Address line 1</label>
-                <input id="s-line1" type="text" className="input-field" required
-                  value={shipForm.line1} onChange={(e) => setShip('line1', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label htmlFor="s-line2">Address line 2 (optional)</label>
-                <input id="s-line2" type="text" className="input-field"
-                  value={shipForm.line2} onChange={(e) => setShip('line2', e.target.value)} />
-              </div>
-
-              <div className="ship-row ship-row--3">
-                <div className="form-group">
-                  <label htmlFor="s-pin">Pincode</label>
-                  <input id="s-pin" type="text" inputMode="numeric" maxLength={6} className="input-field" required
-                    value={shipForm.pincode} onChange={(e) => setShip('pincode', e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-state">State</label>
-                  <input id="s-state" type="text" className="input-field" required
-                    value={shipForm.state} onChange={(e) => setShip('state', e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-city">City</label>
-                  <input id="s-city" type="text" className="input-field" required
-                    value={shipForm.city} onChange={(e) => setShip('city', e.target.value)} />
-                </div>
-              </div>
-
+        <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} confirmAgain
+          onConfirmationChange={(address) => {
+            setPickupReady(!!address);
+            if (address) setShipForm((current) => ({ ...current, ...address }));
+          }} />
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={() => setShowShipModal(false)} disabled={uploading}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading || (shippingCheckout.quote && !shippingCheckout.quote.sufficient_balance)}>
+                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading || !pickupReady || (shippingCheckout.quote && !shippingCheckout.quote.sufficient_balance)}>
                   {uploading ? 'Please wait…' : shippingCheckout.quote ? `Confirm & pay ${shippingMoney(shippingCheckout.quote.amount)}` : 'Get shipping price'}
                 </button>
               </div>
@@ -1432,4 +1355,12 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
       <style>{PAGE_CSS}</style>
     </div>
   );
+}
+
+
+export default function ShipmentTrackingForCreator(props) {
+  const [params] = useSearchParams();
+  const creatorId = props.creatorId || params.get('creator') || params.get('creator_id') || undefined;
+  const campaignId = props.embedCampaignId || params.get('campaign');
+  return <ShipmentTracking key={JSON.stringify([campaignId, creatorId])} {...props} creatorId={creatorId} />;
 }

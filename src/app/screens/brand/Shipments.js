@@ -1,3 +1,4 @@
+import ShippingDetailsCard from '../../../components/ShippingDetailsCard';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -41,21 +42,12 @@ const hasRealShipment = (s) => !!s && (
 );
 const awaitingLabel = (s) => !isTestShipment(s) && ['pending', 'requested', 'awaiting_dispatch', 'awaiting_pickup', 'label_generated'].includes(String(s?.status || '').toLowerCase()) && !s?.label_url;
 
-// Resolve a 6-digit Indian PIN to { city, state } via India Post so City/State always match the Pincode.
-const lookupPincode = async (pin) => {
-  try {
-    const json = await (await fetch(`https://api.postalpincode.in/pincode/${pin}`)).json();
-    const office = json?.[0]?.PostOffice?.[0];
-    return office ? { city: office.District || '', state: office.State || '' } : null;
-  } catch { return null; }
-};
-
 const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height: '', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '' };
 
 function ShipSheet({ row, onClose, onDone }) {
   const [form, setForm] = useState(EMPTY_SHIP);
   const checkout = useShippingQuote(form, row.multi ? `${row.c.id}~${row.creatorId}` : row.c.id);
-  const [fromAccount, setFromAccount] = useState(false);
+  const [pickupReady, setPickupReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -66,30 +58,9 @@ function ShipSheet({ row, onClose, onDone }) {
     finally { setBusy(false); }
   };
 
-  useEffect(() => {
-    let alive = true;
-    axios.get(`${API}/shipping/account-address`).then(({ data }) => {
-      const a = data?.address;
-      if (!alive || !a) return;
-      setForm((f) => (f.line1 || f.pincode ? f : { ...f, full_name: a.full_name || '', phone: a.phone || '', line1: a.line1 || '', line2: a.line2 || '', city: a.city || '', state: a.state || '', pincode: a.pincode || '' }));
-      setFromAccount(true);
-    }).catch(() => { /* no saved address - the brand types it */ });
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    const pin = String(form.pincode || '').replace(/\D/g, '');
-    if (pin.length !== 6) return undefined;
-    let cancelled = false;
-    lookupPincode(pin).then((info) => {
-      if (cancelled || !info) return;
-      setForm((f) => ({ ...f, city: info.city || f.city, state: info.state || f.state }));
-    });
-    return () => { cancelled = true; };
-  }, [form.pincode]);
-
   const submit = async (e) => {
     e.preventDefault();
+    if (!pickupReady) { toast.error('Confirm your pickup address first.'); return; }
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -113,12 +84,12 @@ function ShipSheet({ row, onClose, onDone }) {
       footer={(
         <>
           <button type="button" className="ap-btn" style={{ flex: 1, height: 50, background: '#eef0ff', color: 'var(--ap-ink)' }} disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? `Confirm & pay ${shippingMoney(checkout.quote.amount)}` : 'Get shipping price'}</button>
+          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || !pickupReady || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? `Confirm & pay ${shippingMoney(checkout.quote.amount)}` : 'Get shipping price'}</button>
         </>
       )}
     >
       <form id="ap-ship-form" onSubmit={submit}>
-        <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy} />
+        <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy || !pickupReady} />
         <div className="ap-wk-info">
           <Info size={16} />
           <span>Enter the product and your pickup address. Our team prepares a pre-paid label and sends it to the creator. Their delivery address stays private - you don’t need it.</span>
@@ -139,33 +110,11 @@ function ShipSheet({ row, onClose, onDone }) {
           </div>
         </div>
 
-        <div className="ap-wk-sechead">Pickup from</div>
-        {fromAccount && <p className="ap-wk-sub" style={{ margin: '6px 0 0' }}>Filled in from your account (Settings → Company). Change anything if the pickup is from a different place.</p>}
-        <div className="ap-wk-two">
-          <label className="ap-wk-field">Full name
-            <input className="ap-input" required autoComplete="name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} />
-          </label>
-          <label className="ap-wk-field">Phone
-            <input className="ap-input" type="tel" inputMode="numeric" maxLength={15} required autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/[^0-9]/g, ''))} />
-          </label>
-        </div>
-        <label className="ap-wk-field">Address line 1
-          <input className="ap-input" required autoComplete="address-line1" value={form.line1} onChange={(e) => set('line1', e.target.value)} />
-        </label>
-        <label className="ap-wk-field">Address line 2 (optional)
-          <input className="ap-input" autoComplete="address-line2" value={form.line2} onChange={(e) => set('line2', e.target.value)} />
-        </label>
-        <div className="ap-wk-two">
-          <label className="ap-wk-field">Pincode
-            <input className="ap-input" inputMode="numeric" maxLength={6} required autoComplete="postal-code" value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-          </label>
-          <label className="ap-wk-field">City
-            <input className="ap-input" required autoComplete="address-level2" value={form.city} onChange={(e) => set('city', e.target.value)} />
-          </label>
-        </div>
-        <label className="ap-wk-field">State
-          <input className="ap-input" required autoComplete="address-level1" value={form.state} onChange={(e) => set('state', e.target.value)} />
-        </label>
+        <ShippingDetailsCard campaignId={row.c.id} creatorId={row.creatorId} confirmAgain
+          onConfirmationChange={(address) => {
+            setPickupReady(!!address);
+            if (address) setForm((current) => ({ ...current, ...address }));
+          }} />
       </form>
     </BottomSheet>
   );
@@ -183,6 +132,7 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
       subtitle={`${row.name} · ${row.c.title}`}
       footer={!real && !loading ? <button type="button" className="ap-btn ap-btn--block" style={{ height: 50 }} onClick={onShip}><Package size={18} /> Ship product</button> : null}
     >
+      <ShippingDetailsCard campaignId={row.c.id} creatorId={row.creatorId} />
       {loading && !ship ? <div className="ap-skel" style={{ height: 160 }} aria-hidden="true" /> : !real ? (
         <div className="ap-empty" style={{ padding: '18px 0' }}>
           <h3>Ready to ship</h3>
@@ -430,9 +380,10 @@ export default function BrandShipmentsApp() {
           )}
       </div>
 
-      {track && <TrackSheet row={track} ship={shipments[track.key]} loading={trackLoading} onClose={() => setTrack(null)} onShip={() => openShip(track)} />}
+      {track && <TrackSheet key={track.key} row={track} ship={shipments[track.key]} loading={trackLoading} onClose={() => setTrack(null)} onShip={() => openShip(track)} />}
       {shipRow && (
         <ShipSheet
+          key={shipRow.key}
           row={shipRow}
           onClose={() => setShipRow(null)}
           onDone={async (result) => {
@@ -449,7 +400,7 @@ export default function BrandShipmentsApp() {
           <div className="ap-wk-done">
             <span className="ap-wk-done-ic"><Package size={30} /></span>
             <h3>{pickup.isTest ? 'Test shipment created' : 'Shipment requested'}</h3>
-            <p>{pickup.isTest ? 'No real courier pickup is scheduled and no courier charge is made. Admin can mark it shipped to test delivery.' : `We’re creating your pre-paid label. You’ll see the tracking ID here and ${pickup.name} gets notified.`}</p>
+            <p>{pickup.isTest ? 'Your demo wallet was charged. No real courier pickup is scheduled. Admin can mark it shipped to test delivery.' : `We’re creating your pre-paid label. You’ll see the tracking ID here and ${pickup.name} gets notified.`}</p>
             <div className="ap-wk-done-acts"><button type="button" className="ap-btn ap-btn--block" style={{ height: 50 }} onClick={() => setPickup(null)}>Done</button></div>
           </div>
         </BottomSheet>

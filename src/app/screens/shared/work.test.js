@@ -137,10 +137,10 @@ test('Creator cannot open unboxing upload before dispatch', async () => {
 });
 test('Shipment (brand, nothing shipped yet): Ship product opens the pickup form', async () => {
   mockPath = '/shipment'; mockSearch = 'campaign=c1';
-  axios.get.mockImplementation((url) => (url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));
+  axios.get.mockImplementation((url) => (url.includes('/shipping/address') ? Promise.resolve({ data: { my_role: 'brand', requires_shipment: true } }) : url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));
   const { host, unmount } = await mount(Shipment);
   await act(async () => { byText(/Ship product/, host).click(); });
-  expect(document.body.textContent).toContain('Pickup address');
+  expect(document.body.textContent).toContain('Confirm your pickup address');
   await unmount();
 });
 
@@ -186,4 +186,45 @@ test.each([
   expect(Boolean(host.querySelector('a[href$="/label.pdf"]'))).toBe(downloadable);
   if (downloadable) expect(host.querySelector('[data-testid="next-steps"]').textContent).toContain('Paste it on the outside of the package');
   await unmount(); host.remove();
+});
+
+test.each([true, false])('brand shipment reviews a delivery fee for the second creator; sufficient balance: %s', async (sufficient) => {
+  mockPath = '/shipment'; mockSearch = 'campaign=c1&creator=cr2';
+  const address = { full_name: 'Brand', phone: '9876543210', line1: 'Warehouse', city: 'Mumbai', state: 'MH', pincode: '400069' };
+  axios.get.mockImplementation(url => url.includes('/campaigns/')
+    ? Promise.resolve({ data: { ...CAMPAIGN, selected_creators: ['cr1', 'cr2'] } })
+    : url.includes('/shipping/address')
+      ? Promise.resolve({ data: { my_role: 'brand', requires_shipment: true, brand_confirmed: true, address } })
+      : Promise.reject({ response: { status: 404 } }));
+  axios.post.mockImplementation(url => Promise.resolve({ data: url.endsWith('/shipping-quote')
+    ? { id: 'delivery-quote', amount: 118, wallet_balance: sufficient ? 500 : 50, sufficient_balance: sufficient }
+    : {} }));
+  const { host, unmount } = await mount(Shipment);
+  try {
+    await act(async () => byText(/Ship product/, host).click());
+    const form = document.getElementById('ap-sm-ship');
+    expect(document.querySelector('[data-testid="submit-ship-btn"]').disabled).toBe(true);
+    await act(async () => byText(/^Confirm pickup address$/, form).click());
+    await typeInto(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Sample box');
+    await typeInto(form.querySelector('input[placeholder="0.5"]'), '1');
+    axios.post.mockClear(); toast.success.mockClear();
+    await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][0]).toMatch(/\/deals\/c1~cr2\/shipping-quote$/);
+    expect(document.body.textContent).toContain('118.00');
+    expect(document.body.textContent).toContain('will be deducted from your brand wallet');
+    expect(toast.success).not.toHaveBeenCalled();
+    const pay = document.querySelector('[data-testid="submit-ship-btn"]');
+    expect(pay.textContent).toContain('Confirm & pay');
+    expect(pay.disabled).toBe(!sufficient);
+    if (sufficient) {
+      await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+      expect(axios.post.mock.calls[1][0]).toMatch(/\/deals\/c1~cr2\/request-shipment$/);
+      expect(axios.post.mock.calls[1][1]).toMatchObject({ quote_id: 'delivery-quote', pickup_address: { pincode: '400069' } });
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('deducted from your brand wallet'));
+    } else {
+      expect(document.body.textContent).toContain('Add funds');
+      expect(axios.post).toHaveBeenCalledTimes(1);
+    }
+  } finally { await unmount(); }
 });

@@ -4,7 +4,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
   document.execCommand = jest.fn(() => true);
 });
-afterEach(() => { delete document.execCommand; document.body.innerHTML = ''; });
+afterEach(() => { delete window.ReactNativeWebView; delete document.execCommand; document.body.innerHTML = ''; });
 
 test('uses the browser clipboard when available', async () => {
   const writeText = jest.fn().mockResolvedValue();
@@ -44,4 +44,15 @@ test('keeps the original document selection after copying', async () => {
   const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
   await copyText('demo@example.com');
   expect(selection.toString()).toBe('Original selection');
+});
+
+
+test('uses the original tap gesture in the app before trying a restricted async clipboard', async () => {
+  window.ReactNativeWebView = { postMessage: jest.fn() };
+  const writeText = jest.fn().mockRejectedValue(new Error('restricted'));
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  await copyText('UGC123');
+  expect(document.execCommand).toHaveBeenCalledWith('copy');
+  expect(writeText).not.toHaveBeenCalled();
+  expect(document.querySelector('textarea')).toBeNull();
 });

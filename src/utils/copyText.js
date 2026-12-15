@@ -1,13 +1,9 @@
-// Some Android/iOS WebViews do not expose the asynchronous Clipboard API.
-export async function copyText(value) {
-  const text = String(value);
-  if (navigator.clipboard?.writeText) {
-    try { await navigator.clipboard.writeText(text); return; }
-    catch { /* WebView permissions can reject it; try the selection-based copy. */ }
-  }
-  const previousFocus = document.activeElement;
-  const selection = window.getSelection();
-  const ranges = selection ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()) : [];
+// Keep the fallback synchronous so a WebView can use the original tap gesture.
+function copyWithSelection(text) {
+  if (typeof document.execCommand !== 'function') return false;
+  const focused = document.activeElement;
+  const selection = window.getSelection?.();
+  const ranges = selection ? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index).cloneRange()) : [];
   const input = document.createElement('textarea');
   input.value = text;
   input.readOnly = true;
@@ -15,15 +11,22 @@ export async function copyText(value) {
   document.body.appendChild(input);
   try {
     input.focus({ preventScroll: true });
-    input.select();
-    input.setSelectionRange(0, text.length);
-    if (!document.execCommand?.('copy')) throw new Error('Clipboard is unavailable');
-  } finally {
+    input.select(); input.setSelectionRange(0, text.length);
+    return document.execCommand('copy') === true;
+  } catch { return false; }
+  finally {
     input.remove();
-    previousFocus?.focus?.({ preventScroll: true });
-    if (selection) {
-      selection.removeAllRanges();
-      ranges.forEach(range => selection.addRange(range));
-    }
+    focused?.focus?.({ preventScroll: true });
+    if (selection) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }
   }
+}
+
+export async function copyText(value) {
+  const text = String(value);
+  if (window.ReactNativeWebView && copyWithSelection(text)) return;
+  try {
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
+  } catch { /* Restricted clipboard APIs can still allow a user-initiated copy. */ }
+  if (copyWithSelection(text)) return;
+  throw new Error('Clipboard is unavailable');
 }

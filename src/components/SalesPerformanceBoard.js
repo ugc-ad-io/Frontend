@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 const cash = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
 const timestamp = value => Date.parse(value) || 0;
 
-export default function SalesPerformanceBoard({ leads, members, stages, onOpen }) {
+export default function SalesPerformanceBoard({ leads, members, stages, onOpen, canManage = true }) {
   const [search, setSearch] = useState('');
   const [person, setPerson] = useState('');
   const [order, setOrder] = useState('newest');
@@ -33,8 +33,8 @@ export default function SalesPerformanceBoard({ leads, members, stages, onOpen }
 
   return <section className="sales-performance" aria-label="Sales performance board">
     <div className="sales-filters sales-board-filters">
-      <label className="sales-search"><Search size={17} /><input aria-label="Search performance by name" placeholder="Search brand, contact or salesperson" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <label className="sales-field"><span>Salesperson</span><select aria-label="Filter performance by salesperson" value={person} onChange={event => setPerson(event.target.value)}><option value="">All salespeople</option>{people.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
+      <label className="sales-search"><Search size={17} /><input aria-label="Search performance by name" placeholder={canManage ? "Search brand, contact or salesperson" : "Search brand or contact"} value={search} onChange={event => setSearch(event.target.value)} /></label>
+      {canManage && <label className="sales-field"><span>Salesperson</span><select aria-label="Filter performance by salesperson" value={person} onChange={event => setPerson(event.target.value)}><option value="">All salespeople</option>{people.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>}
       <label className="sales-field"><span>Sort by</span><select aria-label="Sort performance" value={order} onChange={event => setOrder(event.target.value)}>{[['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name_asc', 'Name A–Z'], ['name_desc', 'Name Z–A'], ['recharge_desc', 'Highest recharge value'], ['recharge_asc', 'Lowest recharge value'], ['recent_activity', 'Recent follow-up activity'], ['next_followup', 'Next follow-up due']].map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
       {(search || person || order !== 'newest') && <button className="sales-link" onClick={() => { setSearch(''); setPerson(''); setOrder('newest'); }}>Clear filters</button>}
     </div>

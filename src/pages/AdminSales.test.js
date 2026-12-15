@@ -130,8 +130,8 @@ test.each(['overview', 'leads', 'brands', 'followups', 'earnings', 'assets', 'di
   expect(Boolean(button('Add lead'))).toBe(['overview', 'leads'].includes(tab));
 });
 
-test('manager performance board groups stages, filters all executives and sorts cards', async () => {
-  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+test('manager Leads board groups stages, filters all executives and sorts cards', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=leads';
   const original = current.leads[0];
   current.members.push({ id: 'bob', name: 'Bob', admin_role: 'sales' });
   current.leads = [
@@ -346,4 +346,22 @@ test('audit activity and India date filters combine without rendering technical 
   expect(host.querySelectorAll('.sales-audit-table tbody tr')).toHaveLength(3);
   for (const code of ['workspace.viewed', 'lead.viewed', 'team.changed', 'lead_count', 'sales_manager_id']) expect(host.querySelector('.sales-audit-table').textContent).not.toContain(code);
   expect(host.querySelector('pre')).toBeNull();
+});
+
+
+test('executive Leads board shows only their own cards and no salesperson selector', async () => {
+  mockParams = 'tab=leads';
+  current.leads.push({ ...current.leads[0], id: 'other', brand_name: 'Other brand', salesperson_id: 'bob', salesperson_name: 'Bob' });
+  await mount();
+  expect([...host.querySelectorAll('.sales-board-card > strong')].map(el => el.textContent)).toEqual(['Acme']);
+  const board = host.querySelector('.sales-performance');
+  expect(board.textContent).not.toContain('Bob');
+  expect(board.querySelector('[aria-label="Filter performance by salesperson"]')).toBeNull();
+});
+
+test('Performance keeps team metrics without the lead cards', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+  await mount();
+  expect(host.textContent).toContain('Team performance');
+  expect(host.querySelector('.sales-board')).toBeNull();
 });

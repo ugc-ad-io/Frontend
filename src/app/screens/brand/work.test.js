@@ -112,12 +112,35 @@ test('shipments: a hired creator with no shipment can be shipped to; the request
   await unmount();
 });
 
+test.each(['pending_creator', 'price_revision', 'declined'])('shipments: unaccepted deals cannot be shipped: %s', async booking_status => {
+  route({ '/campaigns': [{ id: 'pending', business_id: 'b1', title: 'Pending deal', requires_shipment: true, selected_creator: 'c1', booking_status }] });
+  const { host, unmount } = await mount(Shipments);
+  expect(host.querySelector('[data-testid="shipment-pending"]')).toBeNull();
+  expect(byText(/^Ship$/, host)).toBeUndefined();
+  await unmount();
+});
+
 test('shipments: failed campaigns load shows Retry', async () => {
   route({ '/campaigns': { __: 1 } });
   axios.get.mockRejectedValue({ response: { data: { detail: 'Server down' } } });
   const { host, unmount } = await mount(Shipments);
   expect(host.textContent).toContain('Server down');
   expect(byText(/Try again/, host)).toBeTruthy();
+  await unmount();
+});
+
+test.each([
+  [{ status: 'awaiting_pickup', tracking_number: 'AWB1' }, 'Waiting for admin to generate label'],
+  [{ status: 'awaiting_pickup', label_url: '/uploads/label.pdf' }, 'Print the label and paste it'],
+  [{ status: 'awaiting_pickup', tracking_number: 'TEST123' }, 'no real courier booking'],
+])('shipments: tracking sheet uses current label flow: %j', async (shipment, text) => {
+  route({ '/campaigns': [{ id: 'camp1', business_id: 'b1', requires_shipment: true, selected_creator: 'c1' }],
+    '/shipment/camp1': { ...shipment, shipment_checklist: { sealed: true } } });
+  const { host, unmount } = await mount(Shipments);
+  await act(async () => byText(/^Track$/, host).click());
+  await flush();
+  expect(document.body.textContent).toContain(text);
+  expect(document.body.textContent).not.toContain('Shipment checklist');
   await unmount();
 });
 

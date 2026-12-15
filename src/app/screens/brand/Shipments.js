@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, Info, Package } from 'lucide-react';
+import { AlertTriangle, Info, Package } from 'lucide-react';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
@@ -12,6 +12,8 @@ import { useLiveEffect } from '../../../lib/liveUpdates';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators } from '../../../utils/campaignCreators';
+import { canUseShipping } from '../creator/orderLogic';
+import ShipmentLabel, { isTestShipment } from '../shared/ShipmentLabel';
 import { API, Avatar, LoadError, Skeletons, assetUrl, firstWord, loadErrorText } from './workShared';
 import './work.css';
 
@@ -32,7 +34,7 @@ const hasRealShipment = (s) => !!s && (
   !!s.requested || !!s.tracking_number || !!s.label_url
   || ['requested', 'awaiting_pickup', 'label_generated', 'shipped', 'in_transit', 'delivered', 'received'].includes(String(s.status || '').toLowerCase())
 );
-const awaitingLabel = (s) => String(s?.status || '').toLowerCase() === 'requested' && !s?.label_url && !s?.tracking_number;
+const awaitingLabel = (s) => !isTestShipment(s) && ['pending', 'requested', 'awaiting_dispatch', 'awaiting_pickup', 'label_generated'].includes(String(s?.status || '').toLowerCase()) && !s?.label_url;
 
 // Resolve a 6-digit Indian PIN to { city, state } via India Post so City/State always match the Pincode.
 const lookupPincode = async (pin) => {
@@ -82,7 +84,7 @@ function ShipSheet({ row, onClose, onDone }) {
     try {
       // A creator-suffixed deal id tells the backend WHICH hired creator on a multi-creator brief.
       const dealId = row.multi ? `${row.c.id}~${row.creatorId}` : row.c.id;
-      await axios.post(`${API}/deals/${dealId}/request-shipment`, {
+      const { data } = await axios.post(`${API}/deals/${dealId}/request-shipment`, {
         description: form.description,
         weight: Number(form.weight),
         dimensions: {
@@ -95,8 +97,8 @@ function ShipSheet({ row, onClose, onDone }) {
           city: form.city, state: form.state, pincode: form.pincode, country: 'India',
         },
       });
-      toast.success('Shipment requested - our team will prepare your label shortly.');
-      onDone();
+      toast.success(isTestShipment(data) ? 'Test shipment created. No real courier booking or charge.' : 'Shipment requested - our team will prepare your label shortly.');
+      onDone(data);
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Failed to generate shipping label'));
     } finally { lock.current = false; setBusy(false); }
@@ -172,7 +174,6 @@ function ShipSheet({ row, onClose, onDone }) {
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
   const real = hasRealShipment(ship);
   const status = statusOf(ship);
-  const checklist = ship?.shipment_checklist || {};
   return (
     <BottomSheet
       open
@@ -196,16 +197,9 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}
-            {ship.label_url ? <div><span>Shipping label</span><a className="ap-link" href={assetUrl(ship.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}
           </div>
-          {ship.shipment_checklist ? (
-            <div className="ap-wk-checklist" aria-label="Shipment checklist">
-              {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, l]) => (
-                <span key={k} className={checklist[k] ? '' : 'is-off'}><Check size={16} /> {l}</span>
-              ))}
-            </div>
-          ) : null}
+          <ShipmentLabel shipment={ship} />
           {ship.unboxing_video ? (
             <div style={{ marginTop: 12 }}>
               <div className="ap-label" style={{ marginBottom: 6 }}>Unboxing video</div>
@@ -251,7 +245,7 @@ export default function BrandShipmentsApp() {
   };
 
   const rowsOf = (list) => list
-    .filter((c) => (c.requires_shipment || c.shipment_option === 'yes') && selectedCreators(c).length > 0)
+    .filter((c) => canUseShipping({ campaign: c }) && selectedCreators(c).length > 0)
     .flatMap((c) => {
       const ids = selectedCreators(c);
       const multi = ids.length > 1;
@@ -414,10 +408,10 @@ export default function BrandShipmentsApp() {
         <ShipSheet
           row={shipRow}
           onClose={() => setShipRow(null)}
-          onDone={async () => {
+          onDone={async (result) => {
             const r = shipRow;
             setShipRow(null);
-            setPickup(r);
+            setPickup({ ...r, isTest: isTestShipment(result) });
             const fresh = await fetchShipment(r);
             if (fresh) setShipments((m) => ({ ...m, [r.key]: fresh }));
           }}
@@ -427,8 +421,8 @@ export default function BrandShipmentsApp() {
         <BottomSheet open onClose={() => setPickup(null)}>
           <div className="ap-wk-done">
             <span className="ap-wk-done-ic"><Package size={30} /></span>
-            <h3>Pickup requested</h3>
-            <p>We’re creating your pre-paid label. You’ll see the tracking ID here and {pickup.name} gets notified.</p>
+            <h3>{pickup.isTest ? 'Test shipment created' : 'Shipment requested'}</h3>
+            <p>{pickup.isTest ? 'No real courier pickup is scheduled and no courier charge is made. Admin can mark it shipped to test delivery.' : `We’re creating your pre-paid label. You’ll see the tracking ID here and ${pickup.name} gets notified.`}</p>
             <div className="ap-wk-done-acts"><button type="button" className="ap-btn ap-btn--block" style={{ height: 50 }} onClick={() => setPickup(null)}>Done</button></div>
           </div>
         </BottomSheet>

@@ -86,7 +86,52 @@ test('Dispute: a 404 says not found, a network failure offers Retry', async () =
   await m.unmount();
 });
 
-const CAMPAIGN = { id: 'c1', title: 'Kurta haul', business_id: 'b1', selected_creators: ['cr1'], status: 'active' };
+const CAMPAIGN = { id: 'c1', title: 'Kurta haul', business_id: 'b1', selected_creators: ['cr1'], status: 'active', requires_shipment: true };
+
+test.each(['pending_creator', 'price_revision', 'declined'])('Shipment blocks controls before acceptance: %s', async booking_status => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? { ...CAMPAIGN, booking_status } : { status: 'shipped', tracking_number: 'T1' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain('Shipment unavailable');
+  expect(host.querySelector('[data-testid="ship-product-btn"]')).toBeNull();
+  expect(host.querySelector('[data-testid="mark-received-btn"]')).toBeNull();
+  expect(host.textContent).not.toContain('T1');
+  await unmount();
+});
+
+test.each([
+  [{ status: 'awaiting_pickup', tracking_number: 'AWB1' }, 'Waiting for admin to generate label'],
+  [{ status: 'awaiting_pickup', label_url: '/uploads/label.pdf' }, 'Print the label and paste it'],
+  [{ status: 'awaiting_pickup', tracking_number: 'TEST123', is_test: true }, 'no real courier booking'],
+])('Shipment app displays label instructions instead of checklist: %j', async (shipment, text) => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN : { ...shipment, shipment_checklist: { sealed: true } } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain(text);
+  expect(host.textContent).not.toContain('Shipment checklist');
+  if (shipment.label_url) expect(host.querySelector('[data-testid="app-shipping-label"] a').href).toContain('/uploads/label.pdf');
+  if (shipment.is_test) expect(host.textContent).not.toContain('Waiting for admin');
+  await unmount();
+});
+
+test('Shipment failure shows Retry instead of a new shipping form', async () => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : Promise.reject({ response: { status: 500 } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain('Could not load this shipment');
+  expect(byText(/Retry/, host)).toBeTruthy();
+  expect(host.querySelector('[data-testid="ship-product-btn"]')).toBeNull();
+  await unmount();
+});
+
+test('Creator cannot open unboxing upload before dispatch', async () => {
+  mockSearch = 'campaign=c1'; mockUser = { id: 'cr1', role: 'creator' };
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN : { status: 'awaiting_pickup', tracking_number: 'TEST1' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.querySelector('[data-testid="mark-received-btn"]')).toBeNull();
+  expect(document.querySelector('[data-testid="unboxing-file-input"]')).toBeNull();
+  await unmount();
+});
 test('Shipment (brand, nothing shipped yet): Ship product opens the pickup form', async () => {
   mockPath = '/shipment'; mockSearch = 'campaign=c1';
   axios.get.mockImplementation((url) => (url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));

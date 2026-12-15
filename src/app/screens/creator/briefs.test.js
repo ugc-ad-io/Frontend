@@ -36,9 +36,9 @@ const route = (map) => axios.get.mockImplementation((url) => {
 });
 
 const setVal = (el, v) => {
-  const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
-  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 };
 const click = (el) => act(async () => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -79,7 +79,7 @@ test('Find briefs: lists open briefs, applies through KYC-checked flow with the 
   await click(byText(document.body, '.ap-sheet button', 'Continue to bid'));
   const form = document.getElementById('ap-apply-form');
   await act(async () => {
-    const f = form.querySelectorAll('input,textarea');
+    const f = form.querySelectorAll('input,select,textarea');
     setVal(f[0], '9000'); setVal(f[1], '4'); setVal(f[2], 'I film morning routines');
   });
   await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));

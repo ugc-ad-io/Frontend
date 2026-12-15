@@ -1,4 +1,3 @@
-import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import SubmissionHistory from '../components/SubmissionHistory';
 import { brandRevisionStatus } from '../utils/brandRevisionStatus';
@@ -1000,7 +999,6 @@ export default function BrandCampaignDetail() {
                   <h2 className="bui-panel-t">Shipping</h2>
                   <span className={`bui-status bui-status--${shipStatus.tone}`}>{shipStatus.t}</span>
                 </div>
-                {creatorSelected && <ShippingDetailsCard campaignId={campaign.id || campaign._id} creatorId={activeCreatorId} />}
                 <div className="bui-kv4">
                   <div><small>Status</small><b>{delivered ? 'Delivered' : shipped ? 'Shipped' : 'Not shipped yet'}</b></div>
                   <div><small>Courier</small><b>{ship.courier || '—'}</b></div>

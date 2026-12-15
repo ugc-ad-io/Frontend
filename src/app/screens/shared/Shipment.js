@@ -130,7 +130,7 @@ function Shipment() {
 
   return (
     <AppShell back={back} title="Shipment" subtitle={campaign.title} tabs={false}>
-      {(isBusiness || isCreator) && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
+      {isCreator && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
       {!hasReal ? (
         <div className="ap-card ap-empty">
           <Package size={40} />

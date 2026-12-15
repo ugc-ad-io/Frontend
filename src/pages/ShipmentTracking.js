@@ -1001,7 +1001,7 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
         </div>
         )}
 
-        {(isBusiness || isCreator) && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
+        {isCreator && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
 
         {!hasRealShipment ? (
           <div className="no-shipment cmk-emptystate bui-es">

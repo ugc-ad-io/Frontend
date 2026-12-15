@@ -132,7 +132,6 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
       subtitle={`${row.name} · ${row.c.title}`}
       footer={!real && !loading ? <button type="button" className="ap-btn ap-btn--block" style={{ height: 50 }} onClick={onShip}><Package size={18} /> Ship product</button> : null}
     >
-      <ShippingDetailsCard campaignId={row.c.id} creatorId={row.creatorId} />
       {loading && !ship ? <div className="ap-skel" style={{ height: 160 }} aria-hidden="true" /> : !real ? (
         <div className="ap-empty" style={{ padding: '18px 0' }}>
           <h3>Ready to ship</h3>

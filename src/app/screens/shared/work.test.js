@@ -201,7 +201,9 @@ test.each([true, false])('brand shipment reviews a delivery fee for the second c
     : {} }));
   const { host, unmount } = await mount(Shipment);
   try {
+    expect(host.textContent).not.toContain('Confirm your pickup address');
     await act(async () => byText(/Ship product/, host).click());
+    expect(document.querySelectorAll('.sdc-head h3').length).toBe(1);
     const form = document.getElementById('ap-sm-ship');
     expect(document.querySelector('[data-testid="submit-ship-btn"]').disabled).toBe(true);
     await act(async () => byText(/^Confirm pickup address$/, form).click());

@@ -398,8 +398,8 @@ test('super admin enables first recharge email reminders and sets the day limit'
   mockUser.admin_role = 'founder'; current = workspace(true, true); mockParams = 'tab=settings';
   await mount();
   await click(button('Edit settings'));
-  await setValue(host.querySelector('[aria-label="First recharge email reminder"]'), 'on');
-  const days = [...host.querySelectorAll('label')].find(label => label.textContent.startsWith('Email if first recharge')).querySelector('input');
+  await setValue(host.querySelector('[aria-label="Recharge email reminders"]'), 'on');
+  const days = [...host.querySelectorAll('label')].find(label => label.textContent.startsWith('Email after no recharge')).querySelector('input');
   await setValue(days, '5');
   await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), expect.objectContaining({ first_recharge_email_enabled: true, first_recharge_email_days: 5 }));

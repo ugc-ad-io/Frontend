@@ -15,6 +15,8 @@
 .sales-button:hover { background: var(--sales-tint); border-color: var(--sales-ring); }
 .sales-button.primary { color: white; background: var(--sales-accent); border-color: var(--sales-accent); }
 .sales-button.primary:hover { background: var(--sales-accent-strong); }
+.sales-button.danger { color: #b91c1c; border-color: #fecaca; }
+.sales-button.danger:hover { color: #991b1b; background: #fef2f2; border-color: #f87171; }
 .sales-button:disabled { opacity: .5; cursor: wait; }
 .sales-link { border: 0; background: none; color: var(--sales-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px; }
 .sales-icon { width: 36px; padding: 5px; border: 0; background: transparent; }

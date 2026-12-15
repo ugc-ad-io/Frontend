@@ -105,6 +105,32 @@ test('cancel lead data edits leaves the lead unchanged', async () => {
   expect(host.querySelector('[role=dialog] input').value).toBe('Acme');
 });
 
+test('deleting a lead requires confirmation and removes it from the board', async () => {
+  mockParams = 'tab=leads'; axios.delete.mockResolvedValue({ data: { success: true } });
+  await mount(); await click(button('Acme')); await click(button('Delete lead'));
+  expect(host.querySelector('[role=dialog]').getAttribute('aria-label')).toBe('Delete lead');
+  expect(host.textContent).toContain('Existing brand accounts, payments and commission history will be kept.');
+  expect(axios.delete).not.toHaveBeenCalled();
+  await click(button('Cancel'));
+  expect(axios.delete).not.toHaveBeenCalled();
+  await click(button('Acme')); await click(button('Delete lead'));
+  current = { ...current, leads: [] };
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.delete).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1'));
+  expect(host.querySelector('[role=dialog]')).toBeNull();
+  expect(button('Acme')).toBeUndefined();
+});
+
+test('a failed deletion keeps the confirmation open and allows retry', async () => {
+  mockParams = 'tab=leads'; axios.delete.mockRejectedValueOnce(new Error('Delete failed'));
+  await mount(); await click(button('Acme')); await click(button('Delete lead'));
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(host.querySelector('[role=dialog]')).not.toBeNull();
+  expect(button('Delete lead').disabled).toBe(false);
+  await click(button('Cancel'));
+  expect(button('Acme')).toBeDefined();
+});
+
 test('linked brand identity stays in the business profile and failed edits remain open', async () => {
   mockParams = 'tab=leads'; current.leads[0].brand_id = 'b1';
   await mount(); await click(button('Acme')); await click(button('Edit lead data'));

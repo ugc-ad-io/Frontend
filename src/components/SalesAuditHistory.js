@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 const ACTIONS = {
   'workspace.viewed': 'Opened Sales workspace', 'analytics.viewed': 'Viewed team performance',
-  'lead.created': 'Added a lead', 'lead.viewed': 'Viewed a lead', 'lead.edited': 'Updated a lead',
+  'lead.deleted': 'Deleted a lead', 'lead.created': 'Added a lead', 'lead.viewed': 'Viewed a lead', 'lead.edited': 'Updated a lead',
   'leads.imported': 'Imported leads', 'leads.exported': 'Downloaded masked leads',
   'activity.logged': 'Recorded a follow-up', reassigned: 'Reassigned a brand',
   'team.changed': 'Changed Sales Manager', 'settings.changed': 'Updated Sales settings',
@@ -15,7 +15,7 @@ const ACTIONS = {
   'demo_login.changed': 'Updated the shared demo login',
 };
 const FIELDS = {
-  lead_count: 'Leads visible', salesperson_id: 'Salesperson', sales_manager_id: 'Sales Manager',
+  brand_name: 'Brand name', deleted_at: 'Deleted on', lead_count: 'Leads visible', salesperson_id: 'Salesperson', sales_manager_id: 'Sales Manager',
   brand_id: 'Brand', imported: 'Leads imported', rejected: 'Rows skipped', count: 'Leads downloaded',
   masked: 'Private data masked', commission_percent: 'Commission rate', percent: 'Platform fee discount',
   inactivity_days: 'Follow-up inactivity window', dormant_days: 'No-recharge alert after',

@@ -473,7 +473,7 @@ function CampaignDetail() {
   const shipped = !!(ship.shipped_at || ['shipped', 'in_transit', 'delivered'].includes(ship.courier_status));
   const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
-  const shippingAllowed = !['rejected', 'cancelled', 'banned'].includes(campaign.status) && campaign.booking_status !== 'declined';
+  const shippingAllowed = deal?.can_use_shipping === true;
   const requiresShipHere = campaignRequiresShipment(campaign);
   const stageLabels = stageLabelsFor(requiresShipHere);
   const dealIdxNow = deal ? dealStateIndex(deal.current_state) : -1;

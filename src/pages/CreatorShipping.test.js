@@ -14,7 +14,7 @@ test.each([false, true])('unboxing upload follows shipment permission on website
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = createRoot(host);
-  const deal = { deal_id: 'one', campaign: { id: 'one' }, can_mark_received: canMark,
+  const deal = { deal_id: 'one', campaign: { id: 'one', product_type: 'physical', booking_status: 'accepted' }, can_mark_received: canMark,
     shipment: { courier_status: canMark ? 'shipped' : 'ready_to_ship' }, receipt: {} };
   try {
     await act(async () => root.render(<ShippingBlock deal={deal} />));
@@ -26,4 +26,21 @@ test.each([false, true])('unboxing upload follows shipment permission on website
     await act(async () => root.unmount());
     host.remove();
   }
+});
+
+
+test.each([
+  { private_offer: { pending: true } },
+  { current_state: 'Awaiting Creator Response' },
+  { current_state: 'Awaiting Brand Response' },
+  { can_use_shipping: false },
+  { campaign: { product_type: 'physical', booking_status: 'declined' } },
+])('product and saved address are hidden before acceptance: %j', async extra => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ShippingBlock deal={{ campaign: { product_type: 'physical' }, ...extra }} />));
+    expect(host.textContent).toBe('');
+    expect(host.querySelector('button')).toBeNull();
+  } finally { await act(async () => root.unmount()); }
 });

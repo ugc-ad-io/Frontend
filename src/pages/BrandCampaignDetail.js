@@ -635,7 +635,7 @@ export default function BrandCampaignDetail() {
   // There is nobody to ship to until a creator is on the campaign — and the label
   // flow reads the creator's address server-side — so shipping is gated on this.
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
-  const shippingAllowed = !['rejected', 'cancelled', 'banned'].includes(campaign.status) && campaign.booking_status !== 'declined';
+  const shippingAllowed = deal?.can_use_shipping === true;
   // Multi-creator hiring: who's already on the brief, how many slots remain, and
   // which bids are still up for grabs (a hired creator shouldn't be re-selectable).
   const hiredIds = selectedCreators(campaign);
@@ -778,7 +778,7 @@ export default function BrandCampaignDetail() {
         {!isDraft && !['paused', 'banned', 'cancelled', 'rejected', 'pending_approval'].includes(campaign.status) && (
           <nav className="bui-campaign-actions" aria-label="Campaign actions">
             <button type="button" className="bui-btn bui-btn--ghost" onClick={() => navigate(`/dashboard/business/pending-bids?campaign=${campaign.id}`)}>View bids</button>
-            {requiresShipHere && creatorSelected && <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setShipmentOpen(true)}>Shipment</button>}
+            {shippingAllowed && requiresShipHere && creatorSelected && <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setShipmentOpen(true)}>Shipment</button>}
             <button type="button" className="bui-btn bui-btn--ghost" onClick={() => setTab('work')}>{campaign.status === 'completed' ? 'Download files' : 'Work review'}</button>
           </nav>
         )}

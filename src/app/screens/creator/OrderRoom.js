@@ -22,7 +22,7 @@ import AppShell from '../../shell/AppShell';
 import { BookingPanel, DeliverSheet, ReceiptSheet, AddressSheet, ChangesVideoSheet, ProblemSheet } from './OrderSheets';
 import {
   API, assetUrl, initial, dealBrand, dealTitle, escrowAmount, getState, isState, isDamageState, isCancelledDeal,
-  getPrimaryActionConfig, roomProgress, hasShipping, hoursText, uploadStage, getRequiredAssets, missingAssets, toChangeItems, parseChange,
+  getPrimaryActionConfig, roomProgress, hasShipping, canUseShipping, hoursText, uploadStage, getRequiredAssets, missingAssets, toChangeItems, parseChange,
   revisionVideoInfo, versionStatusMeta, formatDateTime, formatDate, pillClass, loadErrorText, briefGroups,
 } from './orderLogic';
 import './orders.css';
@@ -651,7 +651,7 @@ export default function OrderRoom() {
 
         {damaged && <DamageCard deal={deal} onEvidence={() => evidenceRef.current?.click()} onSupport={() => openSupportTicket({ dealId: deal.deal_id, subject: 'Help with damaged product' })} busy={evidenceBusy} />}
 
-        {ships && (
+        {canUseShipping(deal) && (
           <section className="ap-or-c">
             <div className="ap-or-c-h">
               <b>Product</b>
@@ -807,7 +807,7 @@ export default function OrderRoom() {
         onReport={reportDamage}
         busy={receiptBusy}
       />
-      <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} onSaved={() => fetchDeal()} />
+      <AddressSheet open={canUseShipping(deal) && sheet === 'address'} onClose={() => setSheet(null)} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} onSaved={() => fetchDeal()} />
       <ChangesVideoSheet open={sheet === 'video'} onClose={() => setSheet(null)} info={revVideo} />
       <ProblemSheet
         open={sheet === 'problem'}

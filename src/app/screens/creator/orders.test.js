@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import { uploadMedia } from '../../../utils/upload';
 import Orders from './Orders';
-import { hasShipping, roomProgress, groupDeals, getPrimaryActionConfig, toChangeItems, parseChange, briefGroups } from './orderLogic';
+import { canUseShipping, hasShipping, roomProgress, groupDeals, getPrimaryActionConfig, toChangeItems, parseChange, briefGroups } from './orderLogic';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -125,4 +125,27 @@ it.each(['digital', 'service', 'other'])('does not ask for shipping on a %s brie
   expect(hasShipping(d)).toBe(false);
   expect(roomProgress(d).labels).not.toContain('Product');
   expect(getPrimaryActionConfig(d, {}, false).label).not.toMatch(/address|shipment|receipt/i);
+});
+
+
+it.each([
+  { private_offer: { pending: true } },
+  { current_state: 'Awaiting Creator Response' },
+  { current_state: 'Awaiting Brand Response' },
+  { campaign: { requires_shipment: true, booking_status: 'pending_creator' } },
+  { campaign: { requires_shipment: true, booking_status: 'price_revision' } },
+  { campaign: { requires_shipment: true, booking_status: 'declined' } },
+  { current_state: 'Cancelled' },
+  { can_use_shipping: false },
+])('hides shipping until the deal is accepted: %j', (extra) => {
+  const d = deal('pending', 'Accepted - Awaiting Shipment', {
+    campaign: { requires_shipment: true }, ...extra,
+  });
+  expect(canUseShipping(d)).toBe(false);
+});
+
+it('unlocks shipping on an accepted physical deal', () => {
+  expect(canUseShipping(deal('accepted', 'Accepted - Awaiting Shipment', {
+    campaign: { product_type: 'physical', booking_status: 'accepted' }, can_use_shipping: true,
+  }))).toBe(true);
 });

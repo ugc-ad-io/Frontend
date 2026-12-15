@@ -33,7 +33,7 @@ import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import { openSupportTicket } from '../utils/supportEvents';
 import VideoReviewModal from '../components/VideoReviewModal';
 // Shared with the app's creator Orders screen: reads the brand's pinned timestamps.
-import { toChangeItems, parseChange, tsToSeconds, briefGroups, hasShipping as dealHasShipping } from '../app/screens/creator/orderLogic';
+import { toChangeItems, parseChange, tsToSeconds, briefGroups, hasShipping as dealHasShipping, canUseShipping } from '../app/screens/creator/orderLogic';
 import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { Skeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -846,7 +846,7 @@ export default function MyDealsPage() {
   const hasShipping = dealHasShipping(deal);
   const progress = roomProgress(deal, hasShipping);
   const brandName = deal?.brand?.name || getBrandHandle(deal);
-  const shipmentRequired = dealHasShipping(deal);
+  const shipmentRequired = canUseShipping(deal);
   const chatMessages = getDealMessages(deal, 'creator', user?.id);
   // Unread chip = inbound messages (from the brand / system, not the creator's own) that
   // haven't been seen. Focusing the composer marks everything seen (persisted per deal in
@@ -1268,7 +1268,11 @@ function VersionsCard({ deal, versions }) {
   );
 }
 
-export function ShippingBlock({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, onActionCard, onRefresh }) {
+export function ShippingBlock(props) {
+  return canUseShipping(props.deal) ? <ShippingBlockContent {...props} /> : null;
+}
+
+function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, onActionCard, onRefresh }) {
   const shipment = deal?.shipment || {};
   const receipt = deal?.receipt || {};
   const damaged = isDamageState(deal);

@@ -62,6 +62,14 @@ export function rowAction(d) {
 
 export const hasShipping = (deal) => campaignRequiresShipment({ ...deal?.campaign, requires_shipment: deal?.shipment?.required || deal?.campaign?.requires_shipment || deal?.requires_shipment });
 
+// Product requirements and permission to act on them are separate facts.
+export const canUseShipping = (deal) => hasShipping(deal)
+  && deal?.can_use_shipping !== false
+  && !isOfferPending(deal)
+  && !['pending_creator', 'price_revision', 'declined'].includes(deal?.campaign?.booking_status || deal?.booking_status)
+  && !['draft', 'pending_approval', 'rejected', 'cancelled', 'banned', 'paused'].includes(deal?.campaign?.status)
+  && !/cancelled|declined|rejected/i.test(getState(deal));
+
 // Six-step progress (Selected / Product / Film / Deliver / Review / Paid). `fill`: 1 done, 0.5 current, 0 todo.
 export function roomProgress(deal, ships = hasShipping(deal)) {
   const labels = ships ? ['Selected', 'Product', 'Film', 'Deliver', 'Review', 'Paid'] : ['Selected', 'Film', 'Deliver', 'Review', 'Paid'];

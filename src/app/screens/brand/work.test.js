@@ -85,13 +85,15 @@ test('reviews: shows average, breakdown and the creator reviews', async () => {
   await unmount();
 });
 
-test('shipments: a hired creator with no shipment can be shipped to; the request posts the website payload', async () => {
+test('shipments: reviews the Delhivery quote before posting a confirmed wallet payment', async () => {
   route({
     '/campaigns': [{ id: 'camp1', business_id: 'b1', title: 'Kurta', requires_shipment: true, selected_creator: 'c1', selected_creators: ['c1'], bids: [{ creator_id: 'c1', creator_name: 'Ishita Rao' }] }],
     '/shipment/camp1': {},
-    '/shipping/account-address': { address: { full_name: 'Glow', phone: '9820012345', line1: 'MIDC', city: 'Mumbai', state: 'MH', pincode: '400069' } },
+    '/shipping/address': { my_role: 'brand', requires_shipment: true, brand_confirmed: true, address: { full_name: 'Glow', phone: '9820012345', line1: 'MIDC', city: 'Mumbai', state: 'MH', pincode: '400069' } },
   });
-  axios.post.mockResolvedValue({ data: { ok: true } });
+  axios.post.mockImplementation((url) => Promise.resolve({ data: url.endsWith('/shipping-quote')
+    ? { id: 'quote-1', amount: 118, wallet_balance: 500, sufficient_balance: true }
+    : { shipping_charge: 118 } }));
   const { host, unmount } = await mount(Shipments);
   expect(host.textContent).toContain('Ishita');
   await act(async () => { byText(/^Ship$/, host).click(); });
@@ -100,15 +102,63 @@ test('shipments: a hired creator with no shipment can be shipped to; the request
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  expect(document.body.textContent).not.toContain('Confirm pickup address');
+  expect(axios.post).not.toHaveBeenCalled();
   const form = document.getElementById('ap-ship-form');
   await set(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Kurta set');
   await set(form.querySelector('input[placeholder="0.5"]'), '1.2');
   await act(async () => { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   await flush();
   const [url, body] = axios.post.mock.calls[0];
-  expect(url).toMatch(/\/deals\/camp1\/request-shipment$/);
+  expect(url).toMatch(/\/deals\/camp1\/shipping-quote$/);
   expect(body).toMatchObject({ description: 'Kurta set', weight: 1.2, pickup_address: { pincode: '400069', country: 'India' } });
+  expect(axios.post).toHaveBeenCalledTimes(1);
+  expect(toast.success).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain('will be deducted from your brand wallet');
+  await act(async () => { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(axios.post.mock.calls[1][0]).toMatch(/\/deals\/camp1\/request-shipment$/);
+  expect(axios.post.mock.calls[1][1]).toMatchObject({ ...body, quote_id: 'quote-1' });
   expect(toast.success).toHaveBeenCalled();
+  await unmount();
+});
+
+test('shipments: sorts dates and filters need-to-do and done without leaving pending banners', async () => {
+  const campaign = { id: 'multi', business_id: 'b1', title: 'Serum', requires_shipment: true,
+    selected_creators: ['old', 'new', 'done'], creator_started_at: { old: '2026-12-01', new: '2026-12-14', done: '2026-12-10' }, bids: [] };
+  axios.get.mockImplementation((url, options) => Promise.resolve({ data: url.endsWith('/campaigns') ? [campaign]
+    : url.includes('/shipment/') ? { status: options.params.creator_id === 'done' ? 'delivered' : '' } : [] }));
+  const { host, unmount } = await mount(Shipments);
+  const ids = () => [...host.querySelectorAll('[data-testid^="shipment-"]')].map(el => el.dataset.testid);
+  const select = async (label, value) => act(async () => {
+    const el = host.querySelector(`[aria-label="${label}"]`);
+    el.value = value; el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(ids()).toEqual(['shipment-multi~new', 'shipment-multi~done', 'shipment-multi~old']);
+  await select('Sort shipments', 'oldest');
+  expect(ids()).toEqual(['shipment-multi~old', 'shipment-multi~done', 'shipment-multi~new']);
+  await select('Shipment work status', 'todo');
+  expect(ids()).toEqual(['shipment-multi~old', 'shipment-multi~new']);
+  await select('Shipment work status', 'done');
+  expect(ids()).toEqual(['shipment-multi~done']);
+  expect(host.querySelector('[aria-label="Waiting to ship"]')).toBeNull();
+  await act(async () => byText(/^To be shipped/, host).click());
+  expect(ids()).toEqual(['shipment-multi~old', 'shipment-multi~new']);
+  expect(host.querySelector('[aria-label="Shipment work status"]').value).toBe('all');
+  await unmount();
+});
+
+test.each([true, false])('shipments: repeated creator rows use current profile verification (%s)', async (verified) => {
+  const campaigns = [true, false].map((snapshot, index) => ({
+    id: `campaign-${index}`, business_id: 'b1', title: `Campaign ${index}`, requires_shipment: true,
+    selected_creator: 'leena', bids: [{ creator_id: 'leena', creator_name: 'Leena', creator_kyc_verified: snapshot }],
+  }));
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.endsWith('/campaigns') ? campaigns
+    : url.includes('/business/creator-directory') ? [{ id: 'leena', handle: 'Leena', kyc_verified: verified }]
+      : {} }));
+  const { host, unmount } = await mount(Shipments);
+  const rows = [...host.querySelectorAll('[data-testid^="shipment-"]')];
+  expect(rows).toHaveLength(2);
+  for (const row of rows) expect(Boolean(row.querySelector('[aria-label="Identity verified"]'))).toBe(verified);
   await unmount();
 });
 
@@ -118,6 +168,21 @@ test('shipments: failed campaigns load shows Retry', async () => {
   const { host, unmount } = await mount(Shipments);
   expect(host.textContent).toContain('Server down');
   expect(byText(/Try again/, host)).toBeTruthy();
+  await unmount();
+});
+
+test.each([
+  [{ status: 'awaiting_pickup', tracking_number: 'AWB1' }, 'Waiting for admin to generate label'],
+  [{ status: 'awaiting_pickup', label_url: '/uploads/label.pdf' }, 'Print the label and paste it'],
+  [{ status: 'awaiting_pickup', tracking_number: 'TEST123' }, 'no real courier booking'],
+])('shipments: tracking sheet uses current label flow: %j', async (shipment, text) => {
+  route({ '/campaigns': [{ id: 'camp1', business_id: 'b1', requires_shipment: true, selected_creator: 'c1' }],
+    '/shipment/camp1': { ...shipment, shipment_checklist: { sealed: true } } });
+  const { host, unmount } = await mount(Shipments);
+  await act(async () => byText(/^Track$/, host).click());
+  await flush();
+  expect(document.body.textContent).toContain(text);
+  expect(document.body.textContent).not.toContain('Shipment checklist');
   await unmount();
 });
 

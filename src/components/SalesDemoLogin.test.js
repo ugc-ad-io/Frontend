@@ -48,6 +48,19 @@ test('Super Admin can set the shared login on an unconfigured dashboard', async 
   expect(host.querySelector('input[type="password"]').value).toBe(credentials.password);
 });
 
+test('app WebViews can copy both credentials without the Clipboard API', async () => {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  const copied = [];
+  document.execCommand = jest.fn(() => { copied.push(document.activeElement.value); return true; });
+  try {
+    await mount(false);
+    await click(button('Copy email')); await click(button('Copy password'));
+    expect(copied).toEqual([credentials.email, credentials.password]);
+    expect(host.querySelector('input[type="password"]').value).toBe(credentials.password);
+    expect(document.querySelector('textarea')).toBeNull();
+  } finally { delete document.execCommand; }
+});
+
 test('failed requests offer a retry and never display credentials', async () => {
   axios.get.mockRejectedValueOnce(new Error('offline'));
   await mount(false);

@@ -1,0 +1,15 @@
+.submission-history{margin:16px 0;padding:16px;border:1px solid #e2e2f0;border-radius:14px;background:#fff;color:#07074e;min-width:0}
+.submission-history button{min-height:44px;border:1px solid #c9c9e2;border-radius:8px;padding:8px 12px;background:#fff;color:#07074e;font:inherit;cursor:pointer}
+.submission-history .submission-history-toggle{font-weight:600}
+.submission-history p{font-size:14px;line-height:1.5;color:#5a5a8c}
+.submission-history-list{list-style:none;padding:0;margin:0}
+.submission-history-list li{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 0;border-top:1px solid #e2e2f0}
+.submission-history-list li>div:first-child{display:grid;gap:5px;min-width:0}
+.submission-history-list span{font-size:12px;color:#5a5a8c;text-transform:capitalize}
+.submission-history-files{display:flex;flex-wrap:wrap;gap:8px}
+.submission-history-preview{margin-top:16px;min-width:0}
+.submission-history-preview-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.submission-history-media{position:relative;background:#080824;border-radius:10px;overflow:hidden}
+.submission-history-media video,.submission-history-media img{display:block;width:100%;max-height:420px;object-fit:contain}
+.submission-history-media>a{display:block;padding:24px;color:white}
+.submission-history-watermark{position:absolute;top:20px;left:20px;color:#fff9;pointer-events:none;font-size:18px;font-weight:700}

@@ -13,7 +13,7 @@ import { brandName, creatorFirstName } from '../../../utils/displayName';
 import { toggleSavedCreator, useSavedCreatorIds } from '../../../utils/savedCreators';
 import { s3Preview } from '../../../utils/mediaPreview';
 import { mediaUrl } from '../../../utils/mediaUrl';
-import PhotoOrInitial from '../../../components/PhotoOrInitial';
+import CreatorPhoto from '../../../components/CreatorPhoto';
 import VideoViewer from '../../brandkit/VideoViewer';
 import { API, assetUrl, inr, titleCase, loadErrorText } from '../../brandkit/kit';
 import SafetyMenu from '../../../components/SafetyMenu';
@@ -180,7 +180,6 @@ function BrandAppCreatorProfile() {
   const languages = Array.isArray(p.languages) ? p.languages : (p.languages ? [p.languages] : []);
   const rc = p.rate_card || {};
   const priceNum = String(rc.expected_payout || p.expectedPayout || '').replace(/[^0-9]/g, '');
-  const avatar = assetUrl(data?.profile_photo || data?.profile_picture || p.profile_photo || p.profile_picture);
   const deliverables = Number(data?.deliverables_completed ?? p.deliverables_completed ?? 0);
   const basePrice = priceNum ? inr(priceNum) : (data?.budget_range || p.budget_range || 'On request');
   const categoryTxt = p.customCategory || p.category || '';
@@ -265,7 +264,7 @@ function BrandAppCreatorProfile() {
       <section className="ap-pf-hero">
         {(data?.banner || p.banner) && <img className="ap-pf-cover" src={assetUrl(data?.banner || p.banner)} alt="" />}
         <span className="ap-pf-ava">
-          {loading ? <span className="ap-skel" style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%' }} /> : <PhotoOrInitial src={avatar} initial={name.charAt(0).toUpperCase()} />}
+          {loading ? <span className="ap-skel" style={{ display: 'block', width: '100%', height: '100%', borderRadius: '50%' }} /> : <CreatorPhoto creator={data} name={name} />}
         </span>
         <div className="ap-pf-who">
           {loading ? (

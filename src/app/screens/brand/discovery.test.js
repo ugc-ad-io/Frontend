@@ -85,6 +85,26 @@ test('Saved shows only saved creators and unsaves through the API', async () => 
   await unmount();
 });
 
+test.each([['directory', Creators], ['saved creators', Saved]])('%s avatars try saved alternatives when the primary photo fails', async (_, Screen) => {
+  const creator = { ...CREATORS[0], profile_photo: '/uploads/broken.jpg', profile_photos: ['/uploads/current.jpg'] };
+  axios.get.mockImplementation(url => Promise.resolve({ data: /creator-directory/.test(url) ? [creator]
+    : /saved-creators$/.test(url) ? { creator_ids: ['c1'] } : [] }));
+  const { container, unmount } = await mount(<Screen />);
+  try {
+    const avatar = container.querySelector('.ap-rc-ava');
+    expect(avatar.querySelector('img').src).toContain('/uploads/broken.jpg');
+    await act(async () => avatar.querySelector('img').dispatchEvent(new Event('error')));
+    expect(avatar.querySelector('img').src).toContain('/uploads/current.jpg');
+    if (Screen === Creators) {
+      await click(container.querySelector('.ap-rc-novid, .ap-rc-play'));
+      const preview = document.querySelector('.ap-cr-pv-ava');
+      expect(preview.querySelector('img').src).toContain('/uploads/broken.jpg');
+      await act(async () => preview.querySelector('img').dispatchEvent(new Event('error')));
+      expect(preview.querySelector('img').src).toContain('/uploads/current.jpg');
+    }
+  } finally { await unmount(); }
+});
+
 test('Home for a brand with no campaigns shows the first-video checklist', async () => {
   const { container, unmount } = await mount(<Home />);
   expect(container.textContent).toContain('Get your first video');

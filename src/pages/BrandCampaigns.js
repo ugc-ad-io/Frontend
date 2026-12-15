@@ -1,7 +1,5 @@
-import CreatorProfileLink from '../components/CreatorProfileLink';
-import CreatorPhoto from '../components/CreatorPhoto';
+import CampaignCreatorProfiles from '../components/CampaignCreatorProfiles';
 import CampaignHiringHold from '../components/CampaignHiringHold';
-import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -42,15 +40,6 @@ const TABS = [
   { key: 'hold', label: 'On hold', match: isCampaignOnHold },
   { key: 'rejected', label: 'Rejected', match: (c) => c.status === 'rejected' },
 ];
-
-// The hired creator's name/photo ride on their bid.
-function hiredCreator(c) {
-  const ids = selectedCreators(c).map(String);
-  if (!ids.length) return null;
-  const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
-  const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { ...bid, id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first };
-}
 
 function dueText(c) {
   if (isCampaignOnHold(c) && !selectedCreators(c).length) return 'Hiring on hold';
@@ -275,7 +264,7 @@ export default function BrandCampaigns() {
               <tbody>
                 {rows.map((c) => {
                   const cid = c.id || c._id;
-                  const hired = hiredCreator(c);
+                  const hasCreators = selectedCreators(c).length > 0;
                   const bids = (c.bids || []).length;
                   const st = campaignStage(c);
                   const pill = campaignPill(c);
@@ -297,11 +286,8 @@ export default function BrandCampaigns() {
                       </td>
                       <td data-label="Creator">
                         <div className="bui-cell bui-cell--sm">
-                          {hired ? (
-                            <>
-                              <CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><span className="bui-ava30"><CreatorPhoto creator={hired} name={hired.name} /></span></CreatorProfileLink>
-                              <CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} />
-                            </>
+                          {hasCreators ? (
+                            <CampaignCreatorProfiles campaign={c} />
                           ) : (
                             <b className="bui-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                           )}

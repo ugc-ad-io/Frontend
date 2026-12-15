@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
+import { copyText } from '../utils/copyText';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/sales/demo-login`;
 
@@ -21,7 +22,7 @@ export default function SalesDemoLogin({ canEdit = false }) {
   }, []);
   useEffect(() => { load(); }, [load]);
   const copy = async (value, label) => {
-    try { await navigator.clipboard.writeText(value); toast.success(`${label} copied`); }
+    try { await copyText(value); toast.success(`${label} copied`); }
     catch { toast.error('Could not copy. Select and copy the field manually.'); }
   };
   const save = async e => {

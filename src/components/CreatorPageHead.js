@@ -10,7 +10,7 @@ import '../styles/creator-ui.css';
  * Title row used at the top of every creator page (design board C01 header):
  * title + subtitle, a "Search briefs" box, the notification bell and an optional primary action.
  */
-export default function CreatorPageHead({ title, subtitle, action, hideSearch = false, children }) {
+export default function CreatorPageHead({ title, subtitle, action, hideSearch = false, hideBack = false, children }) {
   const navigate = useNavigate();
   // Only the starting text comes from the address bar, so plain window.location is enough here.
   const urlQ = window.location.pathname === '/browse-briefs' ? new URLSearchParams(window.location.search).get('q') || '' : '';
@@ -31,7 +31,7 @@ export default function CreatorPageHead({ title, subtitle, action, hideSearch = 
   return (
     <div className="cui-head">
       <div className="cui-head-t">
-        <BackButton fallback="/dashboard/creator" />
+        {!hideBack && <BackButton fallback="/dashboard/creator" />}
         <div className="cui-head-copy">
         <h1>{title}</h1>
         {subtitle ? <p>{subtitle}</p> : null}

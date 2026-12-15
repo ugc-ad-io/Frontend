@@ -61,7 +61,7 @@ test('kyc: nothing submitted shows the step form and blocks an empty first step'
   const { host, unmount } = await mount(Kyc);
   expect(host.textContent).toContain('Step 1 of 4');
   await act(async () => { btn(/^Next/, host).click(); });
-  expect(toast.error).toHaveBeenCalledWith('Enter your full legal name.');
+  expect(toast.error).toHaveBeenCalledWith('Enter your full legal name using letters.');
   expect(host.textContent).toContain('Step 1 of 4');
   await unmount();
 });

@@ -1,4 +1,3 @@
-import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -21,7 +20,7 @@ const sameAddress = (a, b) => ['line1', 'city', 'pincode'].every(
 const oneLine = (a) => [a.line1, a.line2, a.city, `${a.state} ${a.pincode}`, a.country].filter(Boolean).join(', ');
 
 /**
- * Shipping details for a deal — the creator's delivery-address confirmation.
+ * Confirm the caller's pickup or delivery address for one creator's shipment.
  *
  * The creator never has to retype what is already on their account: the card offers the
  * address saved on the account (KYC / signup) and their last delivery address as one-tap
@@ -33,7 +32,10 @@ const oneLine = (a) => [a.line1, a.line2, a.city, `${a.state} ${a.pincode}`, a.c
  * Exposes an imperative `open()` (via ref) so the deal room's "Confirm Delivery Address"
  * button scrolls here and focuses the form when it is showing.
  */
-const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId, onReady }, ref) {
+const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId, creatorId, onReady, onConfirmationChange, confirmAgain = false }, ref) {
+  const [confirmationRequired, setConfirmationRequired] = useState(confirmAgain);
+  const confirmationCallback = useRef(onConfirmationChange);
+  confirmationCallback.current = onConfirmationChange;
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState(null);   // { my_role, brand_confirmed, creator_confirmed, both_ready, shipment_status, requires_shipment, address, account_address, account_missing }
   const [loading, setLoading] = useState(true);
@@ -55,7 +57,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   const load = useCallback(async () => {
     if (!campaignId) { setLoading(false); return; }
     try {
-      const { data } = await axios.get(`${API}/shipping/address`, { params: { campaign_id: campaignId } });
+      const { data } = await axios.get(`${API}/shipping/address`, { params: { campaign_id: campaignId, creator_id: creatorId } });
       setStatus(data);
       setLoadError('');
       // Whatever we already know seeds the form: last address first, else the account's
@@ -69,14 +71,18 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
     } finally {
       setLoading(false);
     }
-  }, [campaignId]);
+  }, [campaignId, creatorId]);
 
-  useLiveEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const isCreator = status?.my_role === 'creator';
-  const mine = isCreator ? status?.creator_confirmed : status?.brand_confirmed;
+  const addressLocked = status?.address_locked || ['label_generated', 'awaiting_pickup', 'shipped', 'in_transit', 'delivered', 'received'].includes(status?.shipment_status);
+  const mine = (!confirmationRequired || addressLocked) && (isCreator ? status?.creator_confirmed : status?.brand_confirmed);
+  useEffect(() => {
+    confirmationCallback.current?.(mine && !editing && !loading && !loadError ? status?.address : null);
+  }, [mine, editing, loading, loadError, status]);
   const theirs = isCreator ? status?.brand_confirmed : status?.creator_confirmed;
   const otherLabel = isCreator ? 'Brand' : 'Creator';
 
@@ -84,11 +90,12 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
     if (!isValid(addr)) { toast.error('Fill all fields - 10-digit phone and 6-digit pincode.'); return; }
     setSaving(true);
     try {
-      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY, ...addr, campaign_id: campaignId });
+      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY, ...addr, campaign_id: campaignId, creator_id: creatorId });
       toast.success(data.both_ready
-        ? 'Both addresses confirmed - the team will dispatch shortly.'
+        ? 'Both shipping addresses confirmed.'
         : `Saved. Waiting for the ${otherLabel.toLowerCase()} to confirm.`);
       setEditing(false);
+      setConfirmationRequired(false);
       await load();
       if (onReady) onReady(!!data.both_ready);
     } catch (e) {
@@ -110,17 +117,17 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
     );
   }
   if (!status || !status.requires_shipment) return null;   // no physical product on this deal
-  // The BRAND submits their pickup address inside the "Ship Product" form, not here.
-  if (status.my_role !== 'creator') return null;
+  if (!['creator', 'brand'].includes(status.my_role)) return null;
 
   const dispatched = ['shipped', 'in_transit', 'delivered', 'received'].includes(status.shipment_status);
+  const addressLabel = isCreator ? 'delivery' : 'pickup';
   const saved = status.address;                      // last confirmed delivery address
   const account = status.account_address;            // address on the account (KYC / signup)
   const accountComplete = Boolean(account) && (status.account_missing || []).length === 0;
 
   // One-tap choices while this deal's address is still unconfirmed.
   const options = [];
-  if (saved && isValid(saved)) options.push({ key: 'saved', title: 'Your last delivery address', addr: saved });
+  if (saved && isValid(saved)) options.push({ key: 'saved', title: `Your saved ${addressLabel} address`, addr: saved });
   if (accountComplete && isValid(account) && !(saved && sameAddress(saved, account))) {
     options.push({ key: 'account', title: 'Address from your account', addr: account });
   }
@@ -133,8 +140,8 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
       <div className="sdc-head">
         <span className="sdc-ic"><Package size={17} /></span>
         <div>
-          <h3>Confirm your delivery address</h3>
-          <p>The product will be couriered here. The brand never sees your address.</p>
+          <h3>Confirm your {addressLabel} address</h3>
+          <p>{isCreator ? 'The product will be couriered here. The brand never sees your address.' : 'Confirm where the courier should collect the product for this creator.'}</p>
         </div>
       </div>
 
@@ -147,7 +154,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
           {theirs ? <Check size={13} /> : <Clock size={13} />} {otherLabel} {theirs ? 'confirmed' : 'pending'}
         </span>
         {status.both_ready && (
-          <span className="sdc-chip ready"><Truck size={13} /> {dispatched ? 'Dispatched' : 'Ready to dispatch'}</span>
+          <span className="sdc-chip ready"><Truck size={13} /> {dispatched ? 'Dispatched' : 'Addresses confirmed'}</span>
         )}
       </div>
 
@@ -166,12 +173,12 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
                   </div>
                 </div>
                 <button type="button" className="sdc-save" disabled={saving} onClick={() => save(o.addr)}>
-                  {saving ? 'Saving…' : 'Deliver here'}
+                  {saving ? 'Saving…' : `Confirm ${addressLabel} address`}
                 </button>
               </div>
             ))}
             <button type="button" className="sdc-edit" onClick={() => { setForm({ ...EMPTY }); setEditing(true); }}>
-              Enter a new address
+              Change address
             </button>
           </div>
         )}
@@ -185,8 +192,8 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
                 <span>{oneLine(saved)}</span>
               </div>
             </div>
-            {!dispatched && (
-              <button type="button" className="sdc-edit" onClick={() => { setForm({ ...EMPTY, ...saved }); setEditing(true); }}>Edit address</button>
+            {!addressLocked && (
+              <button type="button" className="sdc-edit" onClick={() => { setForm({ ...EMPTY, ...saved }); setEditing(true); }}>Change address</button>
             )}
             {status.both_ready && (
               <p className="sdc-note"><ShieldCheck size={13} /> Both addresses are in. Our team will generate the label and ship - you'll get tracking here.</p>
@@ -198,7 +205,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
         )}
 
         {mine && !showForm && !saved && (
-          <p className="sdc-note"><Check size={13} /> Your delivery address is confirmed for this deal.</p>
+          <p className="sdc-note"><Check size={13} /> Your {addressLabel} address is confirmed for this shipment.</p>
         )}
 
         {showForm && (
@@ -222,7 +229,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
             <div className="sdc-actions">
               {(saved || options.length > 0) && <button type="button" className="sdc-ghost" onClick={() => { setForm({ ...EMPTY, ...(saved || account || {}) }); setEditing(false); }}>Cancel</button>}
               <button type="button" className="sdc-save" disabled={saving || !isValid(form)} onClick={() => save(form)}>
-                {saving ? 'Saving…' : 'Confirm delivery address'}
+                {saving ? 'Saving…' : `Confirm ${addressLabel} address`}
               </button>
             </div>
           </div>
@@ -272,4 +279,6 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   );
 });
 
-export default ShippingDetailsCard;
+export default forwardRef(function ShippingDetailsCardForShipment(props, ref) {
+  return <ShippingDetailsCard key={`${props.campaignId}:${props.creatorId || ''}`} {...props} ref={ref} />;
+});

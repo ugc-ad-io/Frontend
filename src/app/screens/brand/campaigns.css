@@ -1,5 +1,11 @@
 /* Brand app: campaigns list, campaign detail, compare bids, post a campaign. Values from boards M2 / M8 / M9. */
 .ap-cp-page{display:flex;flex-direction:column;gap:16px;width:100%;max-width:640px;margin:0 auto;min-width:0}
+.ap-cp-toolbar{display:flex;align-items:center;gap:8px;min-width:0}
+.ap-cp-toolbar .ap-cp-search{flex:1;min-width:0}
+.ap-cp-filterbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 12px;border:1px solid var(--ap-line);border-radius:14px;background:#fff;color:var(--ap-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ap-cp-filterbtn.is-on{background:#eef0ff;border-color:var(--ap-primary)}
+.ap-cp-filterbtn:focus-visible{outline:2px solid var(--ap-primary);outline-offset:3px}
+.ap-cp-filtercount{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--ap-ink);color:#fff;font-size:11px}
 .ap-cp-pad{padding-bottom:104px}
 .ap-cp-grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ap-cp-grow>b{font-weight:700;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}

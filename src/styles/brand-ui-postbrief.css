@@ -19,6 +19,11 @@
 }
 .bui-pb *,.bui-pb *::before,.bui-pb *::after{box-sizing:border-box}
 
+/* The dashboard removes shell padding; keep the form clear of the sidebar. */
+@media (min-width:901px){
+  .bsh-app .bui-dash-bare-in .bui-pb{padding-inline:34px;box-sizing:border-box;width:100%}
+}
+
 /* The dashboard shell clips its scroll area, which would stop the preview column sticking. */
 .dashboard-content:has(.bui-pb){overflow:visible}
 

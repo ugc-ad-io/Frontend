@@ -16,7 +16,7 @@ const API = `${BACKEND_URL}/api`;
 const DURATIONS = ['15 Sec', '30 Sec', '45 Sec', '60 Sec', '90 Sec'];
 const LANGUAGES = ['Hinglish', 'Hindi', 'English', 'Tamil', 'Telugu', 'Marathi', 'Bengali'];
 const ORIENTATIONS = ['Portrait', 'Landscape', 'Square'];
-const BACKGROUNDS = ['Green Screen', 'Home', 'Studio', 'Outdoor', 'Office', 'Plain Wall'];
+const BACKGROUNDS = ['Green Screen', 'Home', 'Studio', 'Outdoor', 'Office', 'Plain Wall', 'Custom'];
 const PRODUCTS = ['Yes', 'No'];
 const SLOTS = ['11:00 - 17:00', '17:00 - 23:00'];
 // Same canonical list as PostABrief's Usage Rights > Platforms chips - both forms
@@ -72,6 +72,7 @@ const newVideo = () => ({
   language: 'Hinglish',
   orientation: 'Portrait',
   background: 'Green Screen',
+  customBackground: '',
   product: '',
   guidelinesOpen: false,
   pronunciation: '',
@@ -185,6 +186,7 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
     && brief.productDescription.trim().length >= 10
     && brief.hook.trim().length > 0
     && brief.keyMessage.trim().length > 0;
+  const backgroundsComplete = videos.every(video => video.background !== 'Custom' || video.customBackground.trim().length > 0);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resolvedName, setResolvedName] = useState('');   // brand-facing handle from the profile
@@ -392,7 +394,8 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
     videos.forEach((v, i) => {
       lines.push('');
       lines.push(`- Video ${i + 1} -`);
-      lines.push(`Duration: ${v.duration} | Language: ${v.language} | Orientation: ${v.orientation} | Background: ${v.background}`);
+      const background = v.background === 'Custom' ? v.customBackground.trim() : v.background;
+      lines.push(`Duration: ${v.duration} | Language: ${v.language} | Orientation: ${v.orientation} | Background: ${background}`);
       if (v.product) lines.push(`Features a product: ${v.product}`);
       if (v.pronunciation) lines.push(`Brand name pronunciation: ${v.pronunciation}`);
       if ((v.files || []).length) lines.push(`Brand files: ${v.files.map((f) => f.url).join(', ')}`);
@@ -407,6 +410,10 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
   // server re-prices the brief from the creator's rate card and its own commission
   // setting, so no amount is sent from here; the figures on screen are a quote.
   const proceed = async () => {
+    if (!backgroundsComplete) {
+      toast.error('Describe the custom background for each video.');
+      return;
+    }
     if (!briefComplete) {
       toast.error('Add the product, a short description, the hook and the key message first.');
       return;
@@ -584,6 +591,11 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
                   <Field label="Background"><Select value={v.background} onChange={(val) => updateVideo({ background: val })} options={BACKGROUNDS} /></Field>
                   <Field label="Does it feature a product?"><Select value={v.product} onChange={(val) => updateVideo({ product: val })} options={PRODUCTS} placeholder="Select" /></Field>
                 </div>
+                {v.background === 'Custom' && (
+                  <Field label="Custom background *" hint="Describe the setting">
+                    <input type="text" required maxLength={200} value={v.customBackground} onChange={(e) => updateVideo({ customBackground: e.target.value })} placeholder="e.g. Inside our café, at the counter" />
+                  </Field>
+                )}
                 {videoCount > 1 && <p className="bui-pv-hint">These settings are for Video {activeVideo + 1}. Pick another video above to set it up.</p>}
               </section>
 
@@ -725,13 +737,14 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
                       type="button"
                       className="bui-pv-send"
                       onClick={proceed}
-                      disabled={submitting || priceMissing || !(total > 0) || !briefComplete}
+                      disabled={submitting || priceMissing || !(total > 0) || !briefComplete || !backgroundsComplete}
                       title={priceMissing ? "This creator hasn't set a price yet" : (!briefComplete ? 'Fill the product, description, hook and key message first' : undefined)}
                     >
                       {sendLabel}
                     </button>
                   )}
                   {!briefComplete && !priceMissing && <p className="bui-pv-fine">Add the product, a short description (10+ characters), the hook and the key message to send.</p>}
+                  {!backgroundsComplete && <p className="bui-pv-fine" role="status">Describe the custom background for each video before sending.</p>}
                   <p className="bui-pv-fine">Our team takes a quick look first, then {firstName} gets it to accept or decline. Funds are held on your wallet and released when the deal completes.</p>
                 </div>
               </section>

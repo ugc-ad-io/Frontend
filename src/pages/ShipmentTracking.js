@@ -1,5 +1,8 @@
 import TrackOrderLink from '../components/TrackOrderLink';
+import PickupAddress from '../components/PickupAddress';
+import ShippingDetailsCard from '../components/ShippingDetailsCard';
 import { useLiveEffect } from '../lib/liveUpdates';
+import { shipmentLabelState } from '../utils/shipmentLabelState';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,6 +18,7 @@ import { isSelectedCreator } from '../utils/campaignCreators';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
+import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../components/ShippingChargeSummary';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-states.css';
 
@@ -642,19 +646,9 @@ const PAGE_CSS = `
 
 // Resolve a 6-digit Indian PIN → { city, state } via India Post so the pickup
 // City/State always match the Pincode (they're auto-filled, not free text).
-const lookupPincode = async (pin) => {
-  try {
-    const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-    const json = await res.json();
-    const office = json?.[0]?.PostOffice?.[0];
-    if (!office) return null;
-    return { city: office.District || '', state: office.State || '' };
-  } catch {
-    return null;
-  }
-};
 
-export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }) {
+
+function ShipmentTracking({ embedCampaignId, creatorId, onClose }) {
   const [searchParams] = useSearchParams();
   const campaignId = embedCampaignId || searchParams.get('campaign');
   const navigate = useNavigate();
@@ -726,8 +720,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, creatorId]);
 
-  // Every unrequested brand shipment opens the form directly, regardless of
-  // which entry point opened tracking. Existing shipments stay on tracking.
+  // Open unrequested brand shipments directly in the product and pickup form.
   const autoShipDone = useRef(false);
   useEffect(() => {
     // Wait until BOTH campaign and the shipment lookup have resolved — otherwise
@@ -763,6 +756,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
       setShipment(response.data);
     } catch (error) {
       // Shipment might not exist yet: the page then shows its "no shipment" state.
+      setShipment(null);
     } finally {
       setShipmentLoaded(true);
     }
@@ -823,66 +817,21 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
     }
   };
 
+  const shippingCheckout = useShippingQuote(shipForm, creatorId ? `${campaignId}~${creatorId}` : campaignId);
   const setShip = (field, value) => setShipForm((f) => ({ ...f, [field]: value }));
 
-  // Auto-fill City + State from the Pincode so they can never mismatch.
-  useEffect(() => {
-    const pin = String(shipForm.pincode || '').replace(/\D/g, '');
-    if (pin.length !== 6) return;
-    let cancelled = false;
-    lookupPincode(pin).then((info) => {
-      if (cancelled || !info) return;
-      setShipForm((f) => ({ ...f, city: info.city || f.city, state: info.state || f.state }));
-    });
-    return () => { cancelled = true; };
-  }, [shipForm.pincode]);
 
-  // Pre-fill the pickup address from the brand's account (Settings → Company) so it is
-  // never retyped. Editable — the pickup can be elsewhere than the billing address.
-  const [pickupFromAccount, setPickupFromAccount] = useState(false);
-  useLiveEffect(() => {
-    if (!showShipModal) return undefined;
-    let alive = true;
-    axios.get(`${API}/shipping/account-address`).then(({ data }) => {
-      const a = data?.address;
-      if (!alive || !a) return;
-      setShipForm((f) => (f.line1 || f.pincode ? f : {
-        ...f, full_name: a.full_name || '', phone: a.phone || '', line1: a.line1 || '', line2: a.line2 || '',
-        city: a.city || '', state: a.state || '', pincode: a.pincode || '',
-      }));
-      setPickupFromAccount(true);
-    }).catch(() => { /* no saved address — the brand types it */ });
-    return () => { alive = false; };
-  }, [showShipModal]);
+
+  const [pickupReady, setPickupReady] = useState(false);
 
   const handleShipProduct = async (e) => {
     e.preventDefault();
+    if (!pickupReady) { toast.error('Complete your pickup address first.'); return; }
     setUploading(true);
     try {
-      // A creator-suffixed deal id ("<campaign>~<creatorId>") tells the backend
-      // WHICH hired creator this request is for on a multi-creator brief — the
-      // bare campaign id would silently default to whichever creator was hired first.
-      const dealId = creatorId ? `${campaignId}~${creatorId}` : campaignId;
-      await axios.post(`${API}/deals/${dealId}/request-shipment`, {
-        description: shipForm.description,
-        weight: Number(shipForm.weight),
-        dimensions: {
-          length: shipForm.length ? Number(shipForm.length) : null,
-          width: shipForm.width ? Number(shipForm.width) : null,
-          height: shipForm.height ? Number(shipForm.height) : null,
-        },
-        pickup_address: {
-          full_name: shipForm.full_name,
-          phone: shipForm.phone,
-          line1: shipForm.line1,
-          line2: shipForm.line2,
-          city: shipForm.city,
-          state: shipForm.state,
-          pincode: shipForm.pincode,
-          country: 'India',
-        },
-      });
-      toast.success('Shipment requested - our team will prepare your label shortly.');
+      if (!shippingCheckout.quote) { await shippingCheckout.getQuote(); return; }
+      await shippingCheckout.submitRequest();
+      toast.success(`Shipment requested. ${shippingMoney(shippingCheckout.quote.amount)} deducted from your brand wallet.`);
       setShowShipModal(false);
       fetchShipment();
     } catch (error) {
@@ -890,6 +839,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
     } finally {
       setUploading(false);
     }
+  };
+
+  const refreshShippingPrice = async () => {
+    setUploading(true);
+    try { await shippingCheckout.getQuote(); }
+    catch (error) { toast.error(apiErrorMessage(error, 'Could not fetch shipping price')); }
+    finally { setUploading(false); }
   };
 
   const handleChecklistChange = (field) => {
@@ -949,8 +905,9 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
   const isBusiness = user?.role === 'business' && ownsCampaign(user, campaign);
   const isCreator = user?.role === 'creator' && isSelectedCreator(campaign, user.id);
   const shipStatus = String(shipment?.status || '').toLowerCase();
-  const preparingShipment = ['pending', 'requested', 'awaiting_pickup', 'label_generated'].includes(shipStatus);
-  const awaitingLabel = preparingShipment && !shipment?.label_url;
+  const labelState = shipmentLabelState(shipment);
+  const preparingShipment = labelState.preparing || labelState.addressPending;
+  const awaitingLabel = labelState.awaitingLabel;
 
   // What-to-do-next guidance based on who is viewing and the shipment status.
   const getNextSteps = () => {
@@ -988,6 +945,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
         };
       }
       if (preparingShipment) {
+        if (labelState.addressPending) return { title: 'What to do next', steps: [labelState.guidance] };
         return {
           title: 'What to do next',
           steps: [
@@ -1025,15 +983,15 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
 
   return wrap(
     <div className={`shipment-page ${embedded ? 'is-embed' : ''} ${shell ? 'in-shell' : ''}`}>
-      <div className="page-header">
+      {!embedded && <div className="page-header">
         <button className="back-btn" onClick={goBack} data-testid="back-btn">
           <ArrowLeft size={18} /> Back
         </button>
-      </div>
+      </div>}
 
       <div className="shipment-container fade-in">
         {shell === 'creator' ? (
-          <CreatorPageHead title="Shipment Tracking" subtitle={`Campaign: ${campaign.title}`} hideSearch />
+          <CreatorPageHead title="Shipment Tracking" subtitle={`Campaign: ${campaign.title}`} hideSearch hideBack />
         ) : (
         <div className="st-header">
           <span className="st-icon"><Package size={22} /></span>
@@ -1044,9 +1002,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
         </div>
         )}
 
-        {/* The BRAND enters their pickup address inside the "Ship Product" form below
-            (request-shipment). The CREATOR confirms their delivery address in their own
-            deal room — never here. So no address card on this page. */}
+        {isCreator && <ShippingDetailsCard campaignId={campaignId} creatorId={creatorId} />}
 
         {!hasRealShipment ? (
           !isBusiness && <div className="no-shipment cmk-emptystate bui-es">
@@ -1061,7 +1017,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
               </div>
               <div>
                 <p className="status-label">Status</p>
-                <p className="status-value">{awaitingLabel ? 'AWAITING LABEL' : String(shipment.status || '').replace(/_/g, ' ').toUpperCase()}</p>
+                <p className="status-value">{labelState.label.toUpperCase()}</p>
               </div>
             </div>
 
@@ -1098,14 +1054,14 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
               {isBusiness && (
                 <div className="detail-card shipping-label-card">
                   <h3>Shipping Label</h3>
-                  {shipment.label_url ? (
+                  {labelState.canDownload ? (
                     <>
                       <p>Print the label and paste it on the outside of your product package.</p>
                       <a href={resolveMediaUrl(shipment.label_url)} target="_blank" rel="noopener noreferrer" className="btn-primary" data-testid="download-shipping-label">
                         Download &amp; print label
                       </a>
                     </>
-                  ) : awaitingLabel ? (
+                  ) : labelState.addressPending ? <p role="status">{labelState.guidance}</p> : awaitingLabel ? (
                     <>
                       <p>The admin will generate your shipping label. It will appear here when ready.</p>
                       <div className="label-waiting" role="status" data-testid="awaiting-admin-label">
@@ -1176,8 +1132,8 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
         <div className="modal-overlay shp-ov ship-portal-overlay" onClick={() => !uploading && goBack()}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h2>Ship Product</h2>
-            <p className="ship-help">Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator's delivery address is handled securely - you don't need it.</p>
             <form onSubmit={handleShipProduct} className="shipment-form">
+              <ShippingChargeSummary quote={shippingCheckout.quote} onRefresh={refreshShippingPrice} busy={uploading || !pickupReady} />
               <div className="form-group">
                 <label htmlFor="s-desc">Product description</label>
                 <input id="s-desc" type="text" className="input-field" required
@@ -1201,59 +1157,17 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
                 </div>
               </div>
 
-              <div className="ship-divider">Pickup address</div>
-              {pickupFromAccount && (
-                <p className="ship-help">Filled in from your account (Settings → Company). Change anything if the pickup is from a different place.</p>
-              )}
-
-              <div className="ship-row">
-                <div className="form-group">
-                  <label htmlFor="s-name">Full name</label>
-                  <input id="s-name" type="text" className="input-field" required
-                    value={shipForm.full_name} onChange={(e) => setShip('full_name', e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-phone">Phone</label>
-                  <input id="s-phone" type="tel" inputMode="numeric" maxLength={15} className="input-field" required
-                    value={shipForm.phone} onChange={(e) => setShip('phone', e.target.value.replace(/[^0-9]/g, ''))} />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="s-line1">Address line 1</label>
-                <input id="s-line1" type="text" className="input-field" required
-                  value={shipForm.line1} onChange={(e) => setShip('line1', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label htmlFor="s-line2">Address line 2 (optional)</label>
-                <input id="s-line2" type="text" className="input-field"
-                  value={shipForm.line2} onChange={(e) => setShip('line2', e.target.value)} />
-              </div>
-
-              <div className="ship-row ship-row--3">
-                <div className="form-group">
-                  <label htmlFor="s-pin">Pincode</label>
-                  <input id="s-pin" type="text" inputMode="numeric" maxLength={6} className="input-field" required
-                    value={shipForm.pincode} onChange={(e) => setShip('pincode', e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-state">State</label>
-                  <input id="s-state" type="text" className="input-field" required
-                    value={shipForm.state} onChange={(e) => setShip('state', e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="s-city">City</label>
-                  <input id="s-city" type="text" className="input-field" required
-                    value={shipForm.city} onChange={(e) => setShip('city', e.target.value)} />
-                </div>
-              </div>
-
+        <PickupAddress campaignId={campaignId} creatorId={creatorId}
+          onChange={(address) => {
+            setPickupReady(!!address);
+            if (address) setShipForm((current) => ({ ...current, ...address }));
+          }} />
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={goBack} disabled={uploading}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading}>
-                  {uploading ? 'Submitting…' : 'Submit Request'}
+                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading || !pickupReady || (shippingCheckout.quote && !shippingCheckout.quote.sufficient_balance)}>
+                  {uploading ? 'Please wait…' : shippingCheckout.quote ? 'Request shipment' : 'Get shipping price'}
                 </button>
               </div>
             </form>
@@ -1433,4 +1347,12 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }
       <style>{PAGE_CSS}</style>
     </div>
   );
+}
+
+
+export default function ShipmentTrackingForCreator(props) {
+  const [params] = useSearchParams();
+  const creatorId = props.creatorId || params.get('creator') || params.get('creator_id') || undefined;
+  const campaignId = props.embedCampaignId || params.get('campaign');
+  return <ShipmentTracking key={JSON.stringify([campaignId, creatorId])} {...props} creatorId={creatorId} />;
 }

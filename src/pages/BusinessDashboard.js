@@ -1,10 +1,10 @@
-import BrandDiscountCode from '../components/BrandDiscountCode';
 import HireCostBreakdown, { useHireQuote } from '../components/HireCostBreakdown';
 import BidVideoPreview from '../components/BidVideoPreview';
 import { mediaUrl } from '../utils/mediaUrl';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import useBidShortlist from '../utils/useBidShortlist';
 import CreatorVerifiedBadge from '../components/CreatorVerifiedBadge';
+import { creatorVerificationById } from '../utils/creatorVerification';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -40,6 +40,8 @@ import '../styles/brand-ui-wallet.css';
 import '../styles/brand-ui-mobile-b.css';
 import { downloadWalletStatement } from '../utils/walletStatement';
 import PhotoOrInitial from '../components/PhotoOrInitial';
+import { shipmentStartDate, filterShipmentRows, shipmentWorkMatches } from '../utils/shipmentFilters';
+import { campaignRequiresShipment } from '../utils/campaignStage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -408,7 +410,7 @@ const formatDate = (value) => {
 // Build the lifecycle steps for a campaign and mark which one it's currently on,
 // so the brand can see at a glance what's been done and what's next.
 function getCampaignStages(campaign) {
-  const requiresShip = Boolean(campaign.requires_shipment || campaign.shipment_option === 'yes');
+  const requiresShip = campaignRequiresShipment(campaign);
   const stages = [{ key: 'live', label: 'Live' }, { key: 'selected', label: 'Creator' }];
   if (requiresShip) stages.push({ key: 'shipped', label: 'Shipped' });
   stages.push({ key: 'submitted', label: 'Submitted' });
@@ -430,7 +432,7 @@ function getNextActionHint(campaign) {
   if (status === 'completed') return 'Completed - creator payout processed.';
   if (status === 'work_submitted') return 'Action needed: review the submitted work.';
   if (campaign.selected_creator) {
-    return (campaign.requires_shipment || campaign.shipment_option === 'yes')
+    return campaignRequiresShipment(campaign)
       ? 'Creator selected - ship the product, then await delivery.'
       : 'Creator selected - awaiting content delivery.';
   }
@@ -510,6 +512,9 @@ function normalizeCreatorDirectoryItem(item = {}) {
 
   return {
     id: item.id || item.creator_id,
+    kyc_verified: item.kyc_verified,
+    creator_kyc_verified: item.creator_kyc_verified,
+    kyc_status: item.kyc_status,
     publicCreatorId,
     handle,
     displayId: publicCreatorId || handle,
@@ -630,6 +635,9 @@ export default function BusinessDashboard({ page = 'overview' }) {
   const [profileView, setProfileView] = useState(null); // { id, name, photo } -> opens a creator profile modal
   const [shipmentsMap, setShipmentsMap] = useState({}); // campaignId -> shipment record (for the shipments table)
   const [shipTab, setShipTab] = useState('all'); // all | pending | transit | delivered
+  const [shipWork, setShipWork] = useState('all');
+  const [shipFiltersOpen, setShipFiltersOpen] = useState(false);
+  const [shipFilters, setShipFilters] = useState({ query: '', campaign: '', from: '', to: '', sort: 'newest' });
   const [briefs, setBriefs] = useState([]); // sent briefs/offers (private/custom/counter) + their status
   const [briefsLoading, setBriefsLoading] = useState(false);
   const [briefFilter, setBriefFilter] = useState('all'); // all | sent | accepted | declined | countered | expired
@@ -1061,7 +1069,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
   // Preload each shipment record (courier / tracking / status / ETA) as soon as the
   // campaigns are known — NOT on every tab switch — so opening the Shipments tab is instant.
   useLiveEffect(() => {
-    const shipCampaigns = campaigns.filter((c) => c.requires_shipment || c.shipment_option === 'yes');
+    const shipCampaigns = campaigns.filter(campaignRequiresShipment);
     if (shipCampaigns.length === 0) return undefined;
     let cancelled = false;
     (async () => {
@@ -1693,7 +1701,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
                             <MessageSquare size={18} /> Chat
                           </button>
                         )}
-                        {campaign.requires_shipment && campaign.selected_creator && (
+                        {campaignRequiresShipment(campaign) && campaign.selected_creator && (
                           <button
                             className="btn-secondary"
                             onClick={() => setModalView({ type: 'shipment', id: campaign.id })}
@@ -2137,7 +2145,6 @@ export default function BusinessDashboard({ page = 'overview' }) {
             return (
             <div className="bui-main bui-main--tight">
               <BrandPageHead title="Wallet" subtitle="Add funds once, then hire creators in a click. Money is held safely until you approve." />
-              <BrandDiscountCode />
 
               <section className="bui-whero">
                 <span className="bui-hero-glow" aria-hidden="true" />
@@ -2302,7 +2309,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
             <div className="bui-main bui-main--tight">
               <BrandPageHead title="Shipments" subtitle="Products you send to creators for filming, with live tracking." />
               {(() => {
-                const shipCampaigns = campaigns.filter((c) => c.requires_shipment || c.shipment_option === 'yes');
+                const shipCampaigns = campaigns.filter(campaignRequiresShipment);
                 // One row per hired creator (a multi-creator brief ships to each of them).
                 const ship = shipCampaigns.filter((c) => selectedCreators(c).length > 0).flatMap((c) => {
                   const ids = selectedCreators(c);
@@ -2323,15 +2330,23 @@ export default function BusinessDashboard({ page = 'overview' }) {
                   delivered: ship.filter((c) => statusOf(c) === 'delivered').length,
                 };
                 const TABS = [['all', 'All shipments'], ['pending', 'To be shipped'], ['transit', 'In transit'], ['delivered', 'Delivered']];
-                const rows = ship.filter((c) => (shipTab === 'all' ? true : statusOf(c) === shipTab));
                 const cr = (id) => creatorDirectory.find((x) => x.id === id) || {};
+                const verifiedByCreator = creatorVerificationById(campaigns, creatorDirectory);
                 // creatorDirectory holds NORMALISED items ({ handle, avatar }), not raw profiles, and the hired
                 // creator may not be in it at all - fall back to the name/photo carried on their bid.
                 const bidOf = (r) => (r.c.bids || []).find((b) => String(b.creator_id) === String(r.creatorId)) || {};
                 const cname = (r) => { const nm = String(cr(r.creatorId).handle || bidOf(r).creator_name || bidOf(r).creator_nickname || (r.creatorId ? 'Creator' : 'Not selected')).replace(/^@+/, '').trim(); return r.creatorId ? (nm.split(/\s+/)[0] || nm) : nm; };
                 const cinit = (r) => (cname(r).replace('@', '')[0] || 'C').toUpperCase();
                 const cphoto = (r) => cr(r.creatorId).avatar || bidOf(r).creator_photo || bidOf(r).profile_photo;
-                const toShip = ship.filter((r) => r.creatorId && statusOf(r) === 'pending');
+                const dateOf = (r) => shipmentStartDate(r.c, r.creatorId, shipmentsMap[r.key], selectedCreators(r.c).length);
+                const rows = filterShipmentRows(ship.filter((r) => (shipTab === 'all' || statusOf(r) === shipTab) && shipmentWorkMatches(statusOf(r), shipWork)), shipFilters, {
+                  nameOf: cname, shipmentOf: (r) => shipmentsMap[r.key], dateOf,
+                });
+                const filterCount = ['query', 'campaign', 'from', 'to'].filter((key) => shipFilters[key]).length + (shipWork !== 'all' ? 1 : 0);
+                const filtersActive = filterCount > 0 || shipFilters.sort !== 'newest';
+                const setFilter = (key, value) => setShipFilters((prev) => ({ ...prev, [key]: value }));
+                const resetFilters = () => { setShipFilters({ query: '', campaign: '', from: '', to: '', sort: 'newest' }); setShipWork('all'); };
+                const toShip = rows.filter((r) => r.creatorId && statusOf(r) === 'pending');
                 const open = (r, st) => setModalView({ type: 'shipment', id: r.c.id, creatorId: selectedCreators(r.c).length > 1 ? r.creatorId : undefined, ship: st !== 'delivered' && st !== 'transit' });
 
                 if (campaignsError && campaigns.length === 0) {
@@ -2365,22 +2380,39 @@ export default function BusinessDashboard({ page = 'overview' }) {
                       </div>
                     )}
 
-                    <div className="bui-tabs" role="tablist">
+                    <div className="bui-ship-toolbar">
+                    <div className="bui-tabs" role="tablist" aria-label="Shipment status">
                       {TABS.map(([k, l]) => (
-                        <button key={k} type="button" role="tab" aria-selected={shipTab === k} className={`bui-tab${shipTab === k ? ' is-on' : ''}`} onClick={() => setShipTab(k)}>
+                        <button key={k} type="button" role="tab" aria-selected={shipTab === k} className={`bui-tab${shipTab === k ? ' is-on' : ''}`} onClick={() => { setShipTab(k); setShipWork('all'); }}>
                           {l}<span>{counts[k]}</span>
                         </button>
                       ))}
                     </div>
+                    <label className="bui-ship-select">Work status<select aria-label="Shipment work status" value={shipWork} onChange={(e) => { setShipWork(e.target.value); setShipTab('all'); }}><option value="all">All work</option><option value="todo">Need to do</option><option value="done">Done</option></select></label>
+                    <label className="bui-ship-select">Sort by<select aria-label="Sort shipments" value={shipFilters.sort} onChange={(e) => setFilter('sort', e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+                    <button type="button" className="bui-cta bui-cta--ghost" aria-expanded={shipFiltersOpen} aria-controls="shipment-filters" onClick={() => setShipFiltersOpen((value) => !value)}>
+                      <Filter size={16} /> Filter{filterCount > 0 ? ` (${filterCount})` : ''}
+                    </button>
+                    </div>
+                    {shipFiltersOpen && (
+                      <section id="shipment-filters" className="bui-ship-filters" aria-label="Shipment filters">
+                        <label>Search<input type="search" placeholder="Creator, campaign, courier or tracking ID" value={shipFilters.query} onChange={(e) => setFilter('query', e.target.value)} /></label>
+                        <label>Campaign<select value={shipFilters.campaign} onChange={(e) => setFilter('campaign', e.target.value)}><option value="">All campaigns</option>{shipCampaigns.filter((c) => selectedCreators(c).length > 0).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+                        <label>Process started from<input type="date" value={shipFilters.from} max={shipFilters.to || undefined} onChange={(e) => setFilter('from', e.target.value)} /></label>
+                        <label>Process started to<input type="date" value={shipFilters.to} min={shipFilters.from || undefined} onChange={(e) => setFilter('to', e.target.value)} /></label>
+                        <button type="button" className="bui-cta bui-cta--ghost" onClick={resetFilters} disabled={!filtersActive}>Clear filters</button>
+                        <span className="bui-ship-results" role="status">{rows.length} shipment{rows.length === 1 ? '' : 's'} shown</span>
+                      </section>
+                    )}
 
                     {/* A tab with no rows used to leave a header-only table (desktop) or a blank gap (phone). */}
                     {rows.length === 0 ? (
-                      <div className="bui-empty-row">Nothing in &ldquo;{TABS.find(([k]) => k === shipTab)[1]}&rdquo; yet.</div>
+                      <div className="bui-empty-row">Nothing in &ldquo;{TABS.find(([k]) => k === shipTab)[1]}&rdquo; {filtersActive ? 'matches your filters.' : 'yet.'}{filtersActive && <button type="button" className="bui-cta bui-cta--ghost" onClick={resetFilters}>Clear filters</button>}</div>
                     ) : (
                       <div className="bui-card bui-tablewrap">
                         <table className="bui-table bui-table--ship">
                           <thead>
-                            <tr><th>Creator</th><th>Campaign</th><th>Courier</th><th>Tracking ID</th><th>Status</th><th>Est. delivery</th><th><span className="bui-sr">Action</span></th></tr>
+                            <tr><th>Creator</th><th>Campaign</th><th>Process started</th><th>Courier</th><th>Tracking ID</th><th>Status</th><th>Est. delivery</th><th><span className="bui-sr">Action</span></th></tr>
                           </thead>
                           <tbody>
                             {rows.map((r) => {
@@ -2394,10 +2426,11 @@ export default function BusinessDashboard({ page = 'overview' }) {
                                   <td data-label="Creator">
                                     <span className="bui-cell bui-cell--sm">
                                       <CreatorProfileLink creatorId={r.creatorId} name={cname(r)} avatar><span className="bui-ava30"><PhotoOrInitial src={photo ? (photo.startsWith('http') ? photo : `${BACKEND_URL}${photo}`) : ''} initial={cinit(r)} /></span></CreatorProfileLink>
-                                      <CreatorProfileLink creatorId={r.creatorId}><b>{cname(r)}</b></CreatorProfileLink><CreatorVerifiedBadge creator={bidOf(r)} />
+                                      <CreatorProfileLink creatorId={r.creatorId}><b>{cname(r)}</b></CreatorProfileLink><CreatorVerifiedBadge creator={{ kyc_verified: verifiedByCreator.get(String(r.creatorId)) }} />
                                     </span>
                                   </td>
                                   <td data-label="Campaign"><span className="bui-cell-t">{c.title}</span></td>
+                                  <td data-label="Process started" className="bui-nowrap">{dateOf(r) && !Number.isNaN(Date.parse(dateOf(r))) ? <time dateTime={dateOf(r)}>{new Date(dateOf(r)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</time> : '—'}</td>
                                   <td data-label="Courier">{s?.courier || s?.courier_name || '—'}</td>
                                   <td data-label="Tracking ID" className="bui-nowrap">{s?.tracking_number || '—'}</td>
                                   <td data-label="Status"><span className={`bui-status bui-status--${pill.tone}`}>{pill.t}</span></td>

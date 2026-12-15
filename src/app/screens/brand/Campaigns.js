@@ -1,12 +1,11 @@
-import CreatorProfileLink from '../../../components/CreatorProfileLink';
+import CampaignCreatorProfiles from '../../../components/CampaignCreatorProfiles';
 import CampaignHiringHold from '../../../components/CampaignHiringHold';
 import { useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Search, Trash2, Megaphone, X } from 'lucide-react';
+import { Search, Trash2, Megaphone, X, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../../../App';
-import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators, isCampaignOnHold } from '../../../utils/campaignCreators';
@@ -15,7 +14,8 @@ import { campaignStage, campaignPill, campaignCta, budgetText } from '../../../u
 import withBrandGate from '../../brandkit/withBrandGate';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
-import { API, ROUTES, fmtDay, campaignThumb, Thumb, Avatar, StageBar, SkelCards, ErrorState, OfflineStrip } from './campaignKit';
+import { afterSheetClosed } from '../../shell/useAppBack';
+import { API, ROUTES, fmtDay, campaignThumb, Thumb, StageBar, SkelCards, ErrorState, OfflineStrip } from './campaignKit';
 
 // Status tabs (same as the website). The first six always show; the rest only when something sits in them.
 const TABS = [
@@ -29,15 +29,6 @@ const TABS = [
   { key: 'hold', label: 'On hold', match: isCampaignOnHold },
   { key: 'rejected', label: 'Rejected', match: (c) => c.status === 'rejected' },
 ];
-
-// The hired creator's name/photo ride on their bid.
-function hiredCreator(c) {
-  const ids = selectedCreators(c).map(String);
-  if (!ids.length) return null;
-  const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
-  const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { ...bid, id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first };
-}
 
 function dueText(c) {
   if (isCampaignOnHold(c) && !selectedCreators(c).length) return 'Hiring on hold';
@@ -62,6 +53,36 @@ function Campaigns() {
   const setTab = (key) => setParams((p) => { const next = new URLSearchParams(p); next.set('status', key); return next; });
   const query = params.get('q') || '';
   const setQuery = value => setParams(p => { const next = new URLSearchParams(p); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ category: '', format: '', assignment: '' });
+  const category = params.get('category') || '';
+  const format = params.get('format') || '';
+  const assignment = params.get('assignment') || '';
+  const filterCount = [category, format, assignment].filter(Boolean).length;
+  const openFilters = () => { setDraftFilters({ category, format, assignment }); setFiltersOpen(true); };
+  const setFilter = (key, value) => setDraftFilters(previous => ({ ...previous, [key]: value }));
+  const applyFilters = () => {
+    setFiltersOpen(false);
+    // The sheet owns a temporary history entry for Android Back. Update the
+    // route after it is removed so closing the sheet retains the chosen filters.
+    afterSheetClosed(() => setParams(p => {
+      const next = new URLSearchParams(p);
+      Object.entries(draftFilters).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key); });
+      return next;
+    }, { replace: true }));
+  };
+  const clearFilters = () => setParams(p => {
+    const next = new URLSearchParams(p);
+    ['category', 'format', 'assignment'].forEach(key => next.delete(key));
+    return next;
+  }, { replace: true });
+  const showAll = () => setParams(p => {
+    const next = new URLSearchParams(p);
+    ['category', 'format', 'assignment', 'q', 'status'].forEach(key => next.delete(key));
+    return next;
+  });
+  const categories = useMemo(() => [...new Set(campaigns.map(c => c.product_category).filter(Boolean))].sort(), [campaigns]);
+  const formats = useMemo(() => [...new Set(campaigns.map(c => c.video_format).filter(Boolean))].sort(), [campaigns]);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
@@ -114,8 +135,11 @@ function Campaigns() {
     return campaigns
       .filter(t.match)
       .filter((c) => !q || String(c.title || c.product_name || '').toLowerCase().includes(q))
+      .filter(c => !category || c.product_category === category)
+      .filter(c => !format || c.video_format === format)
+      .filter(c => !assignment || (assignment === 'assigned' ? selectedCreators(c).length > 0 : selectedCreators(c).length === 0))
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0));
-  }, [campaigns, tab, query]);
+  }, [campaigns, tab, query, category, format, assignment]);
 
   const retry = () => { setLoading(true); load(); };
 
@@ -123,11 +147,17 @@ function Campaigns() {
     <AppShell title="Campaigns">
       <div className="ap-cp-page">
         <OfflineStrip />
+        <div className="ap-cp-toolbar">
         <label className="ap-cp-search">
           <Search size={18} aria-hidden="true" />
           <input type="search" placeholder="Search campaigns" aria-label="Search campaigns" value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={16} /></button>}
         </label>
+        <button type="button" className={`ap-cp-filterbtn${filterCount ? ' is-on' : ''}`} aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={openFilters}>
+          <SlidersHorizontal size={18} aria-hidden="true" /> Filters
+          {filterCount > 0 && <span className="ap-cp-filtercount">{filterCount}</span>}
+        </button>
+        </div>
 
         <div className="ap-chips" role="tablist" aria-label="Campaign status">
           {visibleTabs.map((t) => (
@@ -142,7 +172,7 @@ function Campaigns() {
         ) : loadError ? (
           <ErrorState title={'Couldn’t load your campaigns'} message={loadError} onRetry={retry} />
         ) : rows.length === 0 ? (
-          tab === 'all' && !query ? (
+          tab === 'all' && !query && !filterCount ? (
             <div className="ap-empty">
               <span className="ap-cp-emptyic"><Megaphone size={32} /></span>
               <h3>No campaigns yet</h3>
@@ -152,15 +182,16 @@ function Campaigns() {
           ) : (
             <div className="ap-empty">
               <h3>Nothing here</h3>
-              <p>{query ? 'No campaign matches your search.' : 'Campaigns will appear here once they reach this stage.'}</p>
-              {(query || tab !== 'all') && <button type="button" className="ap-btn ap-btn--ghost" onClick={() => { setQuery(''); setTab('all'); }}>Show all campaigns</button>}
+              <p>{filterCount ? 'No campaigns match these filters.' : query ? 'No campaign matches your search.' : 'Campaigns will appear here once they reach this stage.'}</p>
+              {filterCount > 0 && <button type="button" className="ap-btn ap-btn--ghost" onClick={clearFilters}>Clear filters</button>}
+              {(query || tab !== 'all' || filterCount > 0) && <button type="button" className="ap-btn ap-btn--ghost" onClick={showAll}>Show all campaigns</button>}
             </div>
           )
         ) : (
           <div className="ap-cp-list">
             {rows.map((c) => {
               const cid = c.id || c._id;
-              const hired = hiredCreator(c);
+              const hasCreators = selectedCreators(c).length > 0;
               const bids = (c.bids || []).length;
               // The script gate is not a delivery: the shared stage helper maps it to "Review", so name it properly here.
               const script = c.status === 'awaiting_brand_confirmation';
@@ -184,8 +215,8 @@ function Campaigns() {
                   </button>
 
                   <div className="ap-cp-camp-meta">
-                    {hired ? (
-                      <span className="ap-cp-who"><CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><Avatar creator={hired} name={hired.name} size={24} /></CreatorProfileLink><CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} /></span>
+                    {hasCreators ? (
+                      <CampaignCreatorProfiles campaign={c} />
                     ) : (
                       <b className="ap-cp-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                     )}
@@ -208,6 +239,40 @@ function Campaigns() {
           </div>
         )}
       </div>
+
+      <BottomSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filter campaigns"
+        footer={(
+          <>
+            <button type="button" className="ap-btn ap-btn--ghost ap-cp-lg" style={{ flex: 1 }} onClick={() => setDraftFilters({ category: '', format: '', assignment: '' })} disabled={!Object.values(draftFilters).some(Boolean)}>Clear filters</button>
+            <button type="button" className="ap-btn ap-cp-lg" style={{ flex: 1 }} onClick={applyFilters}>Apply filters</button>
+          </>
+        )}
+      >
+        <div className="ap-cp-form">
+          <label className="ap-cp-field"><span className="ap-cp-flab">Category</span>
+            <select className="ap-input" aria-label="Category" value={draftFilters.category} onChange={e => setFilter('category', e.target.value)}>
+              <option value="">All categories</option>
+              {[...new Set([...categories, category, draftFilters.category].filter(Boolean))].map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="ap-cp-field"><span className="ap-cp-flab">Video format</span>
+            <select className="ap-input" aria-label="Video format" value={draftFilters.format} onChange={e => setFilter('format', e.target.value)}>
+              <option value="">All formats</option>
+              {[...new Set([...formats, format, draftFilters.format].filter(Boolean))].map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="ap-cp-field"><span className="ap-cp-flab">Creator</span>
+            <select className="ap-input" aria-label="Creator" value={draftFilters.assignment} onChange={e => setFilter('assignment', e.target.value)}>
+              <option value="">All campaigns</option>
+              <option value="assigned">Creator assigned</option>
+              <option value="unassigned">No creator assigned</option>
+            </select>
+          </label>
+        </div>
+      </BottomSheet>
 
       <BottomSheet
         open={!!confirmDelete}

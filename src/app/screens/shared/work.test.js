@@ -86,10 +86,58 @@ test('Dispute: a 404 says not found, a network failure offers Retry', async () =
   await m.unmount();
 });
 
-const CAMPAIGN = { id: 'c1', title: 'Kurta haul', business_id: 'b1', selected_creators: ['cr1'], status: 'active' };
+const CAMPAIGN = { id: 'c1', title: 'Kurta haul', business_id: 'b1', selected_creators: ['cr1'], status: 'active', requires_shipment: true };
+
+test.each(['pending_creator', 'price_revision', 'declined'])('Shipment blocks controls before acceptance: %s', async booking_status => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? { ...CAMPAIGN, booking_status } : { status: 'shipped', tracking_number: 'T1' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain('Shipment unavailable');
+  expect(host.querySelector('[data-testid="ship-product-btn"]')).toBeNull();
+  expect(host.querySelector('[data-testid="mark-received-btn"]')).toBeNull();
+  expect(host.textContent).not.toContain('T1');
+  await unmount();
+});
+
+test.each([
+  [{ status: 'awaiting_pickup', tracking_number: 'AWB1' }, 'Waiting for admin to generate label'],
+  [{ status: 'awaiting_pickup', label_url: '/uploads/label.pdf' }, 'Print the label and paste it'],
+  [{ status: 'awaiting_pickup', tracking_number: 'TEST123', is_test: true }, 'no real courier booking'],
+])('Shipment app displays label instructions instead of checklist: %j', async (shipment, text) => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN : { ...shipment, shipment_checklist: { sealed: true } } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain(text);
+  expect(host.textContent).not.toContain('Shipment checklist');
+  if (shipment.label_url) {
+    expect(host.querySelector('[data-testid="app-shipping-label"] a').href).toContain('/uploads/label.pdf');
+    expect(host.querySelector('[data-testid="next-steps"]').textContent).not.toContain('Wait for admin');
+  }
+  if (shipment.is_test) expect(host.textContent).not.toContain('Waiting for admin');
+  await unmount();
+});
+
+test('Shipment failure shows Retry instead of a new shipping form', async () => {
+  mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : Promise.reject({ response: { status: 500 } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.textContent).toContain('Could not load this shipment');
+  expect(byText(/Retry/, host)).toBeTruthy();
+  expect(host.querySelector('[data-testid="ship-product-btn"]')).toBeNull();
+  await unmount();
+});
+
+test('Creator cannot open unboxing upload before dispatch', async () => {
+  mockSearch = 'campaign=c1'; mockUser = { id: 'cr1', role: 'creator' };
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN : { status: 'awaiting_pickup', tracking_number: 'TEST1' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.querySelector('[data-testid="mark-received-btn"]')).toBeNull();
+  expect(document.querySelector('[data-testid="unboxing-file-input"]')).toBeNull();
+  await unmount();
+});
 test('Shipment (brand, nothing shipped yet): Ship product opens the pickup form', async () => {
   mockPath = '/shipment'; mockSearch = 'campaign=c1';
-  axios.get.mockImplementation((url) => (url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));
+  axios.get.mockImplementation((url) => (url.includes('/shipping/address') ? Promise.resolve({ data: { my_role: 'brand', requires_shipment: true } }) : url.includes('/campaigns/') ? Promise.resolve({ data: CAMPAIGN }) : url.includes('/shipment/') ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: {} })));
   const { host, unmount } = await mount(Shipment);
   await act(async () => { byText(/Ship product/, host).click(); });
   expect(document.body.textContent).toContain('Pickup address');
@@ -123,4 +171,62 @@ test('CampaignView: a creator sees the brief and Apply starts the apply flow; th
   m = await mount(CampaignView);
   expect(m.host.querySelector('[data-testid="navigate"]').textContent).toBe('/dashboard/business/campaign/c1');
   await m.unmount();
+});
+
+test.each([
+  ['awaiting_pickup_address', false, 'Awaiting pickup address'],
+  ['awaiting_pickup', true, 'Label ready - awaiting courier pickup'],
+  ['requested', false, 'Awaiting label'],
+])('Shipment: label availability matches %s status and next steps', async (status, downloadable, label) => {
+  mockPath = '/shipment'; mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN
+    : { status, label_url: status === 'requested' ? null : '/label.pdf' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.querySelector('.ap-sm-status').textContent).toContain(label);
+  expect(Boolean(host.querySelector('a[href$="/label.pdf"]'))).toBe(downloadable);
+  if (downloadable) expect(host.querySelector('[data-testid="next-steps"]').textContent).toContain('Paste it on the outside of the package');
+  await unmount(); host.remove();
+});
+
+test.each([true, false])('brand shipment reviews a delivery fee for the second creator; sufficient balance: %s', async (sufficient) => {
+  mockPath = '/shipment'; mockSearch = 'campaign=c1&creator=cr2';
+  const address = { full_name: 'Brand', phone: '9876543210', line1: 'Warehouse', city: 'Mumbai', state: 'MH', pincode: '400069' };
+  axios.get.mockImplementation(url => url.includes('/campaigns/')
+    ? Promise.resolve({ data: { ...CAMPAIGN, selected_creators: ['cr1', 'cr2'] } })
+    : url.includes('/shipping/address')
+      ? Promise.resolve({ data: { my_role: 'brand', requires_shipment: true, brand_confirmed: true, address } })
+      : Promise.reject({ response: { status: 404 } }));
+  axios.post.mockImplementation(url => Promise.resolve({ data: url.endsWith('/shipping-quote')
+    ? { id: 'delivery-quote', amount: 118, wallet_balance: sufficient ? 500 : 50, sufficient_balance: sufficient }
+    : {} }));
+  const { host, unmount } = await mount(Shipment);
+  try {
+    expect(host.textContent).not.toContain('Pickup address');
+    await act(async () => byText(/Ship product/, host).click());
+    expect(document.querySelectorAll('.pickup-address').length).toBe(1);
+    expect(document.body.textContent).not.toContain('Confirm pickup address');
+    const form = document.getElementById('ap-sm-ship');
+    expect(axios.post).not.toHaveBeenCalled();
+    await typeInto(form.querySelector('input[placeholder="e.g. Skincare gift box"]'), 'Sample box');
+    await typeInto(form.querySelector('input[placeholder="0.5"]'), '1');
+    axios.post.mockClear(); toast.success.mockClear();
+    await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][0]).toMatch(/\/deals\/c1~cr2\/shipping-quote$/);
+    expect(document.body.textContent).toContain('118.00');
+    expect(document.body.textContent).toContain('will be deducted from your brand wallet');
+    expect(toast.success).not.toHaveBeenCalled();
+    const pay = document.querySelector('[data-testid="submit-ship-btn"]');
+    expect(pay.textContent).toBe('Request shipment');
+    expect(pay.disabled).toBe(!sufficient);
+    if (sufficient) {
+      await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+      expect(axios.post.mock.calls[1][0]).toMatch(/\/deals\/c1~cr2\/request-shipment$/);
+      expect(axios.post.mock.calls[1][1]).toMatchObject({ quote_id: 'delivery-quote', pickup_address: { pincode: '400069' } });
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('deducted from your brand wallet'));
+    } else {
+      expect(document.body.textContent).toContain('Add funds');
+      expect(axios.post).toHaveBeenCalledTimes(1);
+    }
+  } finally { await unmount(); }
 });

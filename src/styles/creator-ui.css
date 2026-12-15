@@ -34,8 +34,11 @@
 .cui-page-back{flex:none}
 .cui-page-back .ugc-back-row{margin:0}
 .cui-main:has(> .ugc-back-row) > .cui-page-back{display:none}
+/* Detail pages can nest their own Back pill inside a page container. */
+.cui-main:has(> :not(.cui-page-back) .ugc-back-row) > .cui-page-back{display:none}
 .cui-main:has(.cui-head) > .cui-page-back{display:none}
 .cui-main:has(.page-header .back-btn) > .cui-page-back{display:none}
+.cui-main:has(.chat-header .back-btn, .cui-set-back) > .cui-page-back{display:none}
 .cui-head-t{display:flex;align-items:center;gap:12px}
 .cui-head-t > .ugc-back-row{margin:0;flex:none}
 .cui-head-copy{min-width:0}

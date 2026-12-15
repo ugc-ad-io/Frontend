@@ -1,5 +1,8 @@
+import { brandShipmentStatus } from '../../../utils/brandShipmentStatus';
 import TrackOrderLink from '../../../components/TrackOrderLink';
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
+import SubmissionHistory from '../../../components/SubmissionHistory';
+import { brandRevisionStatus } from '../../../utils/brandRevisionStatus';
 import { openSupportTicket } from '../../../utils/supportEvents';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useEffect, useRef } from 'react';
@@ -471,8 +474,8 @@ function CampaignDetail() {
   const openBids = bids.filter((b) => !hiredIds.includes(String(b.creator_id)) && !['declined', 'rejected'].includes(String(b.status || '').toLowerCase()));
   const ship = deal?.shipment || {};
   const rec = deal?.receipt || {};
-  const shipped = !!(ship.shipped_at || ['shipped', 'in_transit', 'delivered'].includes(ship.courier_status));
-  const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
+  const shipmentStatus = brandShipmentStatus(ship, rec);
+  const { shipped, delivered } = shipmentStatus;
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
   const shippingAllowed = deal?.can_use_shipping === true;
   const requiresShipHere = campaignRequiresShipment(campaign);
@@ -518,7 +521,7 @@ function CampaignDetail() {
     if (stageIdx === 1 && openBids.length > 0) {
       turn = { title: 'Pick a creator', sub: `${openBids.length} creator${openBids.length === 1 ? '' : 's'} applied. You’re only charged when you pick someone.`, cta: 'Compare bids', run: () => navigate(ROUTES.bids), icon: Star };
     } else if (stageIdx === 2 && requiresShipHere && creatorSelected && !shipped) {
-      turn = { title: `Ship the product to ${creatorName}`, sub: 'Filming starts as soon as it arrives.', cta: 'Ship product', run: () => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}`), icon: Truck };
+      turn = { title: shipmentStatus.submitted ? shipmentStatus.label : `Ship the product to ${creatorName}`, sub: shipmentStatus.submitted ? shipmentStatus.guidance : 'Filming starts as soon as it arrives.', cta: shipmentStatus.submitted ? 'View shipment' : 'Ship product', run: () => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}&creator=${encodeURIComponent(activeCreatorId || '')}`), icon: Truck };
     } else if (stageIdx === 4 && pendingReview.length) {
       turn = { title: 'Review the delivery', sub: 'Approve to release payment, or ask for changes.', cta: 'Review', run: () => { setTab('videos'); setViewing(pendingReview[0]); setFileIdx(0); }, icon: Play };
     }
@@ -691,7 +694,7 @@ function CampaignDetail() {
               <section className="ap-card">
                 <div className="ap-cp-cardh">
                   <h2 className="ap-card-h" style={{ margin: 0 }}>Shipping</h2>
-                  <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{delivered ? 'Delivered' : shipped ? 'In transit' : 'Ready to ship'}</span>
+                  <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{shipmentStatus.submitted ? shipmentStatus.label : 'Ready to ship'}</span>
                 </div>
                 <div className="ap-cp-kvs">
                   <Row label="Courier" value={ship.courier || '—'} />
@@ -701,7 +704,7 @@ function CampaignDetail() {
                 </div>
                 <TrackOrderLink shipment={ship} className="ap-btn ap-btn--ghost ap-btn--block" />
                 {!delivered && (creatorSelected
-                  ? <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" data-testid="add-shipment-btn" onClick={() => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}`)}><Truck size={16} /> {shipped ? 'Update shipment details' : 'Add shipment details'}</button>
+                  ? <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" data-testid="add-shipment-btn" onClick={() => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}&creator=${encodeURIComponent(activeCreatorId || '')}`)}><Truck size={16} /> {shipmentStatus.action}</button>
                   : <p className="ap-cp-hint">Select a creator to add shipment details.</p>)}
                 <p className="ap-cp-hint">We create a pre-paid label for you. The creator&rsquo;s address stays private.</p>
               </section>
@@ -813,6 +816,7 @@ function CampaignDetail() {
                 <div className="ap-card ap-cp-vlist">
                   {videoItems.map((it) => <VideoRow key={it.creator?.id || 'one'} item={it} onOpen={(item) => { setViewing(item); setFileIdx(0); }} />)}
                 </div>
+                {videoItems.map(it => <SubmissionHistory key={`${it.creator?.id}:${it.ws.id}:${it.ws.version}`} dealId={dealFor(it.creator?.id)?.deal_id || (creators.length <= 1 ? deal?.deal_id : undefined)} creatorName={it.creator ? creatorFirstName(it.creator) : undefined} />)}
               </>
             )}
             {videoItems.map((it) => {
@@ -820,19 +824,14 @@ function CampaignDetail() {
               const rev = d?.revision_tracker || {};
               if (!(rev.latest_feedback || rev.requested_changes?.length)) return null;
               const items = revisionItems(rev);
-              const ANSWER = {
-                accepted: { cls: 'ok', text: 'Creator accepted the revision and is reworking the content.' },
-                scope_creep: { cls: 'bad', text: 'Creator says these changes go beyond the brief. Nothing is disputed yet. Reply in the deal chat below to agree what is in scope.' },
-                partial_dispute: { cls: 'bad', text: 'Creator accepted some changes and pushed back on the rest. Nothing is disputed yet. Reply in the deal chat below to settle the remaining items.' },
-              };
-              const a = ANSWER[rev.creator_response];
+              const revisionStatus = brandRevisionStatus(rev, it.statusKey, d?.current_state);
               return (
                 <section key={`rev-${it.creator?.id || 'one'}`} className="ap-card">
-                  <div className="ap-cp-cardh"><h2 className="ap-card-h" style={{ margin: 0 }}><RefreshCw size={15} /> Revision requested</h2><span className="ap-pill ap-pill--muted">{rev.revision_count_used || 0} of {rev.revision_limit || 0} used</span></div>
+                  <div className="ap-cp-cardh"><h2 className="ap-card-h" style={{ margin: 0 }}><RefreshCw size={15} /> {revisionStatus.title}</h2><span className="ap-pill ap-pill--muted">{rev.revision_count_used || 0} of {rev.revision_limit || 0} used</span></div>
                   <p className="ap-cp-eyebrow">CHANGES YOU ASKED FOR</p>
                   {items.length ? <ul className="ap-cp-revlist">{items.map((r, i) => <li key={i}>{r.severity && <span className="ap-pill ap-pill--warn">{r.severity}</span>}<span>{r.text}</span>{r.ref && <em>ref: {r.ref}</em>}</li>)}</ul> : <p className="ap-cp-hint">No specific items were listed.</p>}
-                  <div className="ap-cp-kvs"><Row label="New deadline" value={rev.new_deadline_at ? new Date(rev.new_deadline_at).toLocaleString() : 'Not scheduled'} /></div>
-                  <p className={`ap-cp-ans ${a ? a.cls : 'wait'}`}>{a ? a.text : 'Waiting for the creator to respond to this revision request.'}</p>
+                  {revisionStatus.active && <div className="ap-cp-kvs"><Row label="New deadline" value={rev.new_deadline_at ? new Date(rev.new_deadline_at).toLocaleString() : 'Not scheduled'} /></div>}
+                  <p className={`ap-cp-ans ${revisionStatus.cls}`}>{revisionStatus.text}</p>
                 </section>
               );
             })}

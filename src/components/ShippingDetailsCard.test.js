@@ -19,6 +19,14 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); })
 const render = async (props = {}) => act(async () => root.render(<ShippingDetailsCard campaignId="brief" creatorId="second" {...props} />));
 const click = async (label) => act(async () => Array.from(host.querySelectorAll('button')).find(b => b.textContent === label).click());
 
+test('a booked label is not shown as dispatched before courier pickup', async () => {
+  axios.get.mockResolvedValue({ data: { ...pending, brand_confirmed: true, creator_confirmed: true, both_ready: true, address_locked: true, shipment_status: 'awaiting_pickup' } });
+  await render();
+  expect(host.textContent).toContain('Addresses confirmed');
+  expect(host.textContent).not.toContain('Dispatched');
+  expect(host.textContent).not.toContain('Change address');
+});
+
 test('second creator offers saved pickup and confirms the selected creator only', async () => {
   await render();
   expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/shipping/address'), { params: { campaign_id: 'brief', creator_id: 'second' } });

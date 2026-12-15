@@ -1,3 +1,4 @@
+import { brandShipmentStatus } from '../../../utils/brandShipmentStatus';
 import TrackOrderLink from '../../../components/TrackOrderLink';
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
 import SubmissionHistory from '../../../components/SubmissionHistory';
@@ -473,8 +474,8 @@ function CampaignDetail() {
   const openBids = bids.filter((b) => !hiredIds.includes(String(b.creator_id)) && !['declined', 'rejected'].includes(String(b.status || '').toLowerCase()));
   const ship = deal?.shipment || {};
   const rec = deal?.receipt || {};
-  const shipped = !!(ship.shipped_at || ['shipped', 'in_transit', 'delivered'].includes(ship.courier_status));
-  const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
+  const shipmentStatus = brandShipmentStatus(ship, rec);
+  const { shipped, delivered } = shipmentStatus;
   const creatorSelected = !!(campaign.selected_creator || creator?.id || deal?.creator?.id);
   const shippingAllowed = deal?.can_use_shipping === true;
   const requiresShipHere = campaignRequiresShipment(campaign);
@@ -520,7 +521,7 @@ function CampaignDetail() {
     if (stageIdx === 1 && openBids.length > 0) {
       turn = { title: 'Pick a creator', sub: `${openBids.length} creator${openBids.length === 1 ? '' : 's'} applied. You’re only charged when you pick someone.`, cta: 'Compare bids', run: () => navigate(ROUTES.bids), icon: Star };
     } else if (stageIdx === 2 && requiresShipHere && creatorSelected && !shipped) {
-      turn = { title: `Ship the product to ${creatorName}`, sub: 'Filming starts as soon as it arrives.', cta: 'Ship product', run: () => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}`), icon: Truck };
+      turn = { title: shipmentStatus.submitted ? shipmentStatus.label : `Ship the product to ${creatorName}`, sub: shipmentStatus.submitted ? shipmentStatus.guidance : 'Filming starts as soon as it arrives.', cta: shipmentStatus.submitted ? 'View shipment' : 'Ship product', run: () => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}&creator=${encodeURIComponent(activeCreatorId || '')}`), icon: Truck };
     } else if (stageIdx === 4 && pendingReview.length) {
       turn = { title: 'Review the delivery', sub: 'Approve to release payment, or ask for changes.', cta: 'Review', run: () => { setTab('videos'); setViewing(pendingReview[0]); setFileIdx(0); }, icon: Play };
     }
@@ -693,7 +694,7 @@ function CampaignDetail() {
               <section className="ap-card">
                 <div className="ap-cp-cardh">
                   <h2 className="ap-card-h" style={{ margin: 0 }}>Shipping</h2>
-                  <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{delivered ? 'Delivered' : shipped ? 'In transit' : 'Ready to ship'}</span>
+                  <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{shipmentStatus.submitted ? shipmentStatus.label : 'Ready to ship'}</span>
                 </div>
                 <div className="ap-cp-kvs">
                   <Row label="Courier" value={ship.courier || '—'} />
@@ -703,7 +704,7 @@ function CampaignDetail() {
                 </div>
                 <TrackOrderLink shipment={ship} className="ap-btn ap-btn--ghost ap-btn--block" />
                 {!delivered && (creatorSelected
-                  ? <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" data-testid="add-shipment-btn" onClick={() => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}`)}><Truck size={16} /> {shipped ? 'Update shipment details' : 'Add shipment details'}</button>
+                  ? <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" data-testid="add-shipment-btn" onClick={() => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}&creator=${encodeURIComponent(activeCreatorId || '')}`)}><Truck size={16} /> {shipmentStatus.action}</button>
                   : <p className="ap-cp-hint">Select a creator to add shipment details.</p>)}
                 <p className="ap-cp-hint">We create a pre-paid label for you. The creator&rsquo;s address stays private.</p>
               </section>

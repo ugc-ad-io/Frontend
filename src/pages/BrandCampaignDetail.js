@@ -1,3 +1,4 @@
+import { brandShipmentStatus } from '../utils/brandShipmentStatus';
 import TrackOrderLink from '../components/TrackOrderLink';
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import SubmissionHistory from '../components/SubmissionHistory';
@@ -631,8 +632,8 @@ export default function BrandCampaignDetail() {
   const cp = creator?.profile || {};
   const ship = deal?.shipment || {};
   const rec = deal?.receipt || {};
-  const shipped = !!(ship.shipped_at || ['shipped', 'in_transit', 'delivered'].includes(ship.courier_status));
-  const delivered = !!(rec.received_at || ship.delivered_at || ship.courier_status === 'delivered');
+  const shipmentStatus = brandShipmentStatus(ship, rec);
+  const { shipped, delivered } = shipmentStatus;
   const unboxingUrl = assetUrl(rec.unboxing_video_url || ship.unboxing_video || '');
   // There is nobody to ship to until a creator is on the campaign — and the label
   // flow reads the creator's address server-side — so shipping is gated on this.
@@ -735,12 +736,14 @@ export default function BrandCampaignDetail() {
     if (stageIdx === 1 && openBids.length > 0) {
       turn = { title: 'Your turn: pick a creator', sub: `${openBids.length} creator${openBids.length === 1 ? '' : 's'} applied. You're only charged when you pick someone.`, cta: 'Compare bids', run: () => navigate(`/dashboard/business/pending-bids?campaign=${campaign.id}`) };
     } else if (stageIdx === 2 && requiresShipHere && creatorSelected && !shipped) {
-      turn = { title: `Your turn: ship the product to ${creatorName}`, sub: 'Filming starts as soon as it arrives.', cta: 'Ship product', run: () => setShipmentOpen(true) };
+      turn = shipmentStatus.submitted
+        ? { title: shipmentStatus.label, sub: shipmentStatus.guidance, cta: 'View shipment', run: () => setShipmentOpen(true) }
+        : { title: `Your turn: ship the product to ${creatorName}`, sub: 'Filming starts as soon as it arrives.', cta: 'Ship product', run: () => setShipmentOpen(true) };
     } else if (stageIdx === 4 && wsStatus === 'pending_review') {
       turn = { title: 'Your turn: review the delivery', sub: 'Approve to release payment, or ask for changes.', cta: 'Review', run: () => setTab('work') };
     }
   }
-  const shipStatus = delivered ? { t: 'Delivered', tone: 'ok' } : shipped ? { t: 'In transit', tone: 'info' } : { t: 'Ready to ship', tone: 'warn' };
+  const shipStatus = { t: shipmentStatus.submitted ? shipmentStatus.label : 'Ready to ship', tone: shipmentStatus.tone };
   const creatorBid = creator ? bids.find((b) => String(b.creator_id) === String(creator.id)) : null;
   const creatorPoster = creator && creator.portfolio_preview && !isVideo(creator.portfolio_preview) ? assetUrl(creator.portfolio_preview) : creatorPhoto(creator);
   const creatorRating = Number(creator?.avg_rating || creator?.rating || 0);
@@ -1001,7 +1004,7 @@ export default function BrandCampaignDetail() {
                   <span className={`bui-status bui-status--${shipStatus.tone}`}>{shipStatus.t}</span>
                 </div>
                 <div className="bui-kv4">
-                  <div><small>Status</small><b>{delivered ? 'Delivered' : shipped ? 'Shipped' : 'Not shipped yet'}</b></div>
+                  <div><small>Status</small><b>{shipmentStatus.label}</b></div>
                   <div><small>Courier</small><b>{ship.courier || '—'}</b></div>
                   <div><small>Ship by</small><b>{ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'}</b></div>
                   <div><small>Tracking ID</small><b>{ship.tracking_id || ship.tracking_number || '—'}</b></div>
@@ -1011,7 +1014,7 @@ export default function BrandCampaignDetail() {
                 {!delivered && (
                   creatorSelected ? (
                     <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--mt" onClick={() => setShipmentOpen(true)} data-testid="add-shipment-btn">
-                      <Truck size={15} /> {shipped ? 'Update shipment details' : 'Add shipment details'}
+                      <Truck size={15} /> {shipmentStatus.action}
                     </button>
                   ) : (
                     <p className="bui-note">Select a creator to add shipment details.</p>

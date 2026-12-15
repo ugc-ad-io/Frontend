@@ -44,6 +44,26 @@ const base = { id: 'camp1', business_id: 'b1', title: 'Summer reel', bids: [], c
 
 beforeEach(() => { jest.clearAllMocks(); });
 
+test.each([
+  [{ courier_status: 'requested' }, 'Awaiting label'],
+  [{ courier_status: 'awaiting_pickup', tracking_id: 'TEST123' }, 'Awaiting label'],
+  [{ courier_status: 'awaiting_pickup', label_url: '/label.pdf' }, 'Label ready - awaiting courier pickup'],
+])('submitted shipments show progress and View shipment: %j', async (shipment, label) => {
+  const campaign = { ...base, status: 'in_progress', requires_shipment: true, selected_creator: 'creator' };
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/camp1') ? campaign
+    : url.includes('/deals/business') ? [{ deal_id: 'camp1', campaign: { id: 'camp1' }, creator: { id: 'creator' }, can_use_shipping: true, shipment }]
+      : [] }));
+  const Detail = require('./BrandCampaignDetail').default;
+  const { host, done } = await mount(<Detail />);
+  try {
+    const button = host.querySelector('[data-testid="add-shipment-btn"]');
+    expect(button.textContent).toContain('View shipment');
+    expect(host.textContent).toContain(label);
+    expect(host.textContent).not.toContain('Add shipment details');
+    expect(host.textContent).not.toContain('Not shipped yet');
+  } finally { await done(); }
+});
+
 test.each(['pending_review', 'revision_requested'])('revision panel follows latest work (%s), not a retained response', async status => {
   const campaign = { ...base, status: 'work_submitted', selected_creator: 'creator',
     bids: [{ creator_id: 'creator', creator_name: 'Leena' }],

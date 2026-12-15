@@ -119,7 +119,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   if (!status || !status.requires_shipment) return null;   // no physical product on this deal
   if (!['creator', 'brand'].includes(status.my_role)) return null;
 
-  const dispatched = addressLocked;
+  const dispatched = ['shipped', 'in_transit', 'delivered', 'received'].includes(status.shipment_status);
   const addressLabel = isCreator ? 'delivery' : 'pickup';
   const saved = status.address;                      // last confirmed delivery address
   const account = status.account_address;            // address on the account (KYC / signup)
@@ -154,7 +154,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
           {theirs ? <Check size={13} /> : <Clock size={13} />} {otherLabel} {theirs ? 'confirmed' : 'pending'}
         </span>
         {status.both_ready && (
-          <span className="sdc-chip ready"><Truck size={13} /> {dispatched ? 'Dispatched' : 'Ready to dispatch'}</span>
+          <span className="sdc-chip ready"><Truck size={13} /> {dispatched ? 'Dispatched' : 'Addresses confirmed'}</span>
         )}
       </div>
 
@@ -192,7 +192,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
                 <span>{oneLine(saved)}</span>
               </div>
             </div>
-            {!dispatched && (
+            {!addressLocked && (
               <button type="button" className="sdc-edit" onClick={() => { setForm({ ...EMPTY, ...saved }); setEditing(true); }}>Change address</button>
             )}
             {status.both_ready && (

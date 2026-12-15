@@ -1,4 +1,5 @@
 import { useLiveEffect } from '../lib/liveUpdates';
+import { shipmentLabelState } from '../utils/shipmentLabelState';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -14,6 +15,7 @@ import { isSelectedCreator } from '../utils/campaignCreators';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import CreatorPageHead from '../components/CreatorPageHead';
+import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../components/ShippingChargeSummary';
 import '../styles/brand-ui.css';
 import '../styles/brand-ui-states.css';
 
@@ -822,6 +824,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
     }
   };
 
+  const shippingCheckout = useShippingQuote(shipForm, creatorId ? `${campaignId}~${creatorId}` : campaignId);
   const setShip = (field, value) => setShipForm((f) => ({ ...f, [field]: value }));
 
   // Auto-fill City + State from the Pincode so they can never mismatch.
@@ -858,30 +861,9 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
     e.preventDefault();
     setUploading(true);
     try {
-      // A creator-suffixed deal id ("<campaign>~<creatorId>") tells the backend
-      // WHICH hired creator this request is for on a multi-creator brief — the
-      // bare campaign id would silently default to whichever creator was hired first.
-      const dealId = creatorId ? `${campaignId}~${creatorId}` : campaignId;
-      await axios.post(`${API}/deals/${dealId}/request-shipment`, {
-        description: shipForm.description,
-        weight: Number(shipForm.weight),
-        dimensions: {
-          length: shipForm.length ? Number(shipForm.length) : null,
-          width: shipForm.width ? Number(shipForm.width) : null,
-          height: shipForm.height ? Number(shipForm.height) : null,
-        },
-        pickup_address: {
-          full_name: shipForm.full_name,
-          phone: shipForm.phone,
-          line1: shipForm.line1,
-          line2: shipForm.line2,
-          city: shipForm.city,
-          state: shipForm.state,
-          pincode: shipForm.pincode,
-          country: 'India',
-        },
-      });
-      toast.success('Shipment requested - our team will prepare your label shortly.');
+      if (!shippingCheckout.quote) { await shippingCheckout.getQuote(); return; }
+      await shippingCheckout.submitRequest();
+      toast.success(`Shipment requested. ${shippingMoney(shippingCheckout.quote.amount)} deducted from your brand wallet.`);
       setShowShipModal(false);
       fetchShipment();
     } catch (error) {
@@ -889,6 +871,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
     } finally {
       setUploading(false);
     }
+  };
+
+  const refreshShippingPrice = async () => {
+    setUploading(true);
+    try { await shippingCheckout.getQuote(); }
+    catch (error) { toast.error(apiErrorMessage(error, 'Could not fetch shipping price')); }
+    finally { setUploading(false); }
   };
 
   const handleChecklistChange = (field) => {
@@ -948,8 +937,9 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
   const isBusiness = user?.role === 'business' && ownsCampaign(user, campaign);
   const isCreator = user?.role === 'creator' && isSelectedCreator(campaign, user.id);
   const shipStatus = String(shipment?.status || '').toLowerCase();
-  const preparingShipment = ['pending', 'requested', 'awaiting_pickup', 'label_generated'].includes(shipStatus);
-  const awaitingLabel = preparingShipment && !shipment?.label_url;
+  const labelState = shipmentLabelState(shipment);
+  const preparingShipment = labelState.preparing || labelState.addressPending;
+  const awaitingLabel = labelState.awaitingLabel;
 
   // What-to-do-next guidance based on who is viewing and the shipment status.
   const getNextSteps = () => {
@@ -987,6 +977,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
         };
       }
       if (preparingShipment) {
+        if (labelState.addressPending) return { title: 'What to do next', steps: [labelState.guidance] };
         return {
           title: 'What to do next',
           steps: [
@@ -1024,15 +1015,15 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
 
   return wrap(
     <div className={`shipment-page ${embedded ? 'is-embed' : ''} ${shell ? 'in-shell' : ''}`}>
-      <div className="page-header">
+      {!embedded && <div className="page-header">
         <button className="back-btn" onClick={goBack} data-testid="back-btn">
           <ArrowLeft size={18} /> Back
         </button>
-      </div>
+      </div>}
 
       <div className="shipment-container fade-in">
         {shell === 'creator' ? (
-          <CreatorPageHead title="Shipment Tracking" subtitle={`Campaign: ${campaign.title}`} hideSearch />
+          <CreatorPageHead title="Shipment Tracking" subtitle={`Campaign: ${campaign.title}`} hideSearch hideBack />
         ) : (
         <div className="st-header">
           <span className="st-icon"><Package size={22} /></span>
@@ -1069,7 +1060,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
               </div>
               <div>
                 <p className="status-label">Status</p>
-                <p className="status-value">{awaitingLabel ? 'AWAITING LABEL' : String(shipment.status || '').replace(/_/g, ' ').toUpperCase()}</p>
+                <p className="status-value">{labelState.label.toUpperCase()}</p>
               </div>
             </div>
 
@@ -1105,14 +1096,14 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
               {isBusiness && (
                 <div className="detail-card shipping-label-card">
                   <h3>Shipping Label</h3>
-                  {shipment.label_url ? (
+                  {labelState.canDownload ? (
                     <>
                       <p>Print the label and paste it on the outside of your product package.</p>
                       <a href={resolveMediaUrl(shipment.label_url)} target="_blank" rel="noopener noreferrer" className="btn-primary" data-testid="download-shipping-label">
                         Download &amp; print label
                       </a>
                     </>
-                  ) : awaitingLabel ? (
+                  ) : labelState.addressPending ? <p role="status">{labelState.guidance}</p> : awaitingLabel ? (
                     <>
                       <p>The admin will generate your shipping label. It will appear here when ready.</p>
                       <div className="label-waiting" role="status" data-testid="awaiting-admin-label">
@@ -1185,6 +1176,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
             <h2>Ship Product</h2>
             <p className="ship-help">Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator's delivery address is handled securely - you don't need it.</p>
             <form onSubmit={handleShipProduct} className="shipment-form">
+              <ShippingChargeSummary quote={shippingCheckout.quote} onRefresh={refreshShippingPrice} busy={uploading} />
               <div className="form-group">
                 <label htmlFor="s-desc">Product description</label>
                 <input id="s-desc" type="text" className="input-field" required
@@ -1259,8 +1251,8 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
                 <button type="button" className="btn-secondary" onClick={() => setShowShipModal(false)} disabled={uploading}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading}>
-                  {uploading ? 'Submitting…' : 'Submit Request'}
+                <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading || (shippingCheckout.quote && !shippingCheckout.quote.sufficient_balance)}>
+                  {uploading ? 'Please wait…' : shippingCheckout.quote ? `Confirm & pay ${shippingMoney(shippingCheckout.quote.amount)}` : 'Get shipping price'}
                 </button>
               </div>
             </form>

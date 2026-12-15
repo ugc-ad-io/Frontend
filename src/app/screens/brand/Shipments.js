@@ -8,12 +8,17 @@ import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { useAuth } from '../../../App';
 import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
+import { creatorVerificationById } from '../../../utils/creatorVerification';
+import { shipmentLabelState } from '../../../utils/shipmentLabelState';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators } from '../../../utils/campaignCreators';
 import { canUseShipping } from '../creator/orderLogic';
 import ShipmentLabel, { isTestShipment } from '../shared/ShipmentLabel';
+import { campaignRequiresShipment } from '../../../utils/campaignStage';
+import { shipmentStartDate, filterShipmentRows, shipmentWorkMatches } from '../../../utils/shipmentFilters';
+import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../../../components/ShippingChargeSummary';
 import { API, Avatar, LoadError, Skeletons, assetUrl, firstWord, loadErrorText } from './workShared';
 import './work.css';
 
@@ -49,10 +54,17 @@ const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height:
 
 function ShipSheet({ row, onClose, onDone }) {
   const [form, setForm] = useState(EMPTY_SHIP);
+  const checkout = useShippingQuote(form, row.multi ? `${row.c.id}~${row.creatorId}` : row.c.id);
   const [fromAccount, setFromAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const refreshPrice = async () => {
+    setBusy(true);
+    try { await checkout.getQuote(); }
+    catch (error) { toast.error(apiErrorMessage(error, 'Could not fetch shipping price')); }
+    finally { setBusy(false); }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -82,22 +94,9 @@ function ShipSheet({ row, onClose, onDone }) {
     lock.current = true;
     setBusy(true);
     try {
-      // A creator-suffixed deal id tells the backend WHICH hired creator on a multi-creator brief.
-      const dealId = row.multi ? `${row.c.id}~${row.creatorId}` : row.c.id;
-      const { data } = await axios.post(`${API}/deals/${dealId}/request-shipment`, {
-        description: form.description,
-        weight: Number(form.weight),
-        dimensions: {
-          length: form.length ? Number(form.length) : null,
-          width: form.width ? Number(form.width) : null,
-          height: form.height ? Number(form.height) : null,
-        },
-        pickup_address: {
-          full_name: form.full_name, phone: form.phone, line1: form.line1, line2: form.line2,
-          city: form.city, state: form.state, pincode: form.pincode, country: 'India',
-        },
-      });
-      toast.success(isTestShipment(data) ? 'Test shipment created. No real courier booking or charge.' : 'Shipment requested - our team will prepare your label shortly.');
+      if (!checkout.quote) { await checkout.getQuote(); return; }
+      const { data } = await checkout.submitRequest();
+      toast.success(`Shipment requested. ${shippingMoney(checkout.quote.amount)} deducted from your brand wallet.`);
       onDone(data);
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Failed to generate shipping label'));
@@ -114,11 +113,12 @@ function ShipSheet({ row, onClose, onDone }) {
       footer={(
         <>
           <button type="button" className="ap-btn" style={{ flex: 1, height: 50, background: '#eef0ff', color: 'var(--ap-ink)' }} disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy} data-testid="submit-ship-btn">{busy ? 'Submitting…' : 'Request pickup'}</button>
+          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? `Confirm & pay ${shippingMoney(checkout.quote.amount)}` : 'Get shipping price'}</button>
         </>
       )}
     >
       <form id="ap-ship-form" onSubmit={submit}>
+        <ShippingChargeSummary quote={checkout.quote} onRefresh={refreshPrice} busy={busy} />
         <div className="ap-wk-info">
           <Info size={16} />
           <span>Enter the product and your pickup address. Our team prepares a pre-paid label and sends it to the creator. Their delivery address stays private - you don’t need it.</span>
@@ -172,6 +172,7 @@ function ShipSheet({ row, onClose, onDone }) {
 }
 
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
+  const labelState = shipmentLabelState(ship);
   const real = hasRealShipment(ship);
   const status = statusOf(ship);
   return (
@@ -193,13 +194,21 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
             <div className="ap-wk-info"><Package size={16} /><span><strong>Shipment requested.</strong> Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</span></div>
           )}
           <div className="ap-wk-kv" style={{ marginTop: 6 }}>
-            <div><span>Status</span><b>{awaitingLabel(ship) ? 'Awaiting label' : String(ship.status || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</b></div>
+            <div><span>Status</span><b>{labelState.label}</b></div>
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}
+            {labelState.canDownload ? <div><span>Shipping label</span><a className="ap-link" href={assetUrl(ship.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}
           </div>
-          <ShipmentLabel shipment={ship} />
+          {labelState.guidance && <p className="ap-wk-sub">{labelState.guidance}</p>}
+          {ship.shipment_checklist ? (
+            <div className="ap-wk-checklist" aria-label="Shipment checklist">
+              {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, l]) => (
+                <span key={k} className={checklist[k] ? '' : 'is-off'}><Check size={16} /> {l}</span>
+              ))}
+            </div>
+          ) : null}
           {ship.unboxing_video ? (
             <div style={{ marginTop: 12 }}>
               <div className="ap-label" style={{ marginBottom: 6 }}>Unboxing video</div>
@@ -232,6 +241,11 @@ export default function BrandShipmentsApp() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [work, setWork] = useState('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState({ query: '', campaign: '', from: '', to: '' });
+  const setFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
   const [track, setTrack] = useState(null);     // row whose details sheet is open
   const [trackLoading, setTrackLoading] = useState(false);
   const [shipRow, setShipRow] = useState(null);
@@ -244,8 +258,10 @@ export default function BrandShipmentsApp() {
     } catch { return null; }
   };
 
-  const rowsOf = (list) => list
-    .filter((c) => canUseShipping({ campaign: c }) && selectedCreators(c).length > 0)
+  const rowsOf = (list) => {
+    const verifiedByCreator = creatorVerificationById(list, Object.values(dir));
+    return list
+    .filter((c) => campaignRequiresShipment(c) && canUseShipping({ campaign: c }) && selectedCreators(c).length > 0)
     .flatMap((c) => {
       const ids = selectedCreators(c);
       const multi = ids.length > 1;
@@ -254,13 +270,14 @@ export default function BrandShipmentsApp() {
         const d = dir[cid] || {};
         const nm = String(d.handle || bid.creator_name || bid.creator_nickname || (cid ? 'Creator' : 'Not selected')).replace(/^@+/, '').trim();
         return {
-          c, creatorId: cid, creator_kyc_verified: bid.creator_kyc_verified, multi, key: multi ? `${c.id}~${cid}` : c.id,
+          c, creatorId: cid, creator_kyc_verified: verifiedByCreator.get(String(cid)), multi, key: multi ? `${c.id}~${cid}` : c.id,
           name: cid ? (nm.split(/\s+/)[0] || nm) : nm,
           photo: d.avatar || bid.creator_photo || bid.profile_photo || '',
         };
       };
       return multi ? ids.map(mk) : [mk(ids[0])];
     });
+  };
 
   const load = async () => {
     try {
@@ -291,8 +308,11 @@ export default function BrandShipmentsApp() {
   const rows = rowsOf(campaigns);
   const stOf = (r) => statusOf(shipments[r.key]);
   const counts = { all: rows.length, pending: rows.filter((r) => r.creatorId && stOf(r) === 'pending').length, transit: rows.filter((r) => stOf(r) === 'transit').length, delivered: rows.filter((r) => stOf(r) === 'delivered').length };
-  const shown = rows.filter((r) => (tab === 'all' ? true : tab === 'pending' ? r.creatorId && stOf(r) === 'pending' : stOf(r) === tab));
-  const toShip = rows.filter((r) => r.creatorId && stOf(r) === 'pending' && !hasRealShipment(shipments[r.key]));
+  const shown = filterShipmentRows(rows.filter((r) => (tab === 'all' || stOf(r) === tab) && shipmentWorkMatches(stOf(r), work)), { ...filters, sort }, {
+    nameOf: (r) => r.name, shipmentOf: (r) => shipments[r.key],
+    dateOf: (r) => shipmentStartDate(r.c, r.creatorId, shipments[r.key], selectedCreators(r.c).length),
+  });
+  const toShip = shown.filter((r) => r.creatorId && stOf(r) === 'pending' && !hasRealShipment(shipments[r.key]));
   const retry = () => { setLoading(true); load(); };
 
   const openTrack = async (r) => {
@@ -323,10 +343,24 @@ export default function BrandShipmentsApp() {
               {error && <div className="ap-wk-err" role="alert"><span>{error}</span><button type="button" className="ap-btn ap-btn--sm" onClick={retry}>Retry</button></div>}
               <div className="ap-chips ap-wk-chips" role="tablist" aria-label="Shipment status">
                 {TABS.map(([k, l]) => (
-                  <button key={k} type="button" role="tab" aria-selected={tab === k} className={`ap-chip${tab === k ? ' is-on' : ''}`} onClick={() => setTab(k)}>
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} className={`ap-chip${tab === k ? ' is-on' : ''}`} onClick={() => { setTab(k); setWork('all'); }}>
                     {l}<span className="ap-wk-cnt">{counts[k]}</span>
                   </button>
                 ))}
+              </div>
+
+              <button type="button" className="ap-btn ap-btn--ghost" aria-expanded={filtersOpen} aria-controls="app-shipment-filters" onClick={() => setFiltersOpen(value => !value)}>Filter shipments</button>
+              {filtersOpen && <section className="ap-card ap-wk-ship-filters" id="app-shipment-filters" aria-label="Shipment filters">
+                <label>Search<input className="ap-input" type="search" placeholder="Creator, campaign or tracking" value={filters.query} onChange={e => setFilter('query', e.target.value)} /></label>
+                <label>Campaign<select className="ap-input" value={filters.campaign} onChange={e => setFilter('campaign', e.target.value)}><option value="">All campaigns</option>{campaigns.filter(campaignRequiresShipment).map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+                <label>Process started from<input className="ap-input" type="date" value={filters.from} max={filters.to || undefined} onChange={e => setFilter('from', e.target.value)} /></label>
+                <label>Process started to<input className="ap-input" type="date" value={filters.to} min={filters.from || undefined} onChange={e => setFilter('to', e.target.value)} /></label>
+                <button type="button" className="ap-btn ap-btn--ghost" onClick={() => setFilters({ query: '', campaign: '', from: '', to: '' })}>Clear filters</button>
+              </section>}
+
+              <div className="ap-wk-ship-filters">
+                <label>Work status<select className="ap-input" aria-label="Shipment work status" value={work} onChange={(e) => { setWork(e.target.value); setTab('all'); }}><option value="all">All work</option><option value="todo">Need to do</option><option value="done">Done</option></select></label>
+                <label>Sort by<select className="ap-input" aria-label="Sort shipments" value={sort} onChange={(e) => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
               </div>
 
               {toShip.length > 0 && (
@@ -346,7 +380,7 @@ export default function BrandShipmentsApp() {
               {shown.length === 0 ? (
                 <div className="ap-card ap-empty">
                   <h3>Nothing in “{TABS.find(([k]) => k === tab)[1]}” yet</h3>
-                  <button type="button" className="ap-btn ap-btn--ghost" onClick={() => setTab('all')}>Show all</button>
+                  <button type="button" className="ap-btn ap-btn--ghost" onClick={() => { setTab('all'); setWork('all'); }}>Show all</button>
                 </div>
               ) : (
                 <div className="ap-wk-list">
@@ -362,6 +396,7 @@ export default function BrandShipmentsApp() {
                     const courier = s?.courier || s?.courier_name;
                     return (
                       <article key={r.key} className="ap-card" data-testid={`shipment-${r.key}`}>
+                        <p className="ap-wk-sub">Process started: {(() => { const date = shipmentStartDate(r.c, r.creatorId, s, selectedCreators(r.c).length); return date ? new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not recorded'; })()}</p>
                         <div className="ap-wk-ship-top">
                           <CreatorProfileLink creatorId={r.creatorId} name={r.name} avatar><Avatar name={r.name} src={r.photo ? assetUrl(r.photo) : ''} size={40} /></CreatorProfileLink>
                           <div><CreatorProfileLink creatorId={r.creatorId}><b>{r.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={r} /><small>{r.c.title}</small></div>

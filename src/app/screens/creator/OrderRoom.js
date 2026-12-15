@@ -384,9 +384,9 @@ export default function OrderRoom() {
           {offline ? <WifiOff size={36} color="#6e6e96" /> : <Package size={36} color="#6e6e96" />}
           <h3>{loadError?.notFound ? 'Order not found' : loadError ? 'Could not load this order' : 'No orders yet'}</h3>
           <p>{loadError?.message || 'When a brand picks you or you accept an invite, the order shows up here.'}</p>
-          {loadError && !loadError.notFound
-            ? <button type="button" className="ap-btn" onClick={() => { setLoading(true); fetchDeal(); }}>Retry</button>
-            : <button type="button" className="ap-btn" onClick={() => navigate('/my-deals')}>Back to orders</button>}
+          {loadError && !loadError.notFound && (
+            <button type="button" className="ap-btn" onClick={() => { setLoading(true); fetchDeal(); }}>Retry</button>
+          )}
         </div>
       </AppShell>
     );

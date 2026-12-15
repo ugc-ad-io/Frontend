@@ -1,4 +1,6 @@
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
+import SubmissionHistory from '../components/SubmissionHistory';
+import { brandRevisionStatus } from '../utils/brandRevisionStatus';
 import { openSupportTicket } from '../utils/supportEvents';
 import CreatorProfileLink from '../components/CreatorProfileLink';
 import CreatorPhoto from '../components/CreatorPhoto';
@@ -18,7 +20,7 @@ import { toast } from 'sonner';
 import { downloadDeliverable } from '../utils/downloadDeliverable';
 import {
   ArrowLeft, ChevronRight, Check, FileText, Send, MessageSquare, User, CheckCircle, Download,
-  Play, Clock, Calendar, FileVideo, CheckCircle2, Hourglass, RefreshCw, MoreHorizontal, Copy, Truck, Star, Pencil,
+  Play, Clock, Calendar, FileVideo, CheckCircle2, Hourglass, RefreshCw, Copy, Truck, Star, Pencil,
 } from 'lucide-react';
 import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import BrandPageHead from '../components/BrandPageHead';
@@ -389,7 +391,6 @@ export default function BrandCampaignDetail() {
   const [profOpen, setProfOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [wsDur, setWsDur] = useState('');
-  const [wsMenu, setWsMenu] = useState(false);
   const [videoModal, setVideoModal] = useState(null);
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [revSubmitting, setRevSubmitting] = useState(false);
@@ -862,22 +863,6 @@ export default function BrandCampaignDetail() {
                     <div className="bwr-side">
                       <div className="bwr-side-top">
                         <span className={`bwr-pill ${st.cls}`}><StIcon size={14} /> {st.label}</span>
-                        <div className="bwr-more-wrap">
-                          <button type="button" className="bwr-more" aria-label="More actions" onClick={() => setWsMenu((v) => !v)}>
-                            <MoreHorizontal size={18} />
-                          </button>
-                          {wsMenu && (
-                            <>
-                              <div className="bwr-menu-backdrop" onClick={() => setWsMenu(false)} />
-                              <div className="bwr-menu">
-                                <button type="button" onClick={() => { setWsMenu(false); openWork(); }}><Play size={15} /> Open file</button>
-                                {wsStatus !== 'approved' && <button type="button" onClick={() => { setWsMenu(false); requestRevision(); }}><RefreshCw size={15} /> Request revision</button>}
-                                {wsStatus === 'pending_review' && <button type="button" onClick={() => { setWsMenu(false); approveWork(); }}><CheckCircle2 size={15} /> Approve</button>}
-                                <button type="button" onClick={() => { setWsMenu(false); if (creator) setChatOpen(true); }}><MessageSquare size={15} /> Message creator</button>
-                              </div>
-                            </>
-                          )}
-                        </div>
                       </div>
 
                       {wsStatus === 'approved' && (
@@ -902,22 +887,14 @@ export default function BrandCampaignDetail() {
                 );
               })()}
 
+              <SubmissionHistory key={`${deal?.deal_id}:${ws?.id}:${ws?.version}`} dealId={deal?.deal_id} creatorName={creators.length > 1 ? handle : undefined} />
+
               {/* Revision status — the feedback you sent and how the creator answered. */}
               {(() => {
                 const rev = deal?.revision_tracker || {};
                 const hasRevision = Boolean(rev.latest_feedback || rev.requested_changes?.length);
                 if (!hasRevision) return null;
-                const answer = rev.creator_response;
-                const ANSWER = {
-                  accepted: { cls: 'ok', text: 'Creator accepted the revision and is reworking the content.' },
-                  // A pushback is NOT an automatic dispute — the backend deliberately
-                  // returns dispute_id: None and asks the two of you to settle it in the
-                  // deal chat first. Saying "a dispute was opened" made brands sit and
-                  // wait for an admin who was never coming.
-                  scope_creep: { cls: 'bad', text: 'Creator says these changes go beyond the brief. Nothing is disputed yet - reply in the deal chat below to agree what is in scope.' },
-                  partial_dispute: { cls: 'bad', text: 'Creator accepted some changes and pushed back on the rest. Nothing is disputed yet - reply in the deal chat below to settle the remaining items.' },
-                };
-                const a = ANSWER[answer];
+                const revisionStatus = brandRevisionStatus(rev, wsStatus, deal?.current_state);
                 const items = revisionItems(rev);
                 const sevClass = (s) => {
                   const k = String(s || '').toLowerCase();
@@ -928,7 +905,7 @@ export default function BrandCampaignDetail() {
                 return (
                   <div className="bcd-card bcd-revcard">
                     <div className="bcd-revcard-head">
-                      <h3><RefreshCw size={16} /> Revision requested</h3>
+                      <h3><RefreshCw size={16} /> {revisionStatus.title}</h3>
                       <span className="bcd-revcard-count">{rev.revision_count_used || 0} of {rev.revision_limit || 0} used</span>
                     </div>
 
@@ -947,12 +924,12 @@ export default function BrandCampaignDetail() {
                       <p className="bcd-revempty">No specific items were listed.</p>
                     )}
 
-                    <div className="bcd-revcard-foot">
+                    {revisionStatus.active && <div className="bcd-revcard-foot">
                       <span><small>New deadline</small><strong>{rev.new_deadline_at ? new Date(rev.new_deadline_at).toLocaleString() : 'Not scheduled'}</strong></span>
-                    </div>
+                    </div>}
 
-                    <p className={`bcd-revcard-answer ${a ? a.cls : 'wait'}`}>
-                      {a ? a.text : 'Waiting for the creator to respond to this revision request.'}
+                    <p className={`bcd-revcard-answer ${revisionStatus.cls}`}>
+                      {revisionStatus.text}
                     </p>
                   </div>
                 );

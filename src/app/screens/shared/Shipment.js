@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../../../utils/apiError';
 import { canUseShipping } from '../creator/orderLogic';
 import { selectedCreators } from '../../../utils/campaignCreators';
 import ShipmentLabel, { isTestShipment } from './ShipmentLabel';
+import { shipmentLabelState } from '../../../utils/shipmentLabelState';
 import './shipment.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -34,7 +35,7 @@ const lookupPincode = async (pin) => {
 };
 const EMPTY_SHIP = { description: '', weight: '', length: '', width: '', height: '', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '' };
 
-function nextStepsFor({ isCreator, isBusiness, status, test, labelReady }) {
+function nextStepsFor({ isCreator, isBusiness, status, test, labelReady, labelState }) {
   const dispatched = ['shipped', 'in_transit', 'delivered'].includes(status);
   if (isCreator) {
     if (test && status !== 'received') return ['This is a simulated shipment. No real parcel is on its way.', dispatched ? 'Upload a test unboxing video and mark it received to continue.' : 'Wait for admin to mark the test shipment shipped before uploading your test unboxing video.'];
@@ -43,6 +44,7 @@ function nextStepsFor({ isCreator, isBusiness, status, test, labelReady }) {
       : ['Watch for the package to arrive at your address.', 'Record an unboxing video as you open it (you may need it if anything is wrong).', 'Tap "Mark as Received" once it arrives - report any damage or wrong item there.', 'Then create your content and submit it from "My Active Work".'];
   }
   if (isBusiness) {
+    if (labelState.addressPending && !test) return [labelState.guidance];
     if (status === 'received') return ['The creator has received the product.', 'Wait for them to submit the content, then review it.', 'Approve the work to release payment, or request changes.'];
     if (test) return ['This is a simulated shipment. No real courier pickup is scheduled.', dispatched ? 'The test shipment is marked shipped. Wait for the creator to confirm receipt.' : 'Admin can mark it shipped to test the delivery flow.', 'The creator can upload a test unboxing video and confirm receipt after dispatch.'];
     if (!dispatched) return labelReady ? ['Download and print your shipping label.', 'Paste it on the outside of the package.', 'Keep the package ready for courier pickup.'] : ['Your shipment request has been submitted.', 'Wait for admin to generate the shipping label.', 'Print the label and paste it on your package before courier pickup.'];
@@ -126,8 +128,9 @@ export default function Shipment() {
   // A shipment only counts as real once a label/tracking exists or it is actually moving; a stale empty record still needs shipping.
   const hasReal = !!shipment && (!!shipment.requested || !!shipment.product || !!shipment.tracking_number || !!shipment.label_url || MOVING.includes(status));
   const test = isTestShipment(shipment);
-  const awaitingLabel = !test && ['pending', 'requested', 'awaiting_dispatch', 'awaiting_pickup', 'label_generated'].includes(status) && !shipment?.label_url;
-  const steps = nextStepsFor({ isCreator, isBusiness, status, test, labelReady: Boolean(shipment?.label_url) });
+  const labelState = shipmentLabelState(shipment);
+  const awaitingLabel = !test && labelState.awaitingLabel;
+  const steps = nextStepsFor({ isCreator, isBusiness, status, test, labelReady: labelState.canDownload, labelState });
 
   return (
     <AppShell back={back} title="Shipment" subtitle={campaign.title} tabs={false}>
@@ -144,7 +147,7 @@ export default function Shipment() {
             <span className="ap-sm-ic"><Truck size={24} /></span>
             <div>
               <small>Status</small>
-              <b>{awaitingLabel ? 'Awaiting label' : String(shipment.status || '').replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase())}</b>
+              <b>{test ? String(shipment.status || '').replace(/_/g, ' ') : labelState.label}</b>
             </div>
           </section>
 

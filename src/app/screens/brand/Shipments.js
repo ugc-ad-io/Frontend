@@ -172,6 +172,7 @@ function ShipSheet({ row, onClose, onDone }) {
 }
 
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
+  const labelState = shipmentLabelState(ship);
   const real = hasRealShipment(ship);
   const status = statusOf(ship);
   return (
@@ -193,7 +194,7 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
             <div className="ap-wk-info"><Package size={16} /><span><strong>Shipment requested.</strong> Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</span></div>
           )}
           <div className="ap-wk-kv" style={{ marginTop: 6 }}>
-            <div><span>Status</span><b>{awaitingLabel(ship) ? 'Awaiting label' : String(ship.status || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</b></div>
+            <div><span>Status</span><b>{isTestShipment(ship) ? String(ship.status || '').replace(/_/g, ' ') : labelState.label}</b></div>
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}

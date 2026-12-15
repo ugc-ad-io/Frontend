@@ -1,3 +1,4 @@
+import SubmissionHistory from '../../../components/SubmissionHistory';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { workReviewFiles } from '../../../utils/workReviewFiles';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -666,6 +667,7 @@ export default function BrandWorkReviewApp() {
                         ))}
                       </div>
                     ) : null}
+                    <SubmissionHistory key={`${it.id}:${it.version}:${it.submittedAt}`} dealId={it.id} />
                   </article>
                 );
               })}

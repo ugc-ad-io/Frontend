@@ -172,3 +172,18 @@ test('CampaignView: a creator sees the brief and Apply starts the apply flow; th
   expect(m.host.querySelector('[data-testid="navigate"]').textContent).toBe('/dashboard/business/campaign/c1');
   await m.unmount();
 });
+
+test.each([
+  ['awaiting_pickup_address', false, 'Awaiting pickup address'],
+  ['awaiting_pickup', true, 'Label ready - awaiting courier pickup'],
+  ['requested', false, 'Awaiting label'],
+])('Shipment: label availability matches %s status and next steps', async (status, downloadable, label) => {
+  mockPath = '/shipment'; mockSearch = 'campaign=c1';
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/') ? CAMPAIGN
+    : { status, label_url: status === 'requested' ? null : '/label.pdf' } }));
+  const { host, unmount } = await mount(Shipment);
+  expect(host.querySelector('.ap-sm-status').textContent).toContain(label);
+  expect(Boolean(host.querySelector('a[href$="/label.pdf"]'))).toBe(downloadable);
+  if (downloadable) expect(host.querySelector('[data-testid="next-steps"]').textContent).toContain('Paste it on the outside of the package');
+  await unmount(); host.remove();
+});

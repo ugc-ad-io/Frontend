@@ -1,4 +1,6 @@
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
+import SubmissionHistory from '../../../components/SubmissionHistory';
+import { brandRevisionStatus } from '../../../utils/brandRevisionStatus';
 import { openSupportTicket } from '../../../utils/supportEvents';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useState, useEffect, useRef } from 'react';
@@ -811,6 +813,7 @@ function CampaignDetail() {
                 <div className="ap-card ap-cp-vlist">
                   {videoItems.map((it) => <VideoRow key={it.creator?.id || 'one'} item={it} onOpen={(item) => { setViewing(item); setFileIdx(0); }} />)}
                 </div>
+                {videoItems.map(it => <SubmissionHistory key={`${it.creator?.id}:${it.ws.id}:${it.ws.version}`} dealId={dealFor(it.creator?.id)?.deal_id || (creators.length <= 1 ? deal?.deal_id : undefined)} creatorName={it.creator ? creatorFirstName(it.creator) : undefined} />)}
               </>
             )}
             {videoItems.map((it) => {
@@ -818,19 +821,14 @@ function CampaignDetail() {
               const rev = d?.revision_tracker || {};
               if (!(rev.latest_feedback || rev.requested_changes?.length)) return null;
               const items = revisionItems(rev);
-              const ANSWER = {
-                accepted: { cls: 'ok', text: 'Creator accepted the revision and is reworking the content.' },
-                scope_creep: { cls: 'bad', text: 'Creator says these changes go beyond the brief. Nothing is disputed yet. Reply in the deal chat below to agree what is in scope.' },
-                partial_dispute: { cls: 'bad', text: 'Creator accepted some changes and pushed back on the rest. Nothing is disputed yet. Reply in the deal chat below to settle the remaining items.' },
-              };
-              const a = ANSWER[rev.creator_response];
+              const revisionStatus = brandRevisionStatus(rev, it.statusKey, d?.current_state);
               return (
                 <section key={`rev-${it.creator?.id || 'one'}`} className="ap-card">
-                  <div className="ap-cp-cardh"><h2 className="ap-card-h" style={{ margin: 0 }}><RefreshCw size={15} /> Revision requested</h2><span className="ap-pill ap-pill--muted">{rev.revision_count_used || 0} of {rev.revision_limit || 0} used</span></div>
+                  <div className="ap-cp-cardh"><h2 className="ap-card-h" style={{ margin: 0 }}><RefreshCw size={15} /> {revisionStatus.title}</h2><span className="ap-pill ap-pill--muted">{rev.revision_count_used || 0} of {rev.revision_limit || 0} used</span></div>
                   <p className="ap-cp-eyebrow">CHANGES YOU ASKED FOR</p>
                   {items.length ? <ul className="ap-cp-revlist">{items.map((r, i) => <li key={i}>{r.severity && <span className="ap-pill ap-pill--warn">{r.severity}</span>}<span>{r.text}</span>{r.ref && <em>ref: {r.ref}</em>}</li>)}</ul> : <p className="ap-cp-hint">No specific items were listed.</p>}
-                  <div className="ap-cp-kvs"><Row label="New deadline" value={rev.new_deadline_at ? new Date(rev.new_deadline_at).toLocaleString() : 'Not scheduled'} /></div>
-                  <p className={`ap-cp-ans ${a ? a.cls : 'wait'}`}>{a ? a.text : 'Waiting for the creator to respond to this revision request.'}</p>
+                  {revisionStatus.active && <div className="ap-cp-kvs"><Row label="New deadline" value={rev.new_deadline_at ? new Date(rev.new_deadline_at).toLocaleString() : 'Not scheduled'} /></div>}
+                  <p className={`ap-cp-ans ${revisionStatus.cls}`}>{revisionStatus.text}</p>
                 </section>
               );
             })}

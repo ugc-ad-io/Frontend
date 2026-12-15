@@ -18,7 +18,7 @@
  * (src/index.js) shows "A new version is available - Refresh". Tapping it posts SKIP_WAITING,
  * the worker activates, old caches are deleted, and the page reloads once.
  */
-const VERSION = 'c7f01b5be0b3ef29c479c75d08c4283834c2006e';
+const VERSION = 'e0a11d3ced5693cb43d6eb1e860bc53060a6d638';
 const SHELL_CACHE = 'ugcad-shell-' + VERSION;
 const RUNTIME_CACHE = 'ugcad-runtime-' + VERSION;
 const OFFLINE_URL = '/offline.html';

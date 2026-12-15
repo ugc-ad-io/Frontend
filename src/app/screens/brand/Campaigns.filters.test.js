@@ -43,7 +43,7 @@ beforeEach(() => {
 test('app filters apply together with search and status; clear keeps search; show all resets every constraint', async () => {
   const { host, close } = await mount();
   try {
-    expect(host.querySelector('.ap-cp-who img').src).toContain('/uploads/anuj.jpg');
+    expect(host.querySelector('.campaign-creator-profiles img').src).toContain('/uploads/anuj.jpg');
     await click(host.querySelector('.ap-cp-filterbtn'));
     await change('Category', 'Beauty');
     await change('Creator', 'assigned');

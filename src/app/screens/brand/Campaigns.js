@@ -1,4 +1,4 @@
-import CreatorProfileLink from '../../../components/CreatorProfileLink';
+import CampaignCreatorProfiles from '../../../components/CampaignCreatorProfiles';
 import CampaignHiringHold from '../../../components/CampaignHiringHold';
 import { useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -6,7 +6,6 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { Search, Trash2, Megaphone, X, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../../../App';
-import CreatorVerifiedBadge from '../../../components/CreatorVerifiedBadge';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators, isCampaignOnHold } from '../../../utils/campaignCreators';
@@ -16,7 +15,7 @@ import withBrandGate from '../../brandkit/withBrandGate';
 import AppShell from '../../shell/AppShell';
 import BottomSheet from '../../shell/BottomSheet';
 import { afterSheetClosed } from '../../shell/useAppBack';
-import { API, ROUTES, fmtDay, campaignThumb, Thumb, Avatar, StageBar, SkelCards, ErrorState, OfflineStrip } from './campaignKit';
+import { API, ROUTES, fmtDay, campaignThumb, Thumb, StageBar, SkelCards, ErrorState, OfflineStrip } from './campaignKit';
 
 // Status tabs (same as the website). The first six always show; the rest only when something sits in them.
 const TABS = [
@@ -30,15 +29,6 @@ const TABS = [
   { key: 'hold', label: 'On hold', match: isCampaignOnHold },
   { key: 'rejected', label: 'Rejected', match: (c) => c.status === 'rejected' },
 ];
-
-// The hired creator's name/photo ride on their bid.
-function hiredCreator(c) {
-  const ids = selectedCreators(c).map(String);
-  if (!ids.length) return null;
-  const bid = (c.bids || []).find((b) => ids.includes(String(b.creator_id))) || {};
-  const first = String(bid.creator_nickname || bid.creator_name || 'Creator').replace(/^@+/, '');
-  return { ...bid, id: ids[0], creator_kyc_verified: bid.creator_kyc_verified, name: ids.length > 1 ? `${first} +${ids.length - 1}` : first };
-}
 
 function dueText(c) {
   if (isCampaignOnHold(c) && !selectedCreators(c).length) return 'Hiring on hold';
@@ -201,7 +191,7 @@ function Campaigns() {
           <div className="ap-cp-list">
             {rows.map((c) => {
               const cid = c.id || c._id;
-              const hired = hiredCreator(c);
+              const hasCreators = selectedCreators(c).length > 0;
               const bids = (c.bids || []).length;
               // The script gate is not a delivery: the shared stage helper maps it to "Review", so name it properly here.
               const script = c.status === 'awaiting_brand_confirmation';
@@ -225,8 +215,8 @@ function Campaigns() {
                   </button>
 
                   <div className="ap-cp-camp-meta">
-                    {hired ? (
-                      <span className="ap-cp-who"><CreatorProfileLink creatorId={hired.id} name={hired.name} avatar><Avatar creator={hired} name={hired.name} size={24} /></CreatorProfileLink><CreatorProfileLink creatorId={hired.id}><b>{hired.name}</b></CreatorProfileLink><CreatorVerifiedBadge creator={hired} /></span>
+                    {hasCreators ? (
+                      <CampaignCreatorProfiles campaign={c} />
                     ) : (
                       <b className="ap-cp-accent">{bids ? `${bids} bid${bids === 1 ? '' : 's'} waiting` : 'No bids yet'}</b>
                     )}

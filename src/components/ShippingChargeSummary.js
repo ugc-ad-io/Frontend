@@ -34,14 +34,14 @@ export default function ShippingChargeSummary({ quote, onRefresh, busy }) {
   return (
     <div role="status" style={{ padding: 14, border: '1px solid #d9dcf0', borderRadius: 12, background: '#f5f5ff', color: '#07074e', fontSize: 14, lineHeight: 1.6 }}>
       {quote ? <>
-        <strong>Delhivery estimated shipping: {shippingMoney(quote.amount)}</strong>
-        <div>{shippingMoney(quote.amount)} will be deducted from your brand wallet when you confirm.</div>
+        <strong>Estimated delivery charge: {shippingMoney(quote.amount)}</strong>
+        <div>{shippingMoney(quote.amount)} will be deducted from your brand wallet when you request the shipment.</div>
         <div>Wallet balance: {shippingMoney(quote.wallet_balance)}</div>
         {quote.is_test ? <small>Demo mode: your demo wallet is charged. No real courier booking or pickup.</small> : <small>Live delivery. Final courier charges may vary after package measurement.</small>}
         {!quote.sufficient_balance && <div role="alert">Add funds to your brand wallet, then refresh the shipping estimate to continue. <a href="/dashboard/business/wallet">Add funds</a></div>}
       </> : <>
-        <strong>Shipping price preview</strong>
-        <div>Your brand pays the shipping cost. Fetch Delhivery's estimate to see the wallet deduction before confirming.</div>
+        <strong>Delivery charge</strong>
+        <div>The delivery charge will be deducted from your brand wallet. Get the shipping price to see the amount before requesting shipment.</div>
         <small>Demo shipments deduct from the demo wallet without booking a real courier.</small>
       </>}
       {onRefresh && <div><button type="button" onClick={onRefresh} disabled={busy}>{quote ? 'Refresh shipping estimate' : 'Check shipping estimate'}</button></div>}

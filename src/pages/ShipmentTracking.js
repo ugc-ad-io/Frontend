@@ -1175,7 +1175,7 @@ function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
                   Cancel
                 </button>
                 <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading || !pickupReady || (shippingCheckout.quote && !shippingCheckout.quote.sufficient_balance)}>
-                  {uploading ? 'Please wait…' : shippingCheckout.quote ? `Confirm & pay ${shippingMoney(shippingCheckout.quote.amount)}` : 'Get shipping price'}
+                  {uploading ? 'Please wait…' : shippingCheckout.quote ? 'Request shipment' : 'Get shipping price'}
                 </button>
               </div>
             </form>

@@ -84,7 +84,7 @@ function ShipSheet({ row, onClose, onDone }) {
       footer={(
         <>
           <button type="button" className="ap-btn" style={{ flex: 1, height: 50, background: '#eef0ff', color: 'var(--ap-ink)' }} disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || !pickupReady || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? `Confirm & pay ${shippingMoney(checkout.quote.amount)}` : 'Get shipping price'}</button>
+          <button type="submit" form="ap-ship-form" className="ap-btn" style={{ flex: 1.4, height: 50 }} disabled={busy || !pickupReady || (checkout.quote && !checkout.quote.sufficient_balance)} data-testid="submit-ship-btn">{busy ? 'Please wait…' : checkout.quote ? 'Request shipment' : 'Get shipping price'}</button>
         </>
       )}
     >

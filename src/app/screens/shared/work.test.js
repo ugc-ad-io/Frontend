@@ -217,7 +217,7 @@ test.each([true, false])('brand shipment reviews a delivery fee for the second c
     expect(document.body.textContent).toContain('will be deducted from your brand wallet');
     expect(toast.success).not.toHaveBeenCalled();
     const pay = document.querySelector('[data-testid="submit-ship-btn"]');
-    expect(pay.textContent).toContain('Confirm & pay');
+    expect(pay.textContent).toBe('Request shipment');
     expect(pay.disabled).toBe(!sufficient);
     if (sufficient) {
       await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));

@@ -46,8 +46,8 @@ export default function SalesPerformanceBoard({ leads, members, stages, onOpen, 
         return <section className="sales-board-column" aria-label={`${label} stage`} key={stage}>
           <header><h3>{label}</h3><span>{cards.length} {cards.length === 1 ? 'lead' : 'leads'}</span><strong>{cash(cards.reduce((sum, lead) => sum + Number(lead.recharge_value || 0), 0))}</strong></header>
           <div className="sales-board-cards">{cards.length ? cards.map(lead => <button className="sales-board-card" key={lead.id} onClick={() => onOpen(lead)}>
-            <strong>{lead.brand_name}</strong><span>{lead.salesperson_name || 'Salesperson'}</span>
-            {lead.contact_person && <small>{lead.contact_person}</small>}
+            <strong>{lead.brand_name}</strong><span>Salesperson: {lead.salesperson_name || 'Unassigned'}</span>
+            <small>Contact: {lead.contact_person || 'Not provided'}</small>
             <b>{cash(lead.recharge_value)} recharged</b>
             <SalesLeadNextAction lead={lead} />
             <small>Added {new Date(lead.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>

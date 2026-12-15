@@ -94,7 +94,7 @@ export default function AdminSales() {
     if (initial) setLoading(true);
     try {
       const response = await axios.get(`${API}/workspace`);
-      if (active.current) { setData(response.data); setError(''); }
+      if (active.current) { setData(response.data); setSelected(previous => previous ? response.data.leads.find(lead => lead.id === previous.id) || previous : previous); setError(''); }
     } catch (e) {
       if (active.current) setError(apiErrorMessage(e, 'Could not load the sales workspace'));
     } finally { if (active.current) setLoading(false); }

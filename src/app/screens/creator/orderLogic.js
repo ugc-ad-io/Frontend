@@ -129,6 +129,7 @@ export function getPrimaryActionConfig(deal, uploads, submitting) {
   if (!deal) return { label: 'No deal selected', disabled: true, type: 'none' };
   if (isCancelledDeal(deal)) return { label: 'Deal Cancelled', disabled: true, type: 'passive' };
   if (isOfferPending(deal)) return { label: orderStatus(deal).label, disabled: true, type: 'passive' };
+  if (hasShipping(deal) && !canUseShipping(deal)) return { label: 'Waiting for deal acceptance', disabled: true, type: 'passive' };
   if (isDamageState(deal)) return { label: 'Add Evidence', disabled: false, type: 'add_evidence' };
   if (isState(deal, 'Paid - Complete')) return { label: 'Archive Deal', disabled: false, type: 'archive' };
   if (isState(deal, 'Delivered - Awaiting Receipt Confirmation')) {

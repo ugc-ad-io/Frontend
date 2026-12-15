@@ -142,6 +142,7 @@ it.each([
     campaign: { requires_shipment: true }, ...extra,
   });
   expect(canUseShipping(d)).toBe(false);
+  expect(getPrimaryActionConfig(d, {}, false).type).toBe('passive');
 });
 
 it('unlocks shipping on an accepted physical deal', () => {

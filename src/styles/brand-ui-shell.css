@@ -21,8 +21,7 @@
 }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
-.bsh-side{flex:none;width:248px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;background:var(--bsh-side);color:#fff;padding:26px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;scrollbar-width:none}
-.bsh-side::-webkit-scrollbar{display:none}
+.bsh-side{flex:none;width:248px;position:fixed;top:0;bottom:0;left:0;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bsh-side);color:#fff;padding:26px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;scrollbar-width:thin;scrollbar-color:#555580 var(--bsh-side)}
 /* Short screens: never squash the wallet card / nav (Add funds used to spill under "Need help?"); the sidebar scrolls instead. */
 .bsh-side>*,.bsh-drawer>*{flex-shrink:0}
 .bsh-logo{display:flex;align-items:center;gap:9px;padding:0 8px;background:none;border:0;color:#fff;cursor:pointer}
@@ -104,6 +103,8 @@ body .bsh-app .bui-main{max-width:none;margin:0;padding:16px 34px 60px;gap:20px}
 
 /* Desktop: the sidebar replaces the old pinned header, so sticky offsets are small. */
 @media (min-width:901px){
+  /* Reserve the fixed sidebar's column even when a page drawer locks body scrolling. */
+  .bsh-main{margin-left:248px}
   .bsh-app .bui-ad-sum,.bsh-app .bui-mb-side,.bsh-app .bui-pb-aside,.bsh-app .bui-pv-side{top:24px}
 }
 /* Messages: a full-height pane inside the padded shell. */
@@ -188,5 +189,5 @@ body .bsh-app--messages .bsh-m-page>.msg-layout{flex:1 1 0;min-height:0;height:a
 @media print{
   .bsh-side,.bsh-top,.bsh-tabs,.bsh-drawer,.bsh-backdrop,.bsh-head,.bsh-util{display:none !important}
   .bsh-app{display:block;padding:0}
-  .bsh-main,.bsh-app .bui-main{padding:0 !important}
+  .bsh-main,.bsh-app .bui-main{padding:0 !important;margin-left:0}
 }

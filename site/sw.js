@@ -17,7 +17,7 @@
  * Update flow: bump VERSION to ship a new worker. It installs quietly and waits until
  * existing tabs close before activating. No update banner or forced page reload is shown.
  */
-const VERSION = '7c0ec09ad3f85d800921cf28a8c4f0e95739454e';
+const VERSION = '6c09691dbdad0dab9f0a65ee91b07ccddb01bd84';
 const SHELL_CACHE = 'ugcad-shell-' + VERSION;
 const RUNTIME_CACHE = 'ugcad-runtime-' + VERSION;
 const OFFLINE_URL = '/offline.html';

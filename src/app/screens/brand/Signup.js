@@ -152,7 +152,7 @@ export default function BrandSignup() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null); // approval status returned by the server after submit
   const [dial, setDial] = useSetupDraft(user?.id, 'brand', 'dial', DIAL_CODES[0]);
-  const [form, setForm] = useSetupDraft(user?.id, 'brand', 'form', { businessName: '', instagram: '', website: '', phone: '', country: '', industry: '', customIndustry: '', gstin: '' });
+  const [form, setForm] = useSetupDraft(user?.id, 'brand', 'form', { businessName: '', contactPerson: '', instagram: '', website: '', phone: '', country: '', industry: '', customIndustry: '', gstin: '' });
   const set = (field, value) => { prefilledRef.current = true; setForm((p) => ({ ...p, [field]: value })); };
   const [prefill, setPrefill] = useState('loading'); // loading | ok | error
   const prefilledRef = useRef(hasSetupDraft(user?.id, 'brand', 'form'));
@@ -177,6 +177,7 @@ export default function BrandSignup() {
         setForm((f) => ({
           ...f,
           businessName: pr.business_name || f.businessName,
+          contactPerson: pr.contact_person || f.contactPerson || '',
           website: pr.website || f.website,
           instagram: instagramHandle((pr.social_links || {}).instagram) || f.instagram,
           phone: barePhone || f.phone,
@@ -209,13 +210,14 @@ export default function BrandSignup() {
 
   const errors = {
     businessName: !form.businessName.trim() ? 'Business name is required.' : '',
+    contactPerson: !(form.contactPerson || '').trim() ? 'Contact person name is required.' : '',
     website: !form.website.trim() ? 'Website is required' : (!URL_RE.test(form.website.trim()) ? 'Enter a valid website URL.' : ''),
     instagram: instagramError(form.instagram),
     phone: !form.phone.trim() ? 'Phone number is required' : '',
     country: !form.country ? 'Country is required.' : '',
   };
   const err = (field) => (submitted ? errors[field] : '');
-  const filled = useMemo(() => ['businessName', 'website', 'phone', 'country'].filter((k) => !errors[k]).length, [errors.businessName, errors.website, errors.phone, errors.country]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filled = useMemo(() => ['businessName', 'contactPerson', 'website', 'phone', 'country'].filter((k) => !errors[k]).length, [errors.businessName, errors.contactPerson, errors.website, errors.phone, errors.country]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -233,6 +235,7 @@ export default function BrandSignup() {
     // business_description + product_type are required by the backend model but not collected here: send empty strings.
     const payload = {
       business_name: form.businessName,
+      contact_person: (form.contactPerson || '').trim(),
       website: withScheme(form.website),
       social_links: {
         ...(form.instagram.trim() ? { instagram: `https://instagram.com/${instagramHandle(form.instagram)}` } : {}),
@@ -277,7 +280,7 @@ export default function BrandSignup() {
           <div><span>Step 2 of 2 &middot; Brand details</span><span className="m">about 2 min</span></div>
           <div className="ap-bsu-bars" aria-hidden="true">
             <i />
-            <i style={{ background: `linear-gradient(90deg,#7387FF ${(filled / 4) * 100}%,#E2E3F3 ${(filled / 4) * 100}%)` }} />
+            <i style={{ background: `linear-gradient(90deg,#7387FF ${(filled / 5) * 100}%,#E2E3F3 ${(filled / 5) * 100}%)` }} />
           </div>
         </div>
         <p className="ap-bsu-lead">We check every brand so creators know your briefs are real. Most brands are approved within 24&ndash;48 hours.</p>
@@ -306,6 +309,13 @@ export default function BrandSignup() {
                   <input id="bp-name" value={form.businessName} onChange={(e) => set('businessName', e.target.value)} placeholder="Enter business name.." autoComplete="organization" />
                 </span>
                 {err('businessName') && <span className="ap-auth-err" role="alert">{err('businessName')}</span>}
+              </div>
+              <div className="ap-bsu-f">
+                <label htmlFor="bp-contact">Contact person name *</label>
+                <span className={box(err('contactPerson'))}>
+                  <input id="bp-contact" autoComplete="name" maxLength={160} value={form.contactPerson || ''} placeholder="Full name of your brand contact" onChange={e => set('contactPerson', e.target.value)} />
+                </span>
+                {err('contactPerson') && <span className="ap-auth-err" role="alert">{err('contactPerson')}</span>}
               </div>
               <div className="ap-bsu-f">
                 <label htmlFor="bp-web">Website *</label>

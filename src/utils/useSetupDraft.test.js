@@ -120,12 +120,13 @@ test.each(['{broken', 'null'])('malformed stored data %s does not break the form
   expect(JSON.parse(host.querySelector('output').textContent).data.name).toBe('');
 });
 
-test.each([true, false])('brand submission clears the draft only when successful (%s)', async success => {
+test.each([[BrandSignup, true], [BrandSignup, false], [BusinessProfileSetup, true], [BusinessProfileSetup, false]])('brand submission saves contact and clears the draft only when successful (%s, %s)', async (Form, success) => {
   axios.put.mockReset();
   if (success) axios.put.mockResolvedValue({ data: { approval_status: 'pending' } });
   else axios.put.mockRejectedValue(new Error('offline'));
-  await mount(<BrandSignup />);
+  await mount(<Form />);
   await type('#bp-name', 'Glow Labs');
+  await type('#bp-contact', ' Priya Shah ');
   await type('#bp-web', 'glowlabs.in');
   await type('#bp-phone', '9876543210');
   await act(async () => {
@@ -134,7 +135,8 @@ test.each([true, false])('brand submission clears the draft only when successful
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(sessionStorage.getItem('ugcad:setup:v1:draft-user:brand:form')).not.toBeNull();
-  await act(async () => host.querySelector('[data-testid="submit-profile-btn"]').click());
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
   expect(axios.put).toHaveBeenCalledTimes(1);
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/business'), expect.objectContaining({ contact_person: 'Priya Shah' }));
   expect(sessionStorage.getItem('ugcad:setup:v1:draft-user:brand:form') === null).toBe(success);
 });

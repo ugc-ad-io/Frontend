@@ -107,7 +107,7 @@ test('super admin can change the global future recharge rate', async () => {
   await click(button('Edit settings'));
   await setValue(host.querySelector('input[type=number]'), '7');
   await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), { commission_percent: 7, dormant_days: 30, inactivity_days: 60, low_wallet_amount: 2500 });
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), { commission_percent: 7, dormant_days: 30, inactivity_days: 60, low_wallet_amount: 2500, first_recharge_email_enabled: false, first_recharge_email_days: 7 });
 });
 
 test('lost stages and lead search have meaningful empty states', async () => {
@@ -364,4 +364,43 @@ test('Performance keeps team metrics without the lead cards', async () => {
   await mount();
   expect(host.textContent).toContain('Team performance');
   expect(host.querySelector('.sales-board')).toBeNull();
+});
+
+
+test('lead progress shows approval date and pending first recharge', async () => {
+  mockParams = 'tab=leads';
+  Object.assign(current.leads[0], { brand_id: 'brand-1', status: 'approved', approval_status: 'approved', recharge_count: 0,
+    approved_at: '2026-12-10T10:30:00Z', milestones: [{ stage: 'signed_up', at: '2026-12-09T10:30:00Z' }, { stage: 'approved', at: '2026-12-10T10:30:00Z' }] });
+  await mount();
+  expect(host.querySelector('.sales-board').textContent).toContain('First recharge pending');
+  await click(button('Acme'));
+  const progress = host.querySelector('[aria-label="Lead progress"]');
+  expect(progress.textContent).toContain('First recharge pending');
+  expect(progress.textContent).toContain('10 Dec 2026');
+  expect(progress.querySelectorAll('li').length).toBe(2);
+});
+
+test('lead progress keeps approval and recharge dates and handles missing historic dates', async () => {
+  mockParams = 'tab=leads';
+  Object.assign(current.leads[0], { brand_id: 'brand-1', status: 'first_recharge', approval_status: 'approved', recharge_count: 1,
+    last_recharge_at: '2026-12-12T10:30:00Z', milestones: [{ stage: 'approved', at: null }, { stage: 'first_recharge', at: '2026-12-12T10:30:00Z', amount: 5000 }] });
+  await mount();
+  await click(button('Acme'));
+  const progress = host.querySelector('[aria-label="Lead progress"]');
+  expect(progress.textContent).not.toContain('First recharge pending');
+  expect(progress.textContent).toContain('Date not recorded');
+  expect(progress.textContent).toContain('12 Dec 2026');
+  expect(progress.textContent).toContain('5,000');
+});
+
+
+test('super admin enables first recharge email reminders and sets the day limit', async () => {
+  mockUser.admin_role = 'founder'; current = workspace(true, true); mockParams = 'tab=settings';
+  await mount();
+  await click(button('Edit settings'));
+  await setValue(host.querySelector('[aria-label="First recharge email reminder"]'), 'on');
+  const days = [...host.querySelectorAll('label')].find(label => label.textContent.startsWith('Email if first recharge')).querySelector('input');
+  await setValue(days, '5');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), expect.objectContaining({ first_recharge_email_enabled: true, first_recharge_email_days: 5 }));
 });

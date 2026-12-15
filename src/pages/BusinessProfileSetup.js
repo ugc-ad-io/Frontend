@@ -55,7 +55,7 @@ export default function BusinessProfileSetup() {
   const [dial, setDial] = useSetupDraft(user?.id, 'brand', 'dial', DIAL_CODES[0]);   // default India
   const [dialOpen, setDialOpen] = useState(false);
   const [form, setForm] = useSetupDraft(user?.id, 'brand', 'form', {
-    businessName: '',
+    businessName: '', contactPerson: '',
     instagram: '',
     website: '',
     phone: '',
@@ -100,6 +100,7 @@ export default function BusinessProfileSetup() {
         setForm((f) => ({
           ...f,
           businessName: pr.business_name || f.businessName,
+          contactPerson: pr.contact_person || f.contactPerson || '',
           website: pr.website || f.website,
           instagram: instagramHandle((pr.social_links || {}).instagram) || f.instagram,
           phone: barePhone || f.phone,
@@ -144,6 +145,7 @@ export default function BusinessProfileSetup() {
 
   const errors = {
     businessName: !form.businessName.trim() ? 'Business name is required.' : '',
+    contactPerson: !(form.contactPerson || '').trim() ? 'Contact person name is required.' : '',
     website: !form.website.trim()
       ? 'Website is required'
       : (!URL_RE.test(form.website.trim()) ? 'Enter a valid website URL.' : ''),
@@ -184,6 +186,7 @@ export default function BusinessProfileSetup() {
     // but this onboarding form doesn't collect them yet — send empty strings so validation passes.
     const payload = {
       business_name: form.businessName,
+      contact_person: (form.contactPerson || '').trim(),
       website: withScheme(form.website),
       social_links: {
         ...(form.instagram.trim() ? { instagram: `https://instagram.com/${instagramHandle(form.instagram)}` } : {}),
@@ -262,6 +265,12 @@ export default function BusinessProfileSetup() {
               onChange={(e) => set('customIndustry', e.target.value)}
             />
           )}
+
+          <div className="su-field">
+            <label htmlFor="bp-contact">Contact person name *</label>
+            <input id="bp-contact" className={inputCls('contactPerson')} autoComplete="name" maxLength={160} value={form.contactPerson || ''} placeholder="Full name of your brand contact" onChange={e => set('contactPerson', e.target.value)} />
+            <Err f="contactPerson" />
+          </div>
 
           {/* Website URL */}
           <div className="su-field">

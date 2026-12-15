@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
+import { SalesLeadNextAction } from './SalesLeadProgress';
 
 const cash = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
 const timestamp = value => Date.parse(value) || 0;
@@ -48,6 +49,7 @@ export default function SalesPerformanceBoard({ leads, members, stages, onOpen, 
             <strong>{lead.brand_name}</strong><span>{lead.salesperson_name || 'Salesperson'}</span>
             {lead.contact_person && <small>{lead.contact_person}</small>}
             <b>{cash(lead.recharge_value)} recharged</b>
+            <SalesLeadNextAction lead={lead} />
             <small>Added {new Date(lead.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>
             {lead.next_follow_up && <small className={lead.follow_up_due ? 'sales-warning' : ''}>Follow-up {new Date(lead.next_follow_up).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>}
           </button>) : <p className="sales-board-empty">No leads in this stage</p>}</div>

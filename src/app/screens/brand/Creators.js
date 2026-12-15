@@ -12,14 +12,14 @@ import BottomSheet from '../../shell/BottomSheet';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { matchesCreatorSearch } from '../../../utils/creatorSearch';
 import { toggleSavedCreator, useSavedCreatorIds } from '../../../utils/savedCreators';
-import PhotoOrInitial from '../../../components/PhotoOrInitial';
+import CreatorPhoto from '../../../components/CreatorPhoto';
 import { contentStyleKey, contentStyleLabel } from '../../../constants/contentCategories';
 import ReelCard from '../../brandkit/ReelCard';
 import VideoViewer from '../../brandkit/VideoViewer';
 import WalletChip, { useWalletBalance } from '../../brandkit/WalletChip';
 import {
-  API, CATEGORIES, BUDGET_OPTIONS, DETAIL_OPTIONS, assetUrl, creatorListFrom, loadErrorText, catsOf, catOf, matchesCategory,
-  budgetOf, deliveryDaysOf, titleCase, nameOf, initialOf, inr, pfUrl, isVideo, playable, creatorVideoUrl, videoPoster,
+  API, CATEGORIES, BUDGET_OPTIONS, DETAIL_OPTIONS, creatorListFrom, loadErrorText, catsOf, catOf, matchesCategory,
+  budgetOf, deliveryDaysOf, titleCase, nameOf, inr, pfUrl, isVideo, playable, creatorVideoUrl, videoPoster,
   previewVideoUrl, browserCompatibleVideoUrl,
 } from '../../brandkit/kit';
 import './creators.css';
@@ -52,7 +52,7 @@ function Preview({ c, onClose, onMessage, onFull, onPlay }) {
       )}
     >
       <div className="ap-cr-pv-head">
-        <span className="ap-cr-pv-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
+        <span className="ap-cr-pv-ava"><CreatorPhoto creator={c} name={name} /></span>
         <div className="ap-chips">{(cats.length ? cats : [titleCase(catOf(c))]).map((t) => <span key={t} className="ap-pill">{t}</span>)}</div>
         <button type="button" className={`ap-cr-pv-save${saved ? ' is-on' : ''}`} onClick={toggle} aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`} aria-pressed={saved}>
           <Bookmark size={20} fill={saved ? 'currentColor' : 'none'} />

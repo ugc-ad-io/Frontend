@@ -3,9 +3,9 @@ import CreatorVerifiedBadge from '../../components/CreatorVerifiedBadge';
 import { Bookmark, VideoOff, Play, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { toggleSavedCreator, useSavedCreatorIds } from '../../utils/savedCreators';
-import PhotoOrInitial from '../../components/PhotoOrInitial';
+import CreatorPhoto from '../../components/CreatorPhoto';
 import {
-  assetUrl, inr, nameOf, initialOf, budgetOf, deliveryDaysOf, creatorVideoUrl, videoPoster, previewVideoUrl,
+  inr, nameOf, budgetOf, deliveryDaysOf, creatorVideoUrl, videoPoster, previewVideoUrl,
   browserCompatibleVideoUrl, isVideo, REEL_BADGE, reelBadgeKey,
 } from './kit';
 import './reel.css';
@@ -63,7 +63,7 @@ export default function ReelCard({ c, onView, onPlay, onInvite }) {
           <span><Bookmark size={14} fill={saved ? 'currentColor' : 'none'} /></span>
         </button>
         <button type="button" className="ap-rc-who" onClick={() => onView?.(c)}>
-          <span className="ap-rc-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
+          <span className="ap-rc-ava"><CreatorPhoto creator={c} name={name} /></span>
           <span className="ap-rc-nm">
             <b>{name}<CreatorVerifiedBadge creator={c} size={14} /></b>
             <small>

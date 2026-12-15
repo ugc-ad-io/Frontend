@@ -22,13 +22,15 @@ const campaign = {
   selected_creators: ['1', '2', '3', '4', '5'],
   bids: [5, 4, 3, 2, 1].map(id => ({ creator_id: String(id), creator_name: `Person ${id}`, creator_photo: `/uploads/${id}.jpg` })),
 };
-const names = () => [...host.querySelectorAll('.campaign-creator-profiles__name')].map(link => link.textContent);
+const names = () => [...host.querySelectorAll('.campaign-creator-profiles__person a')].map(link => link.getAttribute('aria-label').replace(/^View /, '').replace(/'s profile$/, ''));
 
 test('rotates through every creator with at most three matching profile links and photos', async () => {
   await act(async () => root.render(<CampaignCreatorProfiles campaign={campaign} />));
   expect(names()).toEqual(['Person 1', 'Person 2', 'Person 3']);
+  expect(host.textContent).not.toContain('Person');
+  expect(host.querySelector('.creator-verified')).toBeNull();
   for (const person of host.querySelectorAll('.campaign-creator-profiles__person')) {
-    const id = person.querySelector('b').textContent.slice(-1);
+    const id = person.querySelector('a').getAttribute('href').split('/').pop();
     expect(person.querySelector('img').src).toContain(`/uploads/${id}.jpg`);
     expect([...person.querySelectorAll('a')].every(link => link.href.endsWith(`/creator/${id}`))).toBe(true);
   }

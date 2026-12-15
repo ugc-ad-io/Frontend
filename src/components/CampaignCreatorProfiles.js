@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { selectedCreators } from '../utils/campaignCreators';
 import CreatorProfileLink from './CreatorProfileLink';
 import CreatorPhoto from './CreatorPhoto';
-import CreatorVerifiedBadge from './CreatorVerifiedBadge';
 import '../styles/campaign-creator-profiles.css';
 
 export default function CampaignCreatorProfiles({ campaign }) {
@@ -37,8 +36,6 @@ export default function CampaignCreatorProfiles({ campaign }) {
             <CreatorProfileLink creatorId={id} name={name} avatar>
               <span className="campaign-creator-profiles__avatar"><CreatorPhoto creator={creator} name={name} /></span>
             </CreatorProfileLink>
-            <CreatorProfileLink creatorId={id} className="campaign-creator-profiles__name"><b>{name}</b></CreatorProfileLink>
-            <CreatorVerifiedBadge creator={creator} />
           </div>
         );
       })}

@@ -71,6 +71,53 @@ test('leads expose assigned contact details and log follow-up activity', async (
   expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1/activities'), expect.objectContaining({ kind: 'note', message: 'Discussed next campaign', request_id: expect.any(String) }));
 });
 
+test('edit lead data prefills contact details and saves only lead data', async () => {
+  mockParams = 'tab=leads';
+  Object.assign(current.leads[0], { website: 'acme.io', designation: 'Founder', monthly_budget: 23000 });
+  await mount();
+  await click(button('Acme')); await click(button('Edit lead data'));
+  const field = label => [...host.querySelectorAll('[role=dialog] label')].find(el => el.querySelector('span')?.textContent === label).querySelector('input, select');
+  expect(field('Brand name').value).toBe('Acme');
+  expect(field('Contact person').value).toBe('Jane');
+  expect(field('Email').value).toBe('owner@acme.io');
+  expect(field('Designation').value).toBe('Founder');
+  expect(field('Estimated monthly UGC budget (₹)').value).toBe('23000');
+  await setValue(field('Brand name'), 'Acme Studio');
+  await setValue(field('Email'), 'new@acme.io');
+  await setValue(field('Phone / WhatsApp'), '9123456789');
+  await setValue(field('Estimated monthly UGC budget (₹)'), '25000.50');
+  await setValue(field('Lead source'), 'referral');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.patch).toHaveBeenCalledWith(expect.stringContaining('/sales/leads/l1'), {
+    brand_name: 'Acme Studio', contact_person: 'Jane', designation: 'Founder', email: 'new@acme.io',
+    phone: '9123456789', website: 'acme.io', industry: 'Skincare', monthly_budget: 25000.5, source: 'referral',
+  });
+  expect(host.querySelector('[role=dialog]')).toBeNull();
+});
+
+test('cancel lead data edits leaves the lead unchanged', async () => {
+  mockParams = 'tab=leads'; await mount();
+  await click(button('Acme')); await click(button('Edit lead data'));
+  await setValue(host.querySelector('[role=dialog] input'), 'Unsaved brand');
+  await click(button('Cancel'));
+  expect(axios.patch).not.toHaveBeenCalled();
+  await click(button('Acme')); await click(button('Edit lead data'));
+  expect(host.querySelector('[role=dialog] input').value).toBe('Acme');
+});
+
+test('linked brand identity stays in the business profile and failed edits remain open', async () => {
+  mockParams = 'tab=leads'; current.leads[0].brand_id = 'b1';
+  await mount(); await click(button('Acme')); await click(button('Edit lead data'));
+  const inputs = host.querySelectorAll('[role=dialog] input');
+  expect(inputs[0].disabled).toBe(true); expect(inputs[1].disabled).toBe(true);
+  axios.patch.mockRejectedValueOnce(new Error('Failed to save'));
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.patch.mock.calls[0][1]).not.toHaveProperty('brand_name');
+  expect(axios.patch.mock.calls[0][1]).not.toHaveProperty('contact_person');
+  expect(host.querySelector('[role=dialog]')).not.toBeNull();
+  expect(button('Save').disabled).toBe(false);
+});
+
 test('manager filters leads by salesperson, combines filters and clears them', async () => {
   mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=leads';
   current.leads.push({ ...current.leads[0], id: 'l2', brand_name: 'Other brand', salesperson_id: 'former', salesperson_name: 'Former rep', status: 'submitted' });
@@ -107,7 +154,7 @@ test('super admin can change the global future recharge rate', async () => {
   await click(button('Edit settings'));
   await setValue(host.querySelector('input[type=number]'), '7');
   await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), { commission_percent: 7, dormant_days: 30, inactivity_days: 60, low_wallet_amount: 2500 });
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), { commission_percent: 7, dormant_days: 30, inactivity_days: 60, low_wallet_amount: 2500, first_recharge_email_enabled: false, first_recharge_email_days: 7 });
 });
 
 test('lost stages and lead search have meaningful empty states', async () => {
@@ -130,8 +177,8 @@ test.each(['overview', 'leads', 'brands', 'followups', 'earnings', 'assets', 'di
   expect(Boolean(button('Add lead'))).toBe(['overview', 'leads'].includes(tab));
 });
 
-test('manager performance board groups stages, filters all executives and sorts cards', async () => {
-  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+test('manager Leads board groups stages, filters all executives and sorts cards', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=leads';
   const original = current.leads[0];
   current.members.push({ id: 'bob', name: 'Bob', admin_role: 'sales' });
   current.leads = [
@@ -346,4 +393,61 @@ test('audit activity and India date filters combine without rendering technical 
   expect(host.querySelectorAll('.sales-audit-table tbody tr')).toHaveLength(3);
   for (const code of ['workspace.viewed', 'lead.viewed', 'team.changed', 'lead_count', 'sales_manager_id']) expect(host.querySelector('.sales-audit-table').textContent).not.toContain(code);
   expect(host.querySelector('pre')).toBeNull();
+});
+
+
+test('executive Leads board shows only their own cards and no salesperson selector', async () => {
+  mockParams = 'tab=leads';
+  current.leads.push({ ...current.leads[0], id: 'other', brand_name: 'Other brand', salesperson_id: 'bob', salesperson_name: 'Bob' });
+  await mount();
+  expect([...host.querySelectorAll('.sales-board-card > strong')].map(el => el.textContent)).toEqual(['Acme']);
+  const board = host.querySelector('.sales-performance');
+  expect(board.textContent).not.toContain('Bob');
+  expect(board.querySelector('[aria-label="Filter performance by salesperson"]')).toBeNull();
+});
+
+test('Performance keeps team metrics without the lead cards', async () => {
+  mockUser.admin_role = 'sales_manager'; current = workspace(true); mockParams = 'tab=performance';
+  await mount();
+  expect(host.textContent).toContain('Team performance');
+  expect(host.querySelector('.sales-board')).toBeNull();
+});
+
+
+test('lead progress shows approval date and pending first recharge', async () => {
+  mockParams = 'tab=leads';
+  Object.assign(current.leads[0], { brand_id: 'brand-1', status: 'approved', approval_status: 'approved', recharge_count: 0,
+    approved_at: '2026-12-10T10:30:00Z', milestones: [{ stage: 'signed_up', at: '2026-12-09T10:30:00Z' }, { stage: 'approved', at: '2026-12-10T10:30:00Z' }] });
+  await mount();
+  expect(host.querySelector('.sales-board').textContent).toContain('First recharge pending');
+  await click(button('Acme'));
+  const progress = host.querySelector('[aria-label="Lead progress"]');
+  expect(progress.textContent).toContain('First recharge pending');
+  expect(progress.textContent).toContain('10 Dec 2026');
+  expect(progress.querySelectorAll('li').length).toBe(2);
+});
+
+test('lead progress keeps approval and recharge dates and handles missing historic dates', async () => {
+  mockParams = 'tab=leads';
+  Object.assign(current.leads[0], { brand_id: 'brand-1', status: 'first_recharge', approval_status: 'approved', recharge_count: 1,
+    last_recharge_at: '2026-12-12T10:30:00Z', milestones: [{ stage: 'approved', at: null }, { stage: 'first_recharge', at: '2026-12-12T10:30:00Z', amount: 5000 }] });
+  await mount();
+  await click(button('Acme'));
+  const progress = host.querySelector('[aria-label="Lead progress"]');
+  expect(progress.textContent).not.toContain('First recharge pending');
+  expect(progress.textContent).toContain('Date not recorded');
+  expect(progress.textContent).toContain('12 Dec 2026');
+  expect(progress.textContent).toContain('5,000');
+});
+
+
+test('super admin enables first recharge email reminders and sets the day limit', async () => {
+  mockUser.admin_role = 'founder'; current = workspace(true, true); mockParams = 'tab=settings';
+  await mount();
+  await click(button('Edit settings'));
+  await setValue(host.querySelector('[aria-label="Recharge email reminders"]'), 'on');
+  const days = [...host.querySelectorAll('label')].find(label => label.textContent.startsWith('Email after no recharge')).querySelector('input');
+  await setValue(days, '5');
+  await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/sales/settings'), expect.objectContaining({ first_recharge_email_enabled: true, first_recharge_email_days: 5 }));
 });

@@ -143,6 +143,8 @@ export default function Settings() {
   const [brandNotif, setBrandNotif] = useState(defaultBrandNotif);
   const [summary, setSummary] = useState(defaultSummary);
   const [logoBusy, setLogoBusy] = useState(false);
+  const [bannerBusy, setBannerBusy] = useState(false);
+  const [banner, setBanner] = useState(user?.banner || user?.profile?.banner || '');
 
   const load = useCallback(async () => {
     setState('loading'); setErrMsg(''); setBrandErr('');
@@ -210,6 +212,26 @@ export default function Settings() {
   });
   const saveCompany = () => putBrand('company', company, setCompany, 'Company details saved', 'Failed to save company details');
   const saveBrandNotif = () => putBrand('notifications', brandNotif, setBrandNotif, 'Notification preferences saved', 'Failed to save notifications');
+
+  const uploadBanner = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error('Choose a JPG, PNG or WebP image up to 5MB.');
+      e.target.value = '';
+      return;
+    }
+    setBannerBusy(true);
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const { data } = await axios.post(`${API}/profile/upload-banner`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      if (!data?.banner) throw new Error('The server did not return the banner URL.');
+      setBanner(data.banner);
+      setUser(current => ({ ...current, banner: data.banner }));
+      toast.success('Banner image updated!');
+    } catch (error) { toast.error(failMsg(error, 'Failed to upload banner')); }
+    finally { setBannerBusy(false); e.target.value = ''; }
+  };
 
   const uploadLogo = async (e) => {
     const file = e.target.files?.[0];
@@ -425,6 +447,14 @@ export default function Settings() {
             <Camera size={16} /> {logoBusy ? 'Uploading…' : 'Change logo'}
             <input type="file" accept="image/*" onChange={uploadLogo} disabled={logoBusy} style={{ display: 'none' }} />
           </label>
+        </div>
+        <div className="ap-set-banner">
+          {banner && <img src={fullUrl(banner)} alt="Brand banner" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 12 }} />}
+          <label className="ap-btn ap-btn--ghost">
+            <Camera size={16} /> {bannerBusy ? 'Uploading...' : banner ? 'Change banner' : 'Upload banner'}
+            <input type="file" aria-label="Brand banner" accept="image/jpeg,image/png,image/webp" onChange={uploadBanner} disabled={bannerBusy} hidden />
+          </label>
+          <p className="ap-set-hint">Wide cover image. JPG, PNG or WebP. Max 5MB.</p>
         </div>
         {brandField('bs-name', 'Brand name', 'brand_name', setBrandProfile, brandProfile)}
         {brandField('bs-contact', 'Contact person', 'contact_person', setBrandProfile, brandProfile)}

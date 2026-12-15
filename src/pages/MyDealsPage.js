@@ -1,3 +1,6 @@
+import TrackOrderLink from '../components/TrackOrderLink';
+import { getShipmentTrackingUrl } from '../utils/shipmentTracking';
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { creatorNetPayable, creatorOrderAmount } from '../utils/creatorPayment';
 import { loadCreatorDeal } from '../utils/creatorDeals';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -288,7 +291,7 @@ function getPrimaryActionConfig(deal, uploads, submitting) {
   if (stateKey(deal.primary_next_action || '').includes('track')) {
     return {
       label: deal.primary_next_action || 'Track shipment',
-      disabled: !deal?.shipment?.courier_tracking_url,
+      disabled: !getShipmentTrackingUrl(deal?.shipment),
       type: 'track_shipment'
     };
   }
@@ -723,7 +726,7 @@ export default function MyDealsPage() {
     }
     // Open the courier's tracking page in a new tab.
     if (primaryAction.type === 'track_shipment') {
-      const url = selectedDeal?.shipment?.courier_tracking_url;
+      const url = getShipmentTrackingUrl(selectedDeal?.shipment);
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }
@@ -928,9 +931,9 @@ export default function MyDealsPage() {
 
         {/* header */}
         <section className="cui-o-card cui-r-head">
-          <BrandLogo deal={deal} name={brandName} />
+          <BrandProfileLink brandId={brandIdOf(deal)} name={brandName} avatar><BrandLogo deal={deal} name={brandName} /></BrandProfileLink>
           <div className="cui-r-ht">
-            <small>{brandName} &middot; order {getDealId(deal)}</small>
+            <small><BrandProfileLink brandId={brandIdOf(deal)} name={brandName}>{brandName}</BrandProfileLink> &middot; order {getDealId(deal)}</small>
             <h1>{getDealTitle(deal)}</h1>
           </div>
           <span className={`cui-o-pill ${status.tone}`} title={selectedState}>
@@ -1281,7 +1284,8 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
   const received = Boolean(receipt.received_at);
   const isShipped = ['shipped', 'in_transit', 'delivered'].includes(shipment.courier_status);
   const hasVideo = Boolean(unboxingVideoUrl || receipt.unboxing_video_url);
-  const hasCourierDetails = shipment.tracking_id || shipment.courier_status || shipment.expected_delivery_at || receipt.received_at;
+  const trackingUrl = getShipmentTrackingUrl(shipment);
+  const hasCourierDetails = trackingUrl || shipment.tracking_number || shipment.tracking_id || shipment.courier_status || shipment.expected_delivery_at || receipt.received_at;
   const canSubmitReceipt = Boolean(deal?.can_mark_received && hasVideo);
   const submittedVideoUrl = receipt.unboxing_video_url
     ? (String(receipt.unboxing_video_url).startsWith('http') ? receipt.unboxing_video_url : `${BACKEND_URL}${receipt.unboxing_video_url}`)
@@ -1300,10 +1304,11 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
             deal.deal_id (a display id stored nowhere, which 404s). */}
         <ShippingDetailsCard ref={addressRef} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} onReady={onRefresh} />
 
+        <TrackOrderLink shipment={shipment} className="cui-o-btn soft sm" />
         {hasCourierDetails ? (
           <div className="cui-r-kv">
             <div><small>Courier</small><b>{shipment.courier_partner || shipment.courier_name || 'Not assigned'}</b></div>
-            <div><small>Tracking ID</small>{shipment.courier_tracking_url ? <a href={shipment.courier_tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_id || 'Tracking link'} ↗</a> : <b>{shipment.tracking_id || 'Pending'}</b>}</div>
+            <div><small>Tracking ID</small>{trackingUrl ? <a href={trackingUrl} target="_blank" rel="noreferrer">{shipment.tracking_id || shipment.tracking_number || 'Tracking link'} ↗</a> : <b>{shipment.tracking_id || shipment.tracking_number || 'Pending'}</b>}</div>
             <div><small>Status</small><b>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</b></div>
             {/* The courier date only exists once the team/courier records it, and "received"
                 only after the creator taps Mark Received — say that, not a bare "Not available". */}

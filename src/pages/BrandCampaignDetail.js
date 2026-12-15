@@ -1,3 +1,4 @@
+import TrackOrderLink from '../components/TrackOrderLink';
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import { openSupportTicket } from '../utils/supportEvents';
 import CreatorProfileLink from '../components/CreatorProfileLink';
@@ -1026,9 +1027,10 @@ export default function BrandCampaignDetail() {
                   <div><small>Status</small><b>{delivered ? 'Delivered' : shipped ? 'Shipped' : 'Not shipped yet'}</b></div>
                   <div><small>Courier</small><b>{ship.courier || '—'}</b></div>
                   <div><small>Ship by</small><b>{ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'}</b></div>
-                  <div><small>Tracking ID</small><b>{ship.tracking_id || '—'}</b></div>
+                  <div><small>Tracking ID</small><b>{ship.tracking_id || ship.tracking_number || '—'}</b></div>
                   {delivered && <div><small>Delivered on</small><b>{fmtDate(rec.received_at || ship.delivered_at)}</b></div>}
                 </div>
+                <TrackOrderLink shipment={ship} className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--mt" />
                 {!delivered && (
                   creatorSelected ? (
                     <button type="button" className="bui-btn bui-btn--ghost bui-btn--sm bui-btn--mt" onClick={() => setShipmentOpen(true)} data-testid="add-shipment-btn">

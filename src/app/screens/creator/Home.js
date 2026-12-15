@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -259,7 +260,7 @@ export default function CreatorAppHome() {
                   <div className="ap-hm-order" key={c.id}>
                     <span className="ap-hm-oimg">{img ? <img src={mediaUrl(img)} alt="" /> : initialOf(brand)}</span>
                     <div className="ap-hm-ot">
-                      <small>{brand} · {inr(orderPrice(c, user?.id))}</small>
+                      <small><BrandProfileLink brandId={brandIdOf(c)} name={brand}>{brand}</BrandProfileLink> · {inr(orderPrice(c, user?.id))}</small>
                       <b>{c.title || 'Active campaign'}</b>
                       {pill ? <span className={`ap-pill${pill.tone ? ` ap-pill--${pill.tone}` : ''}`}>{pill.tone && <CalendarClock size={12} />}{pill.text}</span> : <span className="ap-pill ap-pill--muted">No deadline</span>}
                     </div>
@@ -307,8 +308,8 @@ export default function CreatorAppHome() {
                       return (
                         <article className="ap-bf-inv" key={d.deal_id || c.id}>
                           <div className="ap-bf-inv-h">
-                            <Logo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} />
-                            <div><small>{brand} {countered ? 'is reviewing your counter' : 'invited you'}</small><b>{c.title || 'Untitled brief'}</b></div>
+                            <BrandProfileLink brandId={brandIdOf(d)} name={brand} avatar><Logo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} /></BrandProfileLink>
+                            <div><small><BrandProfileLink brandId={brandIdOf(d)} name={brand}>{brand}</BrandProfileLink> {countered ? 'is reviewing your counter' : 'invited you'}</small><b>{c.title || 'Untitled brief'}</b></div>
                             <span className="ap-bf-inv-amt">{inr(amount)}</span>
                           </div>
                           <div className="ap-bf-inv-f">

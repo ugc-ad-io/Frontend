@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../utils/bidValidation';
 import { DeliveryHint, WordCount } from '../components/ApplyHints';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -391,7 +392,7 @@ export default function CampaignDetails({ embedId, onClose }) {
             <div className="campaign-meta">
               <div className="meta-item">
                 <User size={20} />
-                <span>Posted by {String(campaign.brand_name || campaign.business_name || campaign.company_name || campaign.business_nickname || campaign.brand_handle || 'Brand').replace(/^@+/, '').trim() || 'Brand'}</span>
+                <span>Posted by <BrandProfileLink brandId={user?.role === 'creator' ? brandIdOf(campaign) : null}>{String(campaign.brand_name || campaign.business_name || campaign.company_name || campaign.business_nickname || campaign.brand_handle || 'Brand').replace(/^@+/, '').trim() || 'Brand'}</BrandProfileLink></span>
               </div>
               <div className="meta-item">
                 <IndianRupee size={20} />

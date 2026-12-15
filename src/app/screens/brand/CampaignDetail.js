@@ -1,3 +1,4 @@
+import TrackOrderLink from '../../../components/TrackOrderLink';
 import useBrandCampaignDetail from '../../../utils/useBrandCampaignDetail';
 import { openSupportTicket } from '../../../utils/supportEvents';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
@@ -695,9 +696,10 @@ function CampaignDetail() {
                 <div className="ap-cp-kvs">
                   <Row label="Courier" value={ship.courier || '—'} />
                   <Row label="Ship by" value={ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'} />
-                  <Row label="Tracking ID" value={ship.tracking_id || '—'} />
+                  <Row label="Tracking ID" value={ship.tracking_id || ship.tracking_number || '—'} />
                   {delivered && <Row label="Delivered on" value={fmtDate(rec.received_at || ship.delivered_at)} />}
                 </div>
+                <TrackOrderLink shipment={ship} className="ap-btn ap-btn--ghost ap-btn--block" />
                 {!delivered && (creatorSelected
                   ? <button type="button" className="ap-btn ap-btn--ghost ap-btn--block" data-testid="add-shipment-btn" onClick={() => navigate(`${ROUTES.shipments}?campaign=${encodeURIComponent(id)}`)}><Truck size={16} /> {shipped ? 'Update shipment details' : 'Add shipment details'}</button>
                   : <p className="ap-cp-hint">Select a creator to add shipment details.</p>)}

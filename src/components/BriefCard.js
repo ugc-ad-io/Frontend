@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from './BrandProfileLink';
 import { Bookmark } from 'lucide-react';
 import { timeAgo } from '../utils/normalizeBrief';
 import { Skeleton } from './Skeleton';
@@ -24,9 +25,9 @@ export default function BriefCard({ brief: b, saved, onOpen, onToggleSave, busy 
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}
     >
       <div className="cui-b-card-top">
-        <BriefLogo name={b.brand} src={b.logo} />
+        <BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand} avatar><BriefLogo name={b.brand} src={b.logo} /></BrandProfileLink>
         <div className="cui-b-card-brand">
-          <strong>{b.brand}</strong>
+          <strong><BrandProfileLink brandId={brandIdOf(b.campaign)} name={b.brand}>{b.brand}</BrandProfileLink></strong>
           {b.industryType ? <span>{b.industryType}</span> : null}
         </div>
         <button

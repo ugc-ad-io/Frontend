@@ -32,15 +32,17 @@ test('brand details: required fields block submit; valid form PUTs /profile/busi
   await submit();
   expect(axios.put).not.toHaveBeenCalled();
   expect(container.textContent).toContain('Business name is required.');
+  expect(container.textContent).toContain('Contact person name is required.');
   await act(async () => {
     setVal(container.querySelector('#bp-name'), 'Glow Labs');
+    setVal(container.querySelector('#bp-contact'), ' Priya Shah ');
     setVal(container.querySelector('#bp-web'), 'glowlabs.in');
     setVal(container.querySelector('#bp-phone'), '98765 43210');
     setVal(container.querySelector('#bp-country'), 'India');
   });
   await submit();
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/business'), expect.objectContaining({
-    business_name: 'Glow Labs', website: 'https://glowlabs.in', phone: '+91 98765 43210', country: 'India', business_description: '', product_type: '',
+    business_name: 'Glow Labs', contact_person: 'Priya Shah', website: 'https://glowlabs.in', phone: '+91 98765 43210', country: 'India', business_description: '', product_type: '',
   }));
   expect(mockSetUser).toHaveBeenCalledWith(expect.objectContaining({ profile_completed: true, approval_status: 'pending' }));
   expect(container.querySelector('[data-testid="gate-pending"]')).not.toBeNull();

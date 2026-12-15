@@ -1,3 +1,4 @@
+import TrackOrderLink from '../components/TrackOrderLink';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -653,7 +654,7 @@ const lookupPincode = async (pin) => {
   }
 };
 
-export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip, onClose }) {
+export default function ShipmentTracking({ embedCampaignId, creatorId, onClose }) {
   const [searchParams] = useSearchParams();
   const campaignId = embedCampaignId || searchParams.get('campaign');
   const navigate = useNavigate();
@@ -725,13 +726,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, creatorId]);
 
-  // When opened via the "Ship" action, jump straight to the Ship Product form
-  // (skip the tracking page) — but only if nothing has actually shipped yet.
+  // Every unrequested brand shipment opens the form directly, regardless of
+  // which entry point opened tracking. Existing shipments stay on tracking.
   const autoShipDone = useRef(false);
   useEffect(() => {
     // Wait until BOTH campaign and the shipment lookup have resolved — otherwise
     // the form would flash open for an already-shipped deal (shipment still null).
-    if (!autoShip || autoShipDone.current || loading || !shipmentLoaded || !campaign || !user) return;
+    if (autoShipDone.current || loading || !shipmentLoaded || !campaign || !user) return;
     const isBrand = user.role === 'business' && ownsCampaign(user, campaign);
     const status = String(shipment?.status || '').toLowerCase();
     const alreadyShipped = !!shipment && (
@@ -742,7 +743,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
       autoShipDone.current = true;
       setShowShipModal(true);
     }
-  }, [autoShip, loading, shipmentLoaded, campaign, shipment, user]);
+  }, [loading, shipmentLoaded, campaign, shipment, user]);
 
   const fetchCampaign = async () => {
     try {
@@ -901,7 +902,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
     });
   };
 
-  if (loading) return wrap(
+  if (loading || (campaignId && !shipmentLoaded)) return wrap(
     <div className={`shipment-page ${onClose ? 'is-embed' : ''} ${shell ? 'in-shell' : ''}`} aria-hidden="true">
       <style>{PAGE_CSS}</style>
       <div className="page-header">
@@ -1048,18 +1049,9 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
             deal room — never here. So no address card on this page. */}
 
         {!hasRealShipment ? (
-          <div className="no-shipment cmk-emptystate bui-es">
+          !isBusiness && <div className="no-shipment cmk-emptystate bui-es">
             <span className="cmk-emptystate-ic"><Package size={30} /></span>
-            <p>{isBusiness ? 'Ready to ship - submit your product & pickup details and our team will prepare the shipping label.' : 'No shipment details available yet'}</p>
-            {isBusiness && (
-              <button
-                className="btn-primary ship-cta cmk-emptystate-btn"
-                onClick={() => setShowShipModal(true)}
-                data-testid="ship-product-btn"
-              >
-                <Package size={18} /> Ship Product
-              </button>
-            )}
+            <p>No shipment details available yet</p>
           </div>
         ) : (
           <div className="shipment-details">
@@ -1080,6 +1072,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
                   <span className="label">Tracking Number:</span>
                   <span className="value">{shipment.tracking_number || '-'}</span>
                 </div>
+                <TrackOrderLink shipment={shipment} />
                 {shipment.courier_name && (
                   <div className="detail-item">
                     <span className="label">Courier:</span>
@@ -1180,7 +1173,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
           Portaled to <body> so it's a true full-screen modal (not trapped inside
           the animating PageModal) — fixes off-center jump + background card peek. */}
       {showShipModal && createPortal(
-        <div className="modal-overlay shp-ov ship-portal-overlay" onClick={() => !uploading && setShowShipModal(false)}>
+        <div className="modal-overlay shp-ov ship-portal-overlay" onClick={() => !uploading && goBack()}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h2>Ship Product</h2>
             <p className="ship-help">Enter the product details and your pickup address. Our team will prepare a pre-paid label and dispatch it to the creator. The creator's delivery address is handled securely - you don't need it.</p>
@@ -1256,7 +1249,7 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
               </div>
 
               <div className="modal-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowShipModal(false)} disabled={uploading}>
+                <button type="button" className="btn-secondary" onClick={goBack} disabled={uploading}>
                   Cancel
                 </button>
                 <button type="submit" className="btn-primary" data-testid="submit-ship-btn" disabled={uploading}>

@@ -209,7 +209,7 @@ function RevClip({ src: rawSrc }) {
  * Rich creator profile — banner + avatar + stats + Videos/Details tabs.
  * Fetches /profile/:id. `asPage` renders it inline (no overlay) for the route page.
  */
-function CreatorProfileContent({ id, fallbackName, photo, onClose, onMessage, onBegin, onEdit, asPage = false, editable = false }) {
+export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMessage, onBegin, onEdit, asPage = false, editable = false }) {
   const { user: viewer } = useAuth();
   const navigate = useNavigate();
   const handleClose = () => {

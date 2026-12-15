@@ -4,9 +4,11 @@ import CreatorProfileLink from './CreatorProfileLink';
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
+jest.mock('./CreatorProfileModal', () => ({ CreatorProfileContent: ({ id, onClose }) => <div data-creator-id={id}><button onClick={onClose}>Close profile</button></div> }));
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-test('creator name and avatar navigate to the same profile without activating the parent row', async () => {
+test('creator name and avatar open the same card without activating the parent row', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host);
   const parentClick = jest.fn();
@@ -21,7 +23,10 @@ test('creator name and avatar navigate to the same profile without activating th
     for (const link of links) {
       expect(link.getAttribute('href')).toBe('/dashboard/business/creator/creator%2F1');
       await act(async () => link.click());
-      expect(mockNavigate).toHaveBeenLastCalledWith('/dashboard/business/creator/creator%2F1');
+      expect(document.querySelector('[role=dialog] [data-creator-id]').getAttribute('data-creator-id')).toBe('creator/1');
+      expect(mockNavigate).not.toHaveBeenCalled();
+      await act(async () => document.querySelector('[role=dialog] button').click());
+      expect(document.querySelector('[role=dialog]')).toBeNull();
     }
     expect(links[1].getAttribute('aria-label')).toBe("View Deepali's profile");
     expect(parentClick).not.toHaveBeenCalled();

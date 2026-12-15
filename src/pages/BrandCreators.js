@@ -1,3 +1,4 @@
+import CreatorProfileLink from '../components/CreatorProfileLink';
 import { creatorDeliveryDays } from '../utils/creatorDelivery';
 import CreatorProfileCard from '../components/CreatorProfileCard';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -391,7 +392,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
 
   return (
     <article className="bui-reel"data-clone-start={cloneStart ? 'true' : undefined}>
-      <div className="bui-reel-media" onClickCapture={(e) => { if (!e.target.closest('button')) { e.stopPropagation(); onView(c); } }} onMouseEnter={hasVideo ? hoverPlay : undefined} onMouseLeave={hasVideo ? hoverPause : undefined}>
+      <div className="bui-reel-media" onClickCapture={(e) => { if (!e.target.closest('button, a')) { e.stopPropagation(); onView(c); } }} onMouseEnter={hasVideo ? hoverPlay : undefined} onMouseLeave={hasVideo ? hoverPause : undefined}>
         {videoEl}
         {count > 1 && (
           <div className="bui-reel-bars">
@@ -425,7 +426,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
             <Play size={9} fill="currentColor" />{duration}
           </button>
         )}
-        <button type="button" className="bui-reel-glass" onClick={() => onView(c)}>
+        <CreatorProfileLink creatorId={c.id} name={name} className="bui-reel-glass">
           <span className="bui-reel-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
           <span className="bui-reel-who">
             <span className="bui-reel-name">{name}<CreatorVerifiedBadge creator={c} /></span>
@@ -435,7 +436,7 @@ export function ReelCard({ c, onView, onMessage, onExpand, cloneStart }) {
               {days && <span className="bui-reel-deliv">· {days}-day delivery</span>}
             </span>
           </span>
-        </button>
+        </CreatorProfileLink>
       </div>
       <div className="bui-reel-foot">
         <div className="bui-reel-price">
@@ -497,12 +498,12 @@ export function GigCard({ c, onView, onExpand }) {
         )}
       </div>
 
-      <button type="button" className="bui-gig-who" onClick={() => onView(c)}>
+      <CreatorProfileLink creatorId={c.id} name={name} className="bui-gig-who">
         <span className="bui-gig-ava"><PhotoOrInitial src={assetUrl(c.profile_photo)} initial={initialOf(c)} /></span>
         <span className="bui-gig-name">{name}</span>
         <CreatorVerifiedBadge creator={c} />
         <span className={`bui-lvl bui-lvl--${levelKey}`}>{LEVEL_BADGE[levelKey]}</span>
-      </button>
+      </CreatorProfileLink>
 
       <button type="button" className="bui-gig-title" onClick={() => onView(c)}>{headline}</button>
 

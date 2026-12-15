@@ -1,3 +1,6 @@
+import TrackOrderLink from '../../../components/TrackOrderLink';
+import { getShipmentTrackingUrl } from '../../../utils/shipmentTracking';
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { creatorNetPayable } from '../../../utils/creatorPayment';
 import PrivateBriefResponse from '../../../components/PrivateBriefResponse';
 import uniqueBriefSections from '../../../utils/uniqueBriefSections';
@@ -413,6 +416,7 @@ export default function OrderRoom() {
   const stage = uploadStage(deal);
   const receipt = deal?.receipt || {};
   const shipment = deal?.shipment || {};
+  const trackingUrl = getShipmentTrackingUrl(shipment);
   const received = Boolean(receipt.received_at);
   const countdownH = deal?.deadline_countdown_hours;
   const revVideo = revisionVideoInfo(deal);
@@ -446,7 +450,7 @@ export default function OrderRoom() {
     action: { label: allAttached ? 'Review & send' : 'Upload video', onClick: () => setSheet('deliver'), disabled: !deal?.can_submit_content, icon: Upload },
   };
   else if (primary.type === 'receipt') hero = { eyebrow: 'Product arrived', title: 'Confirm you received it', sub: 'Upload a short unboxing video, then confirm.', action: { label: 'Mark received', onClick: () => setSheet('receipt-ok'), disabled: !deal?.can_mark_received } };
-  else if (primary.type === 'track_shipment') hero = { eyebrow: 'On its way', title: 'Your product is in transit', sub: shipment.expected_delivery_at ? `Expected ${formatDate(shipment.expected_delivery_at)}.` : 'The courier has picked it up.', action: { label: 'Track shipment', onClick: () => window.open(shipment.courier_tracking_url, '_blank', 'noopener,noreferrer'), disabled: primary.disabled } };
+  else if (primary.type === 'track_shipment') hero = { eyebrow: 'On its way', title: 'Your product is in transit', sub: shipment.expected_delivery_at ? `Expected ${formatDate(shipment.expected_delivery_at)}.` : 'The courier has picked it up.', action: { label: 'Track shipment', onClick: () => window.open(trackingUrl, '_blank', 'noopener,noreferrer'), disabled: primary.disabled } };
   else if (primary.type === 'ship_address') hero = { eyebrow: 'Your turn', title: 'Confirm your delivery address', sub: 'The brand ships your product as soon as you confirm where it should go.', action: { label: 'Confirm delivery address', onClick: () => setSheet('address') } };
   else if (primary.type === 'ship_address_done') hero = { eyebrow: 'Waiting on brand', title: 'Address submitted', sub: 'The brand will ship your product soon. We will update this page.' };
   else if (inRevision) hero = null;
@@ -493,11 +497,11 @@ export default function OrderRoom() {
 
         <section className="ap-or-c">
           <div className="ap-or-head">
-            <span className="ap-or-tile" style={{ width: 56, height: 56, borderRadius: 15, background: logo ? '#fff' : bg, color: fg, fontSize: 22 }}>
+            <BrandProfileLink brandId={brandIdOf(deal)} name={brandName} avatar><span className="ap-or-tile" style={{ width: 56, height: 56, borderRadius: 15, background: logo ? '#fff' : bg, color: fg, fontSize: 22 }}>
               {logo ? <img src={assetUrl(logo)} alt={brandName} /> : initial(brandName)}
-            </span>
+            </span></BrandProfileLink>
             <div className="ap-or-grow">
-              <div className="ap-or-by"><span className="ap-or-mini" style={{ background: fg }}>{initial(brandName)}</span><span className="n">{brandName}</span></div>
+              <div className="ap-or-by"><span className="ap-or-mini" style={{ background: fg }}>{initial(brandName)}</span><span className="n"><BrandProfileLink brandId={brandId} name={brandName}>{brandName}</BrandProfileLink></span></div>
               <div className="ttl">{dealTitle(deal)}</div>
               <div className="sub">{inr(escrow.held_amount || escrowAmount(deal))}</div>
             </div>
@@ -670,10 +674,11 @@ export default function OrderRoom() {
                 <button type="button" className={`ap-or-btn ap-or-btn--sm${shipment.creator_address_confirmed ? ' ap-or-btn--soft' : ''}`} style={{ height: 40, padding: '0 14px' }} onClick={() => setSheet('address')}>{shipment.creator_address_confirmed ? 'View' : 'Confirm'}</button>
               </div>
             )}
-            {(shipment.tracking_id || shipment.courier_status || shipment.expected_delivery_at || receipt.received_at) ? (
+            <TrackOrderLink shipment={shipment} className="ap-or-btn ap-or-btn--soft" />
+            {(shipment.tracking_id || shipment.tracking_number || trackingUrl || shipment.courier_status || shipment.expected_delivery_at || receipt.received_at) ? (
               <div className="ap-or-kv">
                 <div><span>Courier</span><span>{shipment.courier_partner || shipment.courier_name || 'Not assigned'}</span></div>
-                <div><span>Tracking ID</span><span>{shipment.courier_tracking_url ? <a href={shipment.courier_tracking_url} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)' }}>{shipment.tracking_id || 'Tracking link'} ↗</a> : (shipment.tracking_id || 'Pending')}</span></div>
+                <div><span>Tracking ID</span><span>{trackingUrl ? <a href={trackingUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)' }}>{shipment.tracking_id || shipment.tracking_number || 'Tracking link'} ↗</a> : (shipment.tracking_id || shipment.tracking_number || 'Pending')}</span></div>
                 <div><span>Status</span><span>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</span></div>
                 <div><span>Expected delivery</span><span>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received ? 'Delivered' : 'Awaiting courier update'}</span></div>
               </div>
@@ -686,7 +691,7 @@ export default function OrderRoom() {
                 </>
               ) : received ? (
                 <div className="ap-or-ok" style={{ margin: 0 }}><CheckCircle size={18} /><span>Product received on {formatDate(receipt.received_at)}. Receipt confirmed.{receipt.unboxing_video_url && <> <a href={assetUrl(receipt.unboxing_video_url)} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)', fontWeight: 600 }}>View unboxing video</a></>}</span></div>
-              ) : (shipment.tracking_id || shipment.courier_status || shipment.expected_delivery_at) ? (
+              ) : (shipment.tracking_id || shipment.tracking_number || trackingUrl || shipment.courier_status || shipment.expected_delivery_at) ? (
                 <>
                   <button type="button" className="ap-or-btn" disabled={!deal.can_mark_received} onClick={() => setSheet('receipt-ok')}>Mark received</button>
                   {!deal.can_mark_received && <p className="ap-or-note" style={{ margin: 0 }}>{['shipped', 'in_transit', 'delivered'].includes(shipment.courier_status) ? 'Waiting for the brand to confirm delivery. This updates automatically.' : 'Waiting for the brand to mark the package shipped.'}</p>}

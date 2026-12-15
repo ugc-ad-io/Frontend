@@ -1,3 +1,4 @@
+import TrackOrderLink from '../../../components/TrackOrderLink';
 import CreatorProfileLink from '../../../components/CreatorProfileLink';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -199,6 +200,7 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
             {ship.label_url ? <div><span>Shipping label</span><a className="ap-link" href={assetUrl(ship.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}
           </div>
+          <TrackOrderLink shipment={ship} className="ap-btn ap-btn--ghost ap-btn--block" />
           {ship.shipment_checklist ? (
             <div className="ap-wk-checklist" aria-label="Shipment checklist">
               {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, l]) => (

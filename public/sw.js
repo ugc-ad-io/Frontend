@@ -14,9 +14,8 @@
  *    anything carrying an Authorization header, Range requests (video seeking) and video/audio.
  *    So no API or auth response is ever stored here.
  *
- * Update flow: bump VERSION to ship a new worker. The new worker installs and WAITS; the page
- * (src/index.js) shows "A new version is available - Refresh". Tapping it posts SKIP_WAITING,
- * the worker activates, old caches are deleted, and the page reloads once.
+ * Update flow: bump VERSION to ship a new worker. It installs quietly and waits until
+ * existing tabs close before activating. No update banner or forced page reload is shown.
  */
 const VERSION = 'v3';
 const SHELL_CACHE = 'ugcad-shell-' + VERSION;

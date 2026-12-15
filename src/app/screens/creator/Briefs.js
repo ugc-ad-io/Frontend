@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { briefCategory, filterBriefs } from '../../../utils/briefFilters';
 import { getSavedBriefs } from '../../../utils/savedBriefs';
 import { useEffect, useMemo, useState } from 'react';
@@ -215,9 +216,9 @@ export default function Briefs({ savedOnly = false }) {
                 return (
                   <article className="ap-bf-inv" key={d.deal_id || c.id}>
                     <div className="ap-bf-inv-h">
-                      <Logo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} />
+                      <BrandProfileLink brandId={brandIdOf(d)} name={brand} avatar><Logo name={brand} src={d?.brand?.logo_url || c.brand_logo_url} /></BrandProfileLink>
                       <div>
-                        <small>{brand} {countered ? 'is reviewing your counter' : 'invited you'} · no bidding</small>
+                        <small><BrandProfileLink brandId={brandIdOf(d)} name={brand}>{brand}</BrandProfileLink> {countered ? 'is reviewing your counter' : 'invited you'} · no bidding</small>
                         <b>{c.title || 'Untitled brief'}</b>
                       </div>
                       <span className="ap-bf-inv-amt">{inr(amount)}</span>

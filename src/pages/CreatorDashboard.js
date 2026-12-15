@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { BidFeeNotice } from '../components/BidGate';
 import { bidDetailsError, DELIVERY_OPTIONS, clipWords } from '../utils/bidValidation';
 import { DeliveryHint, WordCount } from '../components/ApplyHints';
@@ -525,7 +526,7 @@ export default function CreatorDashboard() {
                               {(c.image_url || c.cover_image) ? <img src={mediaUrl(c.image_url || c.cover_image)} alt="" /> : getInitial(brand)}
                             </span>
                             <div className="cui-d-ord-t">
-                              <div className="cui-d-muted cui-d-ord-b"><i style={{ background: badgeColor(brand) }}>{getInitial(brand)}</i>{brand}</div>
+                              <div className="cui-d-muted cui-d-ord-b"><BrandProfileLink brandId={brandIdOf(c)} name={brand}><i style={{ background: badgeColor(brand) }}>{getInitial(brand)}</i>{brand}</BrandProfileLink></div>
                               <b>{c.title || 'Active campaign'}</b>
                             </div>
                           </div>
@@ -697,7 +698,7 @@ function BriefCard({ brief, onOpen }) {
           ? <img className="cui-d-brief-logo" src={mediaUrl(brief.logo)} alt="" />
           : <span className="cui-d-brief-logo" style={{ background: badgeColor(brief.brand) }}>{getInitial(brief.brand)}</span>}
         <div className="cui-d-brief-b">
-          <b>{brief.brand}</b>
+          <b><BrandProfileLink brandId={brandIdOf(c)} name={brief.brand}>{brief.brand}</BrandProfileLink></b>
           <span className="cui-d-muted">{c.industry_type || 'UGC video'}{c.requires_shipment ? ' · Product will be shipped' : ''}</span>
         </div>
         <button type="button" className={`cui-d-save${saved ? ' is-on' : ''}`} aria-label={saved ? 'Remove from saved' : 'Save brief'} aria-pressed={saved} onClick={handleSave}>

@@ -1,3 +1,4 @@
+import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
@@ -167,8 +168,8 @@ export function MyBidsContent({ onCount, query = '' }) {
             return (
               <div key={bid.id || c.id} className="cui-b-trow is-row" onClick={() => openView(item)}>
                 <div className="cui-b-t-brief">
-                  <BriefLogo name={brand} src={c.brand_logo} />
-                  <div><small>{brand}</small><b title={c.title}>{c.title || 'Campaign'}</b></div>
+                  <BrandProfileLink brandId={brandIdOf(c)} name={brand} avatar><BriefLogo name={brand} src={c.brand_logo} /></BrandProfileLink>
+                  <div><small><BrandProfileLink brandId={brandIdOf(c)} name={brand}>{brand}</BrandProfileLink></small><b title={c.title}>{c.title || 'Campaign'}</b></div>
                 </div>
                 <strong className="cui-b-t-bid">{inr(bid.amount || c.budget_max || c.budget)}</strong>
                 <span className="cui-b-t-status"><span className={`cui-b-badge ${meta.tone}`}>{meta.label}</span></span>
@@ -200,10 +201,10 @@ export function MyBidsContent({ onCount, query = '' }) {
           <div className="cui-b-sheet-bg" onClick={() => setSelected(null)}>
             <aside className="cui-b-sheet" role="dialog" aria-modal="true" aria-label="Your bid" onClick={(e) => e.stopPropagation()}>
               <div className="cui-b-sheet-head">
-                <BriefLogo name={brand} src={c.brand_logo} />
+                <BrandProfileLink brandId={brandIdOf(c)} name={brand} avatar><BriefLogo name={brand} src={c.brand_logo} /></BrandProfileLink>
                 <div>
                   <strong>{c.title || 'Campaign'}</strong>
-                  <small>{brand}</small>
+                  <small><BrandProfileLink brandId={brandIdOf(c)} name={brand}>{brand}</BrandProfileLink></small>
                 </div>
                 <button type="button" className="cui-b-x" aria-label="Close" onClick={() => setSelected(null)}><X size={20} /></button>
               </div>

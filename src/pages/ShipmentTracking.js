@@ -203,6 +203,12 @@ const PAGE_CSS = `
           margin: 0 0 12px;
         }
 
+        .details-grid > .detail-card:only-child { grid-column: 1 / -1; }
+        .shipping-label-card p { margin: 0 0 16px; color: var(--shp-muted); font-size: 14px; line-height: 1.55; }
+        .shipment-page .shipping-label-card a { height: auto; min-height: 44px; padding: 12px 18px; text-align: center; text-decoration: none; }
+        .label-waiting { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #eef0ff; color: #4e60e6; font-size: 14px; font-weight: 600; line-height: 1.5; }
+        .label-waiting svg { flex: none; }
+
         .detail-card--row {
           display: flex;
           align-items: center;
@@ -941,10 +947,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
 
   const isBusiness = user?.role === 'business' && ownsCampaign(user, campaign);
   const isCreator = user?.role === 'creator' && isSelectedCreator(campaign, user.id);
+  const shipStatus = String(shipment?.status || '').toLowerCase();
+  const preparingShipment = ['pending', 'requested', 'awaiting_pickup', 'label_generated'].includes(shipStatus);
+  const awaitingLabel = preparingShipment && !shipment?.label_url;
 
   // What-to-do-next guidance based on who is viewing and the shipment status.
   const getNextSteps = () => {
-    const status = shipment?.status;
+    const status = shipStatus;
     if (isCreator) {
       if (status === 'received') {
         return {
@@ -977,13 +986,13 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
           ],
         };
       }
-      if (status === 'requested') {
+      if (preparingShipment) {
         return {
           title: 'What to do next',
           steps: [
-            'Your shipment request has been submitted.',
-            'Our team is preparing your pre-paid shipping label.',
-            'Tracking will appear here once the package is dispatched.',
+            awaitingLabel ? 'The admin will generate your shipping label. Please wait until it is available here.' : 'Your shipping label is ready. Download and print it using the button above.',
+            'Paste the printed shipping label securely on the outside of the product package, with the barcode clearly visible.',
+            'Keep the labelled package ready for courier pickup. Tracking updates will appear here as the courier scans it.',
           ],
         };
       }
@@ -1004,15 +1013,12 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
   // A shipment only counts as "real" once a label/tracking exists or it's actually
   // moving. A stale/empty record (e.g. an old "completed" doc with no tracking) still
   // needs shipping, so the brand should see the "Ship Product" action, not the details.
-  const shipStatus = String(shipment?.status || '').toLowerCase();
   const hasRealShipment = !!shipment && (
     !!shipment.requested ||
     !!shipment.tracking_number ||
     !!shipment.label_url ||
     ['requested', 'awaiting_pickup', 'label_generated', 'shipped', 'in_transit', 'delivered', 'received'].includes(shipStatus)
   );
-  // The brand is still waiting on the platform to generate the label.
-  const awaitingLabel = shipStatus === 'requested' && !shipment?.label_url && !shipment?.tracking_number;
 
   const embedded = !!onClose;
 
@@ -1067,16 +1073,6 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
               </div>
             </div>
 
-            {awaitingLabel && (
-              <div className="await-banner">
-                <ClipboardList size={20} />
-                <div>
-                  <strong>Shipment requested</strong>
-                  <p>Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</p>
-                </div>
-              </div>
-            )}
-
             <div className="details-grid">
               <div className="detail-card">
                 <h3>Tracking Information</h3>
@@ -1096,14 +1092,6 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
                     <span className="value">{new Date(shipment.expected_delivery).toLocaleDateString()}</span>
                   </div>
                 )}
-                {shipment.label_url && isBusiness && (
-                  <div className="detail-item">
-                    <span className="label">Shipping Label:</span>
-                    <a href={resolveMediaUrl(shipment.label_url)} target="_blank" rel="noopener noreferrer" className="link">
-                      Download &amp; print
-                    </a>
-                  </div>
-                )}
                 {shipment.courier_slip && (
                   <div className="detail-item">
                     <span className="label">Courier Slip:</span>
@@ -1114,38 +1102,26 @@ export default function ShipmentTracking({ embedCampaignId, creatorId, autoShip,
                 )}
               </div>
 
-              <div className="detail-card">
-                <h3>Shipment Checklist</h3>
-                <div className="checklist">
-                  <div className="checklist-item">
-                    <input
-                      type="checkbox"
-                      checked={shipment.shipment_checklist?.sealed}
-                      disabled
-                      readOnly
-                    />
-                    <span>Package Sealed</span>
-                  </div>
-                  <div className="checklist-item">
-                    <input
-                      type="checkbox"
-                      checked={shipment.shipment_checklist?.correct_item}
-                      disabled
-                      readOnly
-                    />
-                    <span>Correct Item</span>
-                  </div>
-                  <div className="checklist-item">
-                    <input
-                      type="checkbox"
-                      checked={shipment.shipment_checklist?.working}
-                      disabled
-                      readOnly
-                    />
-                    <span>Working Condition</span>
-                  </div>
+              {isBusiness && (
+                <div className="detail-card shipping-label-card">
+                  <h3>Shipping Label</h3>
+                  {shipment.label_url ? (
+                    <>
+                      <p>Print the label and paste it on the outside of your product package.</p>
+                      <a href={resolveMediaUrl(shipment.label_url)} target="_blank" rel="noopener noreferrer" className="btn-primary" data-testid="download-shipping-label">
+                        Download &amp; print label
+                      </a>
+                    </>
+                  ) : awaitingLabel ? (
+                    <>
+                      <p>The admin will generate your shipping label. It will appear here when ready.</p>
+                      <div className="label-waiting" role="status" data-testid="awaiting-admin-label">
+                        <ClipboardList size={18} /> Waiting for admin to generate label
+                      </div>
+                    </>
+                  ) : <p>No shipping label is available for this shipment.</p>}
                 </div>
-              </div>
+              )}
             </div>
 
             {shipment.unboxing_video && (

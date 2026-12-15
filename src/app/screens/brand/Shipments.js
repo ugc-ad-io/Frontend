@@ -172,7 +172,6 @@ function ShipSheet({ row, onClose, onDone }) {
 }
 
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
-  const labelState = shipmentLabelState(ship);
   const real = hasRealShipment(ship);
   const status = statusOf(ship);
   return (
@@ -194,21 +193,13 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
             <div className="ap-wk-info"><Package size={16} /><span><strong>Shipment requested.</strong> Our team is preparing your pre-paid label. Tracking will appear here once the package is dispatched.</span></div>
           )}
           <div className="ap-wk-kv" style={{ marginTop: 6 }}>
-            <div><span>Status</span><b>{labelState.label}</b></div>
+            <div><span>Status</span><b>{awaitingLabel(ship) ? 'Awaiting label' : String(ship.status || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</b></div>
             <div><span>Tracking number</span><b>{ship.tracking_number || '-'}</b></div>
             {(ship.courier_name || ship.courier) ? <div><span>Courier</span><b>{ship.courier_name || ship.courier}</b></div> : null}
             {ship.expected_delivery ? <div><span>Expected delivery</span><b>{fmtDate(ship.expected_delivery)}</b></div> : null}
-            {labelState.canDownload ? <div><span>Shipping label</span><a className="ap-link" href={assetUrl(ship.label_url)} target="_blank" rel="noopener noreferrer">Download &amp; print</a></div> : null}
             {ship.courier_slip ? <div><span>Courier slip</span><a className="ap-link" href={assetUrl(ship.courier_slip)} target="_blank" rel="noopener noreferrer">View document</a></div> : null}
           </div>
-          {labelState.guidance && <p className="ap-wk-sub">{labelState.guidance}</p>}
-          {ship.shipment_checklist ? (
-            <div className="ap-wk-checklist" aria-label="Shipment checklist">
-              {[['sealed', 'Package sealed'], ['correct_item', 'Correct item'], ['working', 'Working condition']].map(([k, l]) => (
-                <span key={k} className={checklist[k] ? '' : 'is-off'}><Check size={16} /> {l}</span>
-              ))}
-            </div>
-          ) : null}
+          <ShipmentLabel shipment={ship} />
           {ship.unboxing_video ? (
             <div style={{ marginTop: 12 }}>
               <div className="ap-label" style={{ marginBottom: 6 }}>Unboxing video</div>

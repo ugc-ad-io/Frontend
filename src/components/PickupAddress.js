@@ -23,14 +23,17 @@ export default function PickupAddress({ campaignId, creatorId, onChange }) {
     setError('');
     axios.get(`${API}/shipping/address`, { params: { campaign_id: campaignId, creator_id: creatorId } }).then(({ data }) => {
       if (!alive) return;
-      const candidate = [data.address, data.account_address].find(valid) || data.address || data.account_address || EMPTY;
+      const savedAddress = valid(data.address) ? data.address : null;
+      const candidate = savedAddress || { ...EMPTY, ...data.account_address };
       setAddress({ ...EMPTY, ...candidate });
-      setEditing(!valid(candidate));
+      setEditing(!savedAddress);
     }).catch(e => { if (alive) setError(apiErrorMessage(e, 'Could not load pickup address.')); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [campaignId, creatorId, retry]);
-  useEffect(() => { callback.current?.(!loading && !error && valid(address) ? address : null); }, [address, loading, error]);
+  useEffect(() => {
+    callback.current?.(!loading && !error && !editing && valid(address) ? address : null);
+  }, [address, loading, error, editing]);
 
   return <section className="pickup-address" aria-label="Pickup address">
     <div className="pickup-address-head"><strong>Pickup address</strong>

@@ -28,10 +28,14 @@ test('saved pickup is selected without a confirmation step or address POST', asy
   });
   expect(onChange).toHaveBeenLastCalledWith(null);
 });
-test('incomplete saved address falls back to a complete company address', async () => {
+test('company address is prefilled but requires brand confirmation', async () => {
   axios.get.mockResolvedValue({ data: { address: { line1: 'Incomplete' }, account_address: address } });
   const onChange = jest.fn();
   await act(async () => root.render(<PickupAddress campaignId="brief" onChange={onChange} />));
+  expect(onChange).toHaveBeenLastCalledWith(null);
+  expect(host.querySelectorAll('input')).toHaveLength(7);
+  expect(host.querySelectorAll('input')[0].value).toBe(address.full_name);
+  await act(async () => host.querySelector('button').click());
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining(address));
 });
 test('no address opens the fields and keeps shipping unavailable', async () => {

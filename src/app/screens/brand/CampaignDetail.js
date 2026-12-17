@@ -697,8 +697,8 @@ function CampaignDetail() {
                   <span className={`ap-pill ap-pill--${delivered ? 'ok' : shipped ? '' : 'warn'}`}>{shipmentStatus.submitted ? shipmentStatus.label : 'Ready to ship'}</span>
                 </div>
                 <div className="ap-cp-kvs">
-                  <Row label="Courier" value={ship.courier || '—'} />
-                  <Row label="Ship by" value={ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'} />
+                  <Row label="Courier" value={ship.courier_name || ship.courier || '—'} />
+                  <Row label="Ship by" value={campaign.product_shipping_by ? fmtDate(campaign.product_shipping_by) : '—'} />
                   <Row label="Tracking ID" value={ship.tracking_id || ship.tracking_number || '—'} />
                   {delivered && <Row label="Delivered on" value={fmtDate(rec.received_at || ship.delivered_at)} />}
                 </div>

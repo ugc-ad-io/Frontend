@@ -30,6 +30,10 @@ test.each([
 });
 
 
+test('older creator deal notifications open the deal they are about', () => {
+  expect(resolveNotifLink('/creator-dashboard', { campaign_id: 'brief-2' })).toBe('/my-deals?campaign=brief-2');
+});
+
 test('Compare opens the notification campaign and preserves existing query and fragment', () => {
   expect(resolveNotifLink('/dashboard/business/pending-bids?view=all#bids', { campaign_id: 'brief-2' }))
     .toBe('/dashboard/business/pending-bids?view=all&campaign=brief-2#bids');

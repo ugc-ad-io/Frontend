@@ -9,7 +9,7 @@ jest.mock('./SafetyMenu', () => () => null);
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 test('brand name and logo open the public profile above a clickable brief and Escape restores focus', async () => {
-  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/reviews/') ? [] : { business_name: 'Glow Labs', banner: '/uploads/banners/glow.png' } }));
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/reviews/') ? [] : { business_name: 'Glow Labs', banner: '/uploads/banners/glow.png', profile: { social_links: { instagram: 'https://instagram.com/glowlabs', linkedin: '' } } } }));
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host), openBrief = jest.fn(), parentKey = jest.fn();
   try {
@@ -26,6 +26,7 @@ test('brand name and logo open the public profile above a clickable brief and Es
       const dialog = document.querySelector('[role=dialog]');
       expect(dialog.textContent).toContain('Glow Labs');
       expect(dialog.querySelector('.bpc-banner').style.backgroundImage).toContain('/uploads/banners/glow.png');
+      expect([...dialog.querySelectorAll('.bpc-hl-socials a')].map(a => a.href)).toEqual(['https://instagram.com/glowlabs']);
       expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/profile/brand-1'));
       expect(openBrief).not.toHaveBeenCalled();
       await act(async () => dialog.querySelector('button').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));

@@ -25,6 +25,8 @@ export const resolveNotifLink = (link, notification) => {
   const suffix = suffixStart < 0 ? '' : value.slice(suffixStart);
   const campaign = path.match(/^\/(?:dashboard\/business\/campaigns|campaigns)\/([^/]+)(?:\/shortlist)?$/);
   const adminCampaign = path.match(/^\/(?:admin|dashboard\/admin)\/campaigns\/[^/]+$/);
+  // Deal notices used to point at the dashboard; open the deal they are about.
+  if (path === '/creator-dashboard' && notification?.campaign_id) return `/my-deals?campaign=${encodeURIComponent(notification.campaign_id)}`;
   const target = campaign ? `/dashboard/business/campaign/${campaign[1]}`
     : adminCampaign ? '/dashboard/admin/campaigns'
       : LEGACY_LINK_MAP[path] || path;

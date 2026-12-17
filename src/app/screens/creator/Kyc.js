@@ -1,3 +1,4 @@
+import { lookupPincode } from '../../../utils/pincode';
 import { legalNameError, panError, birthDateError } from '../../../utils/kycValidation';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,18 +14,6 @@ const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api
 
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
-
-const lookupPincode = async (pin) => {
-  try {
-    const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-    const data = await response.json();
-    const office = data?.[0]?.PostOffice?.[0];
-    if (!office) return null;
-    return { city: office.District || '', state: office.State || '' };
-  } catch {
-    return null;
-  }
-};
 
 // Whole years from a YYYY-MM-DD date to today (18+ gate).
 
@@ -121,9 +110,9 @@ export default function CreatorKyc() {
     lookupPincode(pin).then((location) => {
       if (!active) return;
       if (!location) { setPinLookup('not-found'); return; }
-      setForm((cur) => ({ ...cur, city: location.city, state: location.state }));
+      setForm((cur) => ({ ...cur, city: location.city || cur.city, state: location.state || cur.state }));
       setPinLookup('found');
-    });
+    }).catch(() => { if (active) setPinLookup('unavailable'); });
     return () => { active = false; };
   }, [form.pincode]);
 
@@ -294,6 +283,7 @@ export default function CreatorKyc() {
                     {pinLookup === 'loading' && <span className="ap-ob-hint">Finding city and state…</span>}
                     {pinLookup === 'found' && <span className="ap-ob-hint">City and state filled automatically.</span>}
                     {pinLookup === 'not-found' && <span className="ap-ob-hint">Pincode not found. Enter city and state manually.</span>}
+                    {pinLookup === 'unavailable' && <span className="ap-ob-hint">City lookup is unavailable right now. Enter city and state manually.</span>}
                   </div>
                   <div className="ap-ob-row2">
                     <div className="ap-ob-f"><label htmlFor="k-city">City</label><input id="k-city" className="ap-ob-in" value={form.city} onChange={(e) => set('city')(e.target.value)} /></div>

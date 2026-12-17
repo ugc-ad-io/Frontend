@@ -1,3 +1,4 @@
+import { lookupPincode } from '../utils/pincode';
 import { legalNameError, panError, birthDateError } from '../utils/kycValidation';
 import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect, useRef } from 'react';
@@ -16,18 +17,6 @@ const API = `${BACKEND_URL}/api`;
 
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
-
-const lookupPincode = async (pin) => {
-  try {
-    const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-    const data = await response.json();
-    const office = data?.[0]?.PostOffice?.[0];
-    if (!office) return null;
-    return { city: office.District || '', state: office.State || '' };
-  } catch {
-    return null;
-  }
-};
 
 // Whole years from a YYYY-MM-DD date to today (for the 18+ gate).
 
@@ -133,11 +122,11 @@ export default function CreatorKYC() {
       }
       setForm((current) => ({
         ...current,
-        city: location.city,
-        state: location.state,
+        city: location.city || current.city,
+        state: location.state || current.state,
       }));
       setPinLookup('found');
-    });
+    }).catch(() => { if (active) setPinLookup('unavailable'); });
     return () => { active = false; };
   }, [form.pincode]);
 
@@ -383,6 +372,7 @@ export default function CreatorKYC() {
                             {pinLookup === 'loading' && <small className="cui-s-k-hint">Finding city and state…</small>}
                             {pinLookup === 'found' && <small className="cui-s-k-hint">City and state filled automatically.</small>}
                             {pinLookup === 'not-found' && <small className="cui-s-k-hint">Pincode not found. Enter city and state manually.</small>}
+                            {pinLookup === 'unavailable' && <small className="cui-s-k-hint">City lookup is unavailable right now. Enter city and state manually.</small>}
                           </>
                         ))}
                         <span />

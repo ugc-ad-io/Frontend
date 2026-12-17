@@ -2,7 +2,7 @@ import { useLiveEffect } from '../lib/liveUpdates';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { X, MessageSquare, Star, Building2, Globe, MapPin, Briefcase } from 'lucide-react';
+import { X, MessageSquare, Star, Building2, Globe, MapPin, Briefcase, Instagram, Linkedin } from 'lucide-react';
 import { brandName } from '../utils/displayName';
 import ReviewModal from './ReviewModal';
 import SafetyMenu from './SafetyMenu';
@@ -87,6 +87,10 @@ export default function BrandProfileCard({ id, fallbackName, onClose, onMessage,
   const banner = assetUrl(data?.banner || p.banner || '');
   const website = p.website || p.website_url || '';
   const websiteHref = website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : '';
+  const socials = [['instagram', 'Instagram', Instagram], ['linkedin', 'LinkedIn', Linkedin]]
+    .map(([key, label, Icon]) => ({ label, Icon, url: String(p.social_links?.[key] || '').trim() }))
+    .filter(({ url }) => url)
+    .map((x) => ({ ...x, href: /^https?:\/\//i.test(x.url) ? x.url : `https://${x.url}` }));
   const industry = p.industry_category || p.industry || '';
   const city = p.city || p.location || '';
   const country = p.country || '';
@@ -156,6 +160,16 @@ export default function BrandProfileCard({ id, fallbackName, onClose, onMessage,
                 ? <a className="bpc-hl-link" href={websiteHref} target="_blank" rel="noreferrer"><Globe size={13} /> Visit</a>
                 : <strong>-</strong>}
             </div>
+            {socials.length > 0 && (
+              <div className="bpc-hl">
+                <label>Social media</label>
+                <div className="bpc-hl-socials">
+                  {socials.map(({ label, Icon, href }) => (
+                    <a key={label} className="bpc-hl-link" href={href} target="_blank" rel="noopener noreferrer"><Icon size={13} /> {label}</a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -260,11 +274,12 @@ export default function BrandProfileCard({ id, fallbackName, onClose, onMessage,
         .bpc-stat-rating strong{margin:0 2px}
         .bpc-stat-rating strong.is-unrated{font-size:13px;font-weight:600}
         .bpc-badge{height:24px;padding:0 10px;border-radius:999px;background:#E6E8FF;color:#4E60E6!important;font-size:12px!important;font-weight:700!important}
-        .bpc-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px;padding:14px 16px;border-radius:14px;background:#F3F3FF}
+        .bpc-highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:18px;padding:14px 16px;border-radius:14px;background:#F3F3FF}
         .bpc-hl{min-width:0}
         .bpc-hl label{display:block;color:#6E6E96;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
         .bpc-hl strong{display:block;color:#07074E;font-size:15px;font-weight:700;margin-top:3px;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .bpc-hl-link{display:inline-flex;align-items:center;gap:5px;margin-top:4px;color:#4E60E6;font-size:14.5px;font-weight:700;text-decoration:none}
+        .bpc-hl-socials{display:flex;flex-wrap:wrap;gap:0 14px}
         .bpc-hl-link:hover{text-decoration:underline}
         .bpc-tabs{display:flex;gap:28px;border-bottom:1px solid #EDEDF6;margin-top:6px;padding:0 28px;background:#fff}
         .bpc-tabs button{background:none;border:none;padding:0;height:46px;font-size:15px;font-weight:500;color:#6E6E96;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px}

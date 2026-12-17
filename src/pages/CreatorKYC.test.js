@@ -24,3 +24,28 @@ test.each(['not_submitted', 'pending', 'verified', 'rejected'])('KYC page render
     host.remove();
   }
 });
+
+test.each([
+  ['found', () => Promise.resolve({ data: { city: 'Thane', state: 'Maharashtra' } }), 'filled automatically', 'Thane'],
+  ['unknown', () => Promise.reject({ response: { status: 404 } }), 'Pincode not found', ''],
+  ['lookup down', () => Promise.reject({ response: { status: 503 } }), 'lookup is unavailable', ''],
+])('pincode lookup: %s', async (_, reply, hint, city) => {
+  axios.get.mockImplementation(url => (url.includes('/pincode/400701') ? reply()
+    : Promise.resolve({ data: url.endsWith('/kyc/me') ? { status: 'not_submitted' } : url.includes('unread-count') ? { count: 0 } : [] })));
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => { root.render(<CreatorKYC />); });
+    const pin = host.querySelector('input[placeholder="6 digits"]');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '400701');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(host.textContent).toContain(hint);
+    if (city) expect([...host.querySelectorAll('input')].some(i => i.value === city)).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

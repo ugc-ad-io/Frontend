@@ -1366,7 +1366,9 @@ const PostABrief = forwardRef(function PostABrief({ embeddedCreatorId = null, on
                   min="1"
                   disabled={Boolean(privateCreatorId)}
                   value={privateCreatorId ? 1 : form.creatorsWanted}
-                  onChange={e => set('creatorsWanted', Math.max(1, Number(e.target.value) || 1))}
+                  onKeyDown={blockNonDigitKey}
+                  onChange={e => set('creatorsWanted', digitsOnly(e.target.value))}
+                  onBlur={() => set('creatorsWanted', creatorsCount)}
                 />
               </Field>
             </div>

@@ -64,6 +64,22 @@ describe('Post a campaign - single page', () => {
     } finally { await done(); }
   });
 
+  test('the creators number can be cleared and retyped; leaving it empty falls back to 1', async () => {
+    const PostABrief = require('./PostABrief').default;
+    const { host, done } = await mount(<PostABrief />);
+    try {
+      const field = host.querySelector('input[type="number"][min="1"]:not([max])');
+      await setValue(field, '');
+      expect(field.value).toBe('');
+      await setValue(field, '2');
+      expect(field.value).toBe('2');
+      expect(host.textContent).toContain('The budget for all 2 creators');
+      await setValue(field, '');
+      await act(async () => field.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+      expect(field.value).toBe('1');
+    } finally { await done(); }
+  });
+
   test('a complete brief publishes with the selected audience and languages', async () => {
     const PostABrief = require('./PostABrief').default;
     const { host, done } = await mount(<PostABrief />);

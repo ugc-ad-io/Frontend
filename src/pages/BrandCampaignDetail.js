@@ -702,7 +702,9 @@ export default function BrandCampaignDetail() {
   // panel — progress, profile, chat, work review, review — for that creator.
   // Shared between the Overview creator card and the Work Review tab, so both
   // places let the brand pick whose deal they're looking at.
-  const CreatorTabs = () => (
+  // An element, not an inner component: a component defined here would remount on every
+  // refresh and close the profile card the brand just opened from it.
+  const creatorTabs = creators.length > 1 && (
     <div className="bcd-cre-tabs" role="tablist">
       {creators.map((c) => {
         const nm = creatorFirstName(c) || 'Creator';
@@ -714,7 +716,7 @@ export default function BrandCampaignDetail() {
           >
             <CreatorProfileLink creatorId={c.id} name={nm} avatar><span className="bcd-cre-tab-ava"><CreatorPhoto creator={c} name={nm} /></span></CreatorProfileLink>
             <CreatorProfileLink creatorId={c.id}>{nm.replace(/^@+/, '')}</CreatorProfileLink>
-            <button type="button" role="tab" aria-selected={on} className="bui-linkbtn" aria-label={`View work with ${nm}`} onClick={() => setActiveCreatorId(c.id)} data-testid={`creator-tab-${c.id}`}>View work</button>
+            <button type="button" role="tab" aria-selected={on} className="bui-linkbtn" aria-label={`View work with ${nm}`} onClick={() => { setActiveCreatorId(c.id); setTab('work'); }} data-testid={`creator-tab-${c.id}`}>View work</button>
           </div>
         );
       })}
@@ -808,7 +810,7 @@ export default function BrandCampaignDetail() {
             {/* Multi-creator: pick whose submission to review — without this the
                 tab just showed whichever creator was last active on Overview, with
                 no way to tell (or change) whose work you were looking at. */}
-            {creators.length > 1 && <CreatorTabs />}
+            {creatorTabs}
           {ws ? (
             <div className="bwr-list">
               {(() => {
@@ -1005,8 +1007,8 @@ export default function BrandCampaignDetail() {
                 </div>
                 <div className="bui-kv4">
                   <div><small>Status</small><b>{shipmentStatus.label}</b></div>
-                  <div><small>Courier</small><b>{ship.courier || '—'}</b></div>
-                  <div><small>Ship by</small><b>{ship.ship_by || campaign.ship_by ? fmtDate(ship.ship_by || campaign.ship_by) : '—'}</b></div>
+                  <div><small>Courier</small><b>{ship.courier_name || ship.courier || '—'}</b></div>
+                  <div><small>Ship by</small><b>{campaign.product_shipping_by ? fmtDate(campaign.product_shipping_by) : '—'}</b></div>
                   <div><small>Tracking ID</small><b>{ship.tracking_id || ship.tracking_number || '—'}</b></div>
                   {delivered && <div><small>Delivered on</small><b>{fmtDate(rec.received_at || ship.delivered_at)}</b></div>}
                 </div>
@@ -1040,7 +1042,7 @@ export default function BrandCampaignDetail() {
                 <h2 className="bui-panel-t">{creators.length > 1 ? 'Hired creators' : 'Hired creator'}</h2>
                 {creators.length > 1 && <span className="bui-panel-aside">{creators.findIndex((c) => String(c.id) === String(activeCreatorId)) + 1} of {creators.length}</span>}
               </div>
-              {creators.length > 1 && <CreatorTabs />}
+              {creatorTabs}
               {creator ? (
                 <>
                   <div className="bui-hired">

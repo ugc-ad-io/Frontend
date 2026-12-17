@@ -171,3 +171,21 @@ describe('Campaign detail for a draft', () => {
     } finally { await done(); }
   });
 });
+
+test('shipping shows the courier and ship-by date, and View work opens that creator\'s work', async () => {
+  const campaign = { ...base, status: 'in_progress', requires_shipment: true, product_shipping_by: '2026-12-17',
+    selected_creator: 'c1', selected_creators: ['c1', 'c2'], hired_creators: [{ id: 'c1', name: 'Srishti' }, { id: 'c2', name: 'Soumya' }] };
+  const deal = (id) => ({ deal_id: id, campaign: { id: 'camp1' }, creator: { id }, can_use_shipping: true,
+    shipment: { courier_status: 'awaiting_pickup', courier_name: 'Delhivery', tracking_id: '5323', label_url: '/label.pdf' } });
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/campaigns/camp1') ? campaign
+    : url.includes('/deals/business') ? [deal('c1'), deal('c2')] : url.includes('/profile/') ? {} : [] }));
+  const Detail = require('./BrandCampaignDetail').default;
+  const { host, done } = await mount(<Detail />);
+  try {
+    expect(host.textContent).toContain('CourierDelhivery');
+    expect(host.textContent).toContain('Ship byDec 17, 2026');
+    await act(async () => host.querySelector('[data-testid="creator-tab-c2"]').click());
+    expect(host.querySelector('[aria-label="Campaign sections"] [aria-selected="true"]').textContent).toContain('Work review');
+    expect(host.querySelector('[data-testid="creator-tab-c2"]').getAttribute('aria-selected')).toBe('true');
+  } finally { await done(); }
+});

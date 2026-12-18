@@ -121,6 +121,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   if (!['creator', 'brand'].includes(status.my_role)) return null;
 
   const dispatched = ['shipped', 'in_transit', 'delivered', 'received'].includes(status.shipment_status);
+  const arrived = ['delivered', 'received'].includes(status.shipment_status);
   const addressLabel = isCreator ? 'delivery' : 'pickup';
   const saved = status.address;                      // last confirmed delivery address
   const account = status.account_address;            // address on the account (KYC / signup)
@@ -197,7 +198,9 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
               <button type="button" className="sdc-edit" onClick={() => { setForm({ ...EMPTY, ...saved }); setEditing(true); }}>Change address</button>
             )}
             {status.both_ready && (
-              <p className="sdc-note"><ShieldCheck size={13} /> Both addresses are in. Our team will generate the label and ship - you'll get tracking here.</p>
+              <p className="sdc-note"><ShieldCheck size={13} /> {arrived ? 'The product has been delivered.'
+                : dispatched ? 'The product has been shipped and is on its way.'
+                : "Both addresses are in. Our team will generate the label and ship - you'll get tracking here."}</p>
             )}
             {!theirs && (
               <p className="sdc-note"><Clock size={13} /> Waiting on the {otherLabel.toLowerCase()} to confirm their address.</p>

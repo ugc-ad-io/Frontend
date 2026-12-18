@@ -27,6 +27,17 @@ test('a booked label is not shown as dispatched before courier pickup', async ()
   expect(host.textContent).not.toContain('Change address');
 });
 
+test.each([
+  ['awaiting_pickup', "you'll get tracking here"],
+  ['in_transit', 'shipped and is on its way'],
+  ['delivered', 'has been delivered'],
+])('the note follows the shipment: %s', async (shipment_status, text) => {
+  axios.get.mockResolvedValue({ data: { ...pending, my_role: 'creator', brand_confirmed: true, creator_confirmed: true, both_ready: true, address_locked: true, shipment_status } });
+  await render();
+  expect(host.querySelector('.sdc-note').textContent).toContain(text);
+  if (shipment_status !== 'awaiting_pickup') expect(host.textContent).not.toContain("you'll get tracking here");
+});
+
 test('second creator offers saved pickup and confirms the selected creator only', async () => {
   await render();
   expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/shipping/address'), { params: { campaign_id: 'brief', creator_id: 'second' } });

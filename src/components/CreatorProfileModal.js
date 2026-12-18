@@ -395,6 +395,7 @@ export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMess
 
   const onPickBanner = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
+    e.target.value = '';   // so picking the same file again still fires
     if (file.size > 5 * 1024 * 1024) { toast.error('Image too large. Maximum 5MB.'); return; }
     setBusy('banner');
     try {
@@ -412,7 +413,7 @@ export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMess
       const detail = err?.response?.data?.detail || err?.response?.data?.message || err?.message;
       toast.error(`Banner failed${status ? ` (${status})` : ''}: ${detail || 'unknown error'}`);
     } finally {
-      setBusy(''); if (bannerRef.current) bannerRef.current.value = '';
+      setBusy('');
     }
   };
 

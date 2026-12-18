@@ -669,7 +669,7 @@ export default function OrderRoom() {
                 <span className="ico"><Package size={20} /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="t">{shipment.creator_address_confirmed ? 'Delivery address confirmed' : 'Delivery address needed'}</div>
-                  <div className="s">{shipment.creator_address_confirmed ? 'The team ships it once the brand is ready.' : 'The brand ships as soon as you confirm.'}</div>
+                  <div className="s">{shipment.courier_status === 'delivered' ? 'The product has been delivered.' : ['shipped', 'in_transit'].includes(shipment.courier_status) ? 'The product has been shipped and is on its way.' : shipment.creator_address_confirmed ? 'The team ships it once the brand is ready.' : 'The brand ships as soon as you confirm.'}</div>
                 </div>
                 <button type="button" className={`ap-or-btn ap-or-btn--sm${shipment.creator_address_confirmed ? ' ap-or-btn--soft' : ''}`} style={{ height: 40, padding: '0 14px' }} onClick={() => setSheet('address')}>{shipment.creator_address_confirmed ? 'View' : 'Confirm'}</button>
               </div>
@@ -680,7 +680,7 @@ export default function OrderRoom() {
                 <div><span>Courier</span><span>{shipment.courier_partner || shipment.courier_name || 'Not assigned'}</span></div>
                 <div><span>Tracking ID</span><span>{trackingUrl ? <a href={trackingUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)' }}>{shipment.tracking_id || shipment.tracking_number || 'Tracking link'} ↗</a> : (shipment.tracking_id || shipment.tracking_number || 'Pending')}</span></div>
                 <div><span>Status</span><span>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</span></div>
-                <div><span>Expected delivery</span><span>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received ? 'Delivered' : 'Awaiting courier update'}</span></div>
+                <div><span>Expected delivery</span><span>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received || shipment.courier_status === 'delivered' ? 'Delivered' : 'Awaiting courier update'}</span></div>
               </div>
             ) : null}
             <div className="ap-or-stack">

@@ -4,7 +4,7 @@ import axios from 'axios';
 import CreatorProfileModal from './CreatorProfileModal';
 import { publishLiveUpdate } from '../lib/liveUpdates';
 
-jest.mock('axios', () => ({ get: jest.fn(), put: jest.fn() }));
+jest.mock('axios', () => ({ get: jest.fn(), put: jest.fn(), post: jest.fn() }));
 jest.mock('../App', () => ({ useAuth: () => ({ user: { id: 'creator', role: 'creator' } }) }));
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }));
 jest.mock('../utils/upload', () => ({ uploadMedia: jest.fn() }));
@@ -45,6 +45,21 @@ test('one save retains edits in multiple sections across a background profile re
   expect(host.querySelector('.cpm-tabs').textContent).toContain('Reviews');
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/creator'),
     expect.objectContaining({ fullName: 'New Name', address: 'New Address', delivery_days: 7 }));
+});
+
+test('Change banner opens the picker and shows each newly uploaded banner', async () => {
+  await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
+  const input = host.querySelector('.cpm-banner input[type="file"]');
+  input.click = jest.fn();
+  await act(async () => button('Change banner').click());
+  expect(input.click).toHaveBeenCalledTimes(1);
+  for (const url of ['https://media/banner_1.png', 'https://media/banner_2.png']) {
+    axios.post.mockResolvedValueOnce({ data: { banner: url } });
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'same.png', { type: 'image/png' })] });
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(axios.post).toHaveBeenLastCalledWith(expect.stringContaining('/profile/upload-banner'), expect.any(FormData), expect.any(Object));
+    expect(host.querySelector('.cpm-banner').style.backgroundImage).toContain(url);
+  }
 });
 
 test('cancel discards draft edits when the editor is reopened', async () => {

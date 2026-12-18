@@ -1312,7 +1312,7 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
             <div><small>Status</small><b>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</b></div>
             {/* The courier date only exists once the team/courier records it, and "received"
                 only after the creator taps Mark Received — say that, not a bare "Not available". */}
-            <div><small>Expected delivery</small><b>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received ? 'Delivered' : 'Awaiting courier update'}</b></div>
+            <div><small>Expected delivery</small><b>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received || shipment.courier_status === 'delivered' ? 'Delivered' : 'Awaiting courier update'}</b></div>
           </div>
         ) : damaged ? (
           <div className="cui-r-note warn">Product issue has been reported. Shipping and content work is paused until admin resolution.</div>

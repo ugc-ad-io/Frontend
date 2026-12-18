@@ -315,7 +315,7 @@ function AddressBody({ campaignId, onClose, onSaved }) {
             <div><strong>{saved.full_name} · {saved.phone}</strong><span>{oneLine(saved)}</span></div>
           </div>
           {!dispatched && <button type="button" className="ap-or-btn ap-or-btn--ghost ap-or-btn--block" onClick={() => { setForm({ ...EMPTY_ADDR, ...saved }); setEditing(true); }}>Edit address</button>}
-          {status.both_ready && <p className="ap-or-sheet-note"><ShieldCheck size={13} style={{ verticalAlign: -2 }} /> Both addresses are in. The team ships it and you will get tracking here.</p>}
+          {status.both_ready && <p className="ap-or-sheet-note"><ShieldCheck size={13} style={{ verticalAlign: -2 }} /> {['delivered', 'received'].includes(status.shipment_status) ? 'The product has been delivered.' : dispatched ? 'The product has been shipped and is on its way.' : 'Both addresses are in. The team ships it and you will get tracking here.'}</p>}
           {!status.brand_confirmed && <p className="ap-or-sheet-note"><Clock size={13} style={{ verticalAlign: -2 }} /> Waiting on the brand to confirm their address.</p>}
         </>
       )}

@@ -75,6 +75,7 @@
 .ap-pf-rv-foot small{font-size:12px;color:var(--ap-muted)}
 .ap-pf-rv-clip{position:relative;flex:none;width:44px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:#e6e6f2;cursor:pointer}
 .ap-pf-rv-clip video{width:100%;height:100%;object-fit:cover;display:block}
+.ap-pf-rv-clip i{position:absolute;inset:0;z-index:1;pointer-events:none;background-image:var(--ugc-wm);background-size:96px 60px}
 .ap-pf-rv-clip span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.25)}
 .ap-pf-more{min-height:44px;padding:0 2px}
 

@@ -97,8 +97,8 @@ function Review({ rv, reviewers, revCampaigns, fallbackUrl, onClip }) {
       <div className="ap-pf-rv-foot">
         <small>{[cat, price, d ? `${d} day${Number(d) > 1 ? 's' : ''}` : '', relTime(rv.created_at)].filter(Boolean).join(' · ')}</small>
         {clip && isVid(clip) && (
-          <button type="button" className="ap-pf-rv-clip" aria-label="Play delivered clip" onClick={() => onClip(clip)}>
-            <video src={`${mediaUrl(clip)}#t=0.5`} muted playsInline preload="metadata" /><span><Play size={12} fill="currentColor" /></span>
+          <button type="button" className="ap-pf-rv-clip" aria-label="Play delivered clip" onClick={() => onClip(clip)} onContextMenu={(e) => e.preventDefault()}>
+            <video src={`${mediaUrl(clip)}#t=0.5`} muted playsInline preload="metadata" /><i aria-hidden="true" /><span><Play size={12} fill="currentColor" /></span>
           </button>
         )}
       </div>

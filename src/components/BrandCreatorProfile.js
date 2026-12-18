@@ -69,8 +69,17 @@ const Stars = ({ n = 0, className = '' }) => (
 
 // Watermarked full-size player used by the video lightbox and review clips.
 const Watermark = () => (
-  <div className="bui-pf-wm" aria-hidden="true"><img src="/watermark.jpeg" alt="" /><span>UGCAD.io</span></div>
+  <>
+    <i className="bui-pf-wmtile" aria-hidden="true" />
+    <div className="bui-pf-wm" aria-hidden="true"><img src="/watermark.jpeg" alt="" /><span>UGCAD.io</span></div>
+  </>
 );
+// No download, and no full screen / pop-out: the browser shows the bare video there, without the watermark.
+const PROTECTED = {
+  controlsList: 'nodownload nofullscreen noremoteplayback',
+  disablePictureInPicture: true,
+  onContextMenu: (e) => e.preventDefault(),
+};
 
 function VideoTile({ v, onOpen }) {
   const ref = useRef(null);
@@ -122,7 +131,7 @@ function Lightbox({ vids, index, name, onIndex, onClose, onBrief }) {
       <div className="bui-pf-lb-in" role="dialog" aria-modal="true" aria-label={`${v.brand || name} video`} onClick={(e) => e.stopPropagation()}>
         <div className="bui-pf-lb-media">
           {isVideo(v.url)
-            ? <video key={src} src={src} controls autoPlay playsInline />
+            ? <video key={src} src={src} controls autoPlay playsInline {...PROTECTED} />
             : <img src={src} alt="" />}
           <Watermark />
         </div>
@@ -148,15 +157,16 @@ function RevClip({ src: rawSrc }) {
   const src = mediaUrl(rawSrc);
   return (
     <>
-      <button type="button" className="bui-pf-rev-clip" onClick={() => setOpen(true)} aria-label="Play delivered clip">
+      <button type="button" className="bui-pf-rev-clip" onClick={() => setOpen(true)} onContextMenu={PROTECTED.onContextMenu} aria-label="Play delivered clip">
         <video src={`${src}#t=0.5`} muted playsInline preload="metadata" />
+        <i className="bui-pf-wmtile" aria-hidden="true" />
         <span><Play size={12} fill="currentColor" /></span>
       </button>
       {open && createPortal(
         <div className="bui-pf-lb" onClick={() => setOpen(false)}>
           <div className="bui-pf-lb-in bui-pf-lb-in--solo" onClick={(e) => e.stopPropagation()}>
             <div className="bui-pf-lb-media">
-              <video src={src} controls autoPlay playsInline />
+              <video src={src} controls autoPlay playsInline {...PROTECTED} />
               <Watermark />
             </div>
             <button type="button" className="bui-pf-lb-x bui-pf-lb-x--float" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>

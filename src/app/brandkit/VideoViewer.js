@@ -34,9 +34,14 @@ export default function VideoViewer({ items, index = 0, onIndex, onClose, onBrie
       <div className="ap-vv-stage">
         {it.image
           ? <img src={it.src} alt="" />
-          : <video key={it.src} src={it.src} controls autoPlay playsInline />}
+          : <video key={it.src} src={it.src} controls autoPlay playsInline
+              // Full screen and pop-out show the bare video, so a watermarked one offers neither.
+              {...(it.watermark && { controlsList: 'nodownload nofullscreen noremoteplayback', disablePictureInPicture: true, onContextMenu: (e) => e.preventDefault() })} />}
         {it.watermark && (
-          <div className="ap-vv-wm" aria-hidden="true"><img src={`${process.env.PUBLIC_URL || ''}/watermark.jpeg`} alt="" /><span>UGCAD.io</span></div>
+          <>
+            <i className="ap-vv-wmtile" aria-hidden="true" />
+            <div className="ap-vv-wm" aria-hidden="true"><img src={`${process.env.PUBLIC_URL || ''}/watermark.jpeg`} alt="" /><span>UGCAD.io</span></div>
+          </>
         )}
         {n > 1 && (
           <>

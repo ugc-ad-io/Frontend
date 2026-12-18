@@ -1,3 +1,4 @@
+import { typedPhone } from '../utils/inputValidators';
 import { creatorDeliveryDays } from '../utils/creatorDelivery';
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../utils/useSetupDraft';
 import { instagramError } from '../utils/instagram';
@@ -209,7 +210,7 @@ export default function CreatorProfileSetup() {
   const checks = {
     profilePicture: !!data.profilePicture,
     name: data.name.trim() !== '',
-    phone: !['google', 'apple'].includes(user?.auth_provider) || /^\d{10,15}$/.test(data.phone.replace(/\D/g, '')),
+    phone: !['google', 'apple'].includes(user?.auth_provider) || /^[1-9]\d{9,14}$/.test(data.phone.replace(/\D/g, '')),
     contactEmail: user?.auth_provider !== 'apple' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim()),
     contentStyles: data.contentStyles.length > 0,
     contentCategories: data.contentCategories.length > 0,
@@ -400,7 +401,7 @@ export default function CreatorProfileSetup() {
                         {err('profilePicture') && <span className="cui-s-err">A profile photo is required</span>}
                       </div>
 
-                      {['google', 'apple'].includes(user?.auth_provider) && <div className="cui-s-field"><label htmlFor="social-phone">Mobile number</label><div className={`cui-s-inp${err('phone') ? ' is-error' : ''}`}><input id="social-phone" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Mobile number" /></div>{err('phone') && <span className="cui-s-err">Enter a valid mobile number</span>}</div>}
+                      {['google', 'apple'].includes(user?.auth_provider) && <div className="cui-s-field"><label htmlFor="social-phone">Mobile number</label><div className={`cui-s-inp${err('phone') ? ' is-error' : ''}`}><input id="social-phone" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', typedPhone(e.target.value))} placeholder="Mobile number" /></div>{err('phone') && <span className="cui-s-err">Enter a valid mobile number</span>}</div>}
                       {user?.auth_provider === 'apple' && <div className="cui-s-field"><label htmlFor="social-email">Contact email</label><div className={`cui-s-inp${err('contactEmail') ? ' is-error' : ''}`}><input id="social-email" type="email" value={data.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} placeholder="Email address" /></div>{err('contactEmail') && <span className="cui-s-err">Enter a valid email address</span>}</div>}
                       <div className="cui-s-field">
                         <label className="cui-s-pick">

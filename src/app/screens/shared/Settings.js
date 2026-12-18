@@ -1,3 +1,4 @@
+import { typedPhone } from '../../../utils/inputValidators';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -389,7 +390,7 @@ export default function Settings() {
         ) : (
           <input
             id={id} type={opts.type || 'text'} inputMode={opts.numeric ? 'numeric' : undefined} placeholder={opts.placeholder} value={obj[key] || ''}
-            onChange={(e) => set((c) => ({ ...c, [key]: opts.numeric ? e.target.value.replace(/[^0-9]/g, '') : e.target.value }))}
+            onChange={(e) => set((c) => ({ ...c, [key]: opts.clean ? opts.clean(e.target.value) : opts.numeric ? e.target.value.replace(/[^0-9]/g, '') : e.target.value }))}
           />
         )}
       </span>
@@ -459,7 +460,7 @@ export default function Settings() {
         {brandField('bs-name', 'Brand name', 'brand_name', setBrandProfile, brandProfile)}
         {brandField('bs-contact', 'Contact person', 'contact_person', setBrandProfile, brandProfile)}
         {brandField('bs-email', 'Work email', 'work_email', setBrandProfile, brandProfile, { type: 'email' })}
-        {brandField('bs-phone', 'Phone number', 'phone_number', setBrandProfile, brandProfile, { numeric: true, placeholder: '9876543210' })}
+        {brandField('bs-phone', 'Phone number', 'phone_number', setBrandProfile, brandProfile, { type: 'tel', clean: typedPhone, placeholder: '9876543210' })}
         {brandField('bs-web', 'Website URL', 'website_url', setBrandProfile, brandProfile, { placeholder: 'https://yourbrand.com' })}
         <button type="button" className="ap-set-save" onClick={saveBrandProfile} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
       </div>) },

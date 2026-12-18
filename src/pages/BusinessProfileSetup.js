@@ -1,3 +1,4 @@
+import { normalisePhone, phoneValid } from '../utils/inputValidators';
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../utils/useSetupDraft';
 import AccountEmailChange from '../components/AccountEmailChange';
 import { instagramHandle, instagramError } from '../utils/instagram';
@@ -103,7 +104,7 @@ export default function BusinessProfileSetup() {
           contactPerson: pr.contact_person || f.contactPerson || '',
           website: pr.website || f.website,
           instagram: instagramHandle((pr.social_links || {}).instagram) || f.instagram,
-          phone: barePhone || f.phone,
+          phone: normalisePhone(barePhone, matchedDial?.code || '+91') || f.phone,
           country: pr.country || f.country,
           industry: industry ? (knownIndustry ? industry : 'Other') : f.industry,
           customIndustry: industry && !knownIndustry ? industry : f.customIndustry,
@@ -150,7 +151,7 @@ export default function BusinessProfileSetup() {
       ? 'Website is required'
       : (!URL_RE.test(form.website.trim()) ? 'Enter a valid website URL.' : ''),
     instagram: instagramError(form.instagram),
-    phone: !form.phone.trim() ? 'Phone number is required' : '',
+    phone: !form.phone.trim() ? 'Phone number is required' : !phoneValid(form.phone, dial.code) ? 'Enter a valid mobile number, without a 0 in front' : '',
     country: !form.country ? 'Country is required.' : '',
   };
   const err = (field) => (submitted ? errors[field] : '');
@@ -349,7 +350,7 @@ export default function BusinessProfileSetup() {
                 className={inputCls('phone')}
                 placeholder="98765 43210"
                 value={form.phone}
-                onChange={(e) => set('phone', e.target.value.replace(/[^\d\s-]/g, ''))}
+                onChange={(e) => set('phone', normalisePhone(e.target.value, dial.code))}
               />
               <Err f="phone" />
             </div>

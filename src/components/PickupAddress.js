@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { apiErrorMessage } from '../utils/apiError';
 import './PickupAddress.css';
-import { indianPhone } from '../utils/inputValidators';
+import { indianPhone, phoneValid } from '../utils/inputValidators';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 const EMPTY = { full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '', country: 'India' };
 const FIELDS = [['full_name', 'Full name'], ['phone', 'Phone'], ['line1', 'Address line 1'], ['line2', 'Address line 2 (optional)'], ['city', 'City'], ['state', 'State'], ['pincode', 'Pincode']];
 const valid = address => ['full_name', 'phone', 'line1', 'city', 'state', 'pincode'].every(key => String(address?.[key] || '').trim())
-  && /^\d{10}$/.test(String(address?.phone || '')) && /^\d{6}$/.test(String(address?.pincode || ''));
+  && phoneValid(address?.phone, '+91') && /^\d{6}$/.test(String(address?.pincode || ''));
 
 export default function PickupAddress({ campaignId, creatorId, onChange }) {
   const [address, setAddress] = useState(EMPTY);

@@ -148,7 +148,7 @@ export default function AdminSales() {
     } catch (error) { toast.error('Could not copy the code. Please try again.'); }
   };
   const open = (type, values = {}) => { setForm({ ...values, request_id: requestId() }); setDialog(type); };
-  const input = (key) => ({ value: form[key] ?? '', onChange: e => setForm(f => ({ ...f, [key]: e.target.value })) });
+  const input = (key) => ({ value: form[key] ?? '', onChange: e => setForm(f => ({ ...f, [key]: key === 'phone' ? e.target.value.replace(/^\s*0+/, '') : e.target.value })) });
   const showLead = async (lead) => {
     setSelected(lead); setActivity(null); setDialog('detail');
     try { const res = await axios.get(`${API}/leads/${encodeURIComponent(lead.id)}`); setSelected(res.data.lead); setActivity(res.data.activities); }

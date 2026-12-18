@@ -1,3 +1,4 @@
+import { normalisePhone, phoneMax, phoneValid, digitsOnly } from '../../../utils/inputValidators';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -12,19 +13,6 @@ const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api
 
 // Mobile number is compulsory at signup: collected and stored, never OTP-verified (same rules as /auth and the website).
 const DIAL_CODES = ['+91', '+1', '+44', '+61'];
-const PHONE_LEN = { '+91': 10, '+1': 10, '+44': 10, '+61': 9 };
-const onlyDigits = (v) => String(v ?? '').replace(/\D/g, '');
-const phoneMax = (dial) => PHONE_LEN[dial] || 15;
-const phoneValid = (v, dial) => onlyDigits(v).length === phoneMax(dial);
-// Drop a pasted country code, but only when the number is otherwise too long.
-const normalisePhone = (raw, dial) => {
-  const digits = onlyDigits(raw);
-  const cc = onlyDigits(dial);
-  const max = phoneMax(dial);
-  const national = digits.length > max && cc && digits.startsWith(cc) ? digits.slice(cc.length) : digits;
-  return national.slice(0, max);
-};
-
 /**
  * Public screen (no logged-in user), so it does NOT use <AppShell>: the shell's bell, avatar and
  * "Log out" menu make no sense before an account exists. It reuses the shell's page background instead.
@@ -51,7 +39,7 @@ export default function CreatorSignup() {
         email,
         password,
         role: 'creator',
-        phone: onlyDigits(phone),
+        phone: digitsOnly(phone),
         dial_code: dialCode,
       });
       const { token, ...userData } = data;
@@ -109,7 +97,7 @@ export default function CreatorSignup() {
               </select>
               <div className="ap-ob-ico">
                 <Phone size={18} />
-                <input id="cs-phone" className={`ap-ob-in${badPhone ? ' is-error' : ''}`} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={phoneMax(dialCode)} placeholder={`${phoneMax(dialCode)}-digit number`} value={phone} onChange={(e) => setPhone(normalisePhone(e.target.value, dialCode))} required />
+                <input id="cs-phone" className={`ap-ob-in${badPhone ? ' is-error' : ''}`} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={20} placeholder={`${phoneMax(dialCode)}-digit number`} value={phone} onChange={(e) => setPhone(normalisePhone(e.target.value, dialCode))} required />
               </div>
             </div>
             {badPhone ? <span className="ap-ob-err">Enter a valid {phoneMax(dialCode)}-digit mobile number.</span> : <span className="ap-ob-hint">Brands never see your number.</span>}

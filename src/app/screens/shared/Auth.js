@@ -1,3 +1,4 @@
+import { normalisePhone, phoneMax, phoneValid, digitsOnly } from '../../../utils/inputValidators';
 import { useState, useEffect, useRef } from 'react';
 import WebAppleSignIn from '../../../components/WebAppleSignIn';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,18 +20,6 @@ const API = `${BACKEND_URL}/api`;
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
 const DIAL_CODES = ['+91', '+1', '+44', '+61'];
-const PHONE_LEN = { '+91': 10, '+1': 10, '+44': 10, '+61': 9 };
-const onlyDigits = (v) => String(v ?? '').replace(/\D/g, '');
-const phoneMax = (dial) => PHONE_LEN[dial] || 15;
-const phoneValid = (v, dial) => onlyDigits(v).length === phoneMax(dial);
-// A pasted "+91 9406879532" must not merge the country code into the number (only dropped when too long).
-const normalisePhone = (raw, dial) => {
-  const digits = onlyDigits(raw);
-  const cc = onlyDigits(dial);
-  const max = phoneMax(dial);
-  const national = digits.length > max && cc && digits.startsWith(cc) ? digits.slice(cc.length) : digits;
-  return national.slice(0, max);
-};
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 let gisScriptPromise = null;
@@ -255,7 +244,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
+        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: digitsOnly(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
       const { data } = await axios.post(`${API}${endpoint}`, payload);
       if (isLogin && data.requires_2fa) {
         socialRef.current = null;
@@ -548,7 +537,7 @@ export default function Auth() {
               <Field id="phone" label="Mobile" error={showErr('phone')}>
                 <span className={`ap-auth-box${showErr('phone') ? ' is-bad' : ''}`}>
                   <input
-                    id="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={phoneMax(dialCode)}
+                    id="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={20}
                     value={phone} onChange={(e) => setPhone(normalisePhone(e.target.value, dialCode))}
                     placeholder={`${phoneMax(dialCode)}-digit number`} data-testid="phone-input"
                   />

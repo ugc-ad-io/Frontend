@@ -13,6 +13,25 @@ export const indianPhone = (value) => {
   return digits.length >= 12 ? digits.slice(2).replace(/^0+/, '').slice(0, 10) : digits;
 };
 
+// Phone boxes with a country-code picker. A leading 0 is never part of the number.
+const PHONE_LEN = { '+91': 10, '+1': 10, '+44': 10, '+61': 9 };
+export const phoneMax = (dial) => PHONE_LEN[dial] || 15;
+export const normalisePhone = (value, dial) => {
+  if (dial === '+91') return indianPhone(value);
+  const digits = digitsOnly(value).replace(/^0+/, '');
+  const cc = digitsOnly(dial);
+  const national = digits.length > phoneMax(dial) && cc && digits.startsWith(cc) ? digits.slice(cc.length).replace(/^0+/, '') : digits;
+  return national.slice(0, phoneMax(dial));
+};
+export const phoneValid = (value, dial) => {
+  const digits = digitsOnly(value);
+  if (digits.startsWith('0')) return false;
+  return PHONE_LEN[dial] ? digits.length === PHONE_LEN[dial] : digits.length >= 7 && digits.length <= 15;
+};
+
+// Phone boxes without a picker: Indian unless another +code is typed.
+export const typedPhone = (value) => (/^\s*\+(?!\s*91)/.test(String(value ?? '')) ? String(value) : indianPhone(value));
+
 // Digits + a single decimal point (for money that may have paise, etc.).
 export const decimalOnly = (value) => {
   let v = String(value ?? '').replace(/[^0-9.]/g, '');

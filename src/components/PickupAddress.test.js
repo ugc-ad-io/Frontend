@@ -57,3 +57,11 @@ test('a leading 0 in the phone box does not cut off the last digit', async () =>
   });
   expect(phone.value).toBe('8815791234');
 });
+test('an old saved number starting with 0 is not reused; the brand must fix it', async () => {
+  axios.get.mockResolvedValue({ data: { address: { ...address, phone: '0940687953' }, account_address: { ...address, phone: '0940687953' } } });
+  const onChange = jest.fn();
+  await act(async () => root.render(<PickupAddress campaignId="brief" onChange={onChange} />));
+  expect(onChange).toHaveBeenLastCalledWith(null);
+  expect(host.querySelectorAll('input')).toHaveLength(7);
+  expect(host.textContent).not.toContain('Done');
+});

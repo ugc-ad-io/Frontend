@@ -1,3 +1,4 @@
+import { typedPhone } from '../../../utils/inputValidators';
 import { creatorDeliveryDays } from '../../../utils/creatorDelivery';
 import useSetupDraft, { hasSetupDraft, clearSetupDraft } from '../../../utils/useSetupDraft';
 import { instagramError } from '../../../utils/instagram';
@@ -156,7 +157,7 @@ export default function CreatorSetup() {
   const checks = {
     profilePicture: !!data.profilePicture,
     name: data.name.trim() !== '',
-    phone: !['google', 'apple'].includes(user?.auth_provider) || /^\d{10,15}$/.test(data.phone.replace(/\D/g, '')),
+    phone: !['google', 'apple'].includes(user?.auth_provider) || /^[1-9]\d{9,14}$/.test(data.phone.replace(/\D/g, '')),
     contactEmail: user?.auth_provider !== 'apple' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim()),
     contentStyles: data.contentStyles.length > 0,
     contentCategories: data.contentCategories.length > 0,
@@ -299,7 +300,7 @@ export default function CreatorSetup() {
             {err('name') && <span className="ap-ob-err">This field is required</span>}
           </div>
 
-          {['google', 'apple'].includes(user?.auth_provider) && <div className={`ap-ob-f${err('phone') ? ' is-error' : ''}`}><label htmlFor="social-phone">Mobile number</label><input id="social-phone" className="ap-ob-in" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', e.target.value)} />{err('phone') && <span className="ap-ob-err">Enter a valid mobile number</span>}</div>}
+          {['google', 'apple'].includes(user?.auth_provider) && <div className={`ap-ob-f${err('phone') ? ' is-error' : ''}`}><label htmlFor="social-phone">Mobile number</label><input id="social-phone" className="ap-ob-in" type="tel" inputMode="numeric" value={data.phone} onChange={(e) => set('phone', typedPhone(e.target.value))} />{err('phone') && <span className="ap-ob-err">Enter a valid mobile number</span>}</div>}
           {user?.auth_provider === 'apple' && <div className={`ap-ob-f${err('contactEmail') ? ' is-error' : ''}`}><label htmlFor="social-email">Contact email</label><input id="social-email" className="ap-ob-in" type="email" value={data.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />{err('contactEmail') && <span className="ap-ob-err">Enter a valid email address</span>}</div>}
           <div className="ap-ob-f">
             <span className="ap-ob-lbl">Instagram profile <em>(Required)</em></span>

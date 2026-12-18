@@ -1,3 +1,4 @@
+import { normalisePhone } from '../../../utils/inputValidators';
 import { creatorDeliveryDays } from '../../../utils/creatorDelivery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -435,7 +436,7 @@ export default function CreatorProfile() {
         <Sel label="State" value={form.state} onChange={(v) => setForm((f) => ({ ...f, state: v, city: '' }))} options={STATES} />
         <Sel label="City / district" value={form.city} onChange={set('city')} options={CITIES_BY_STATE[form.state] || []} placeholder={form.state ? 'Select city or district' : 'Select state first'} />
         <label className="ap-label">Pincode<input className="ap-input" inputMode="numeric" {...fld('pincode')} /></label>
-        <label className="ap-label">Phone<input className="ap-input" type="tel" inputMode="tel" {...fld('phone')} /></label>
+        <label className="ap-label">Phone<input className="ap-input" type="tel" inputMode="tel" {...fld('phone')} onChange={(e) => set('phone')(normalisePhone(e.target.value, p.dialCode || '+91'))} /></label>
         <label className="ap-label">Address<textarea className="ap-input" rows={2} {...fld('address')} /></label>
       </div>
     ),

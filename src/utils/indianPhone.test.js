@@ -1,4 +1,4 @@
-import { indianPhone } from './inputValidators';
+import { indianPhone, normalisePhone, phoneValid, typedPhone } from './inputValidators';
 
 const type = (text) => [...text].reduce((box, key) => indianPhone(box + key), '');
 
@@ -15,4 +15,19 @@ test('extra and missing digits', () => {
   expect(type('88157912345')).toBe('8815791234');   // an 11th digit is ignored
   expect(type('91234567890')).toHaveLength(11);     // ambiguous: left visible, not silently changed
   expect(indianPhone(undefined)).toBe('');
+});
+
+test('no phone box accepts a 0 at the start', () => {
+  for (const dial of ['+91', '+1', '+44', '+61', '+971']) expect(normalisePhone('0', dial)).toBe('');
+  expect(typedPhone('0')).toBe('');
+  expect(normalisePhone('07911123456', '+44')).toBe('7911123456');
+  expect(normalisePhone('+61 0412345678', '+61')).toBe('412345678');
+  expect(normalisePhone('+91 08815791234', '+91')).toBe('8815791234');
+  expect(typedPhone('+1 555 010 9999')).toBe('+1 555 010 9999');
+});
+
+test('a saved number that lost its last digit to a 0 is not valid', () => {
+  expect(phoneValid('0940687953', '+91')).toBe(false);
+  expect(phoneValid('98765 43210', '+91')).toBe(true);
+  expect(phoneValid('501234567', '+971')).toBe(true);
 });

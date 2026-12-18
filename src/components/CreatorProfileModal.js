@@ -1,3 +1,4 @@
+import { normalisePhone } from '../utils/inputValidators';
 import { creatorDeliveryDays } from '../utils/creatorDelivery';
 import { STATES, CITIES_BY_STATE } from '../constants/indianLocations';
 import { useLiveEffect } from '../lib/liveUpdates';
@@ -973,7 +974,7 @@ export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMess
                       <Sel label="State" value={form.state} onChange={(v) => setForm((f) => ({ ...f, state: v, city: '' }))} options={STATES} />
                       <Sel label="City / district" value={form.city} onChange={set('city')} options={cities} placeholder={form.state ? 'Select city or district' : 'Select state first'} />
                       <label>Pincode<input {...fld('pincode')} /></label>
-                      <label>Phone<input {...fld('phone')} /></label>
+                      <label>Phone<input {...fld('phone')} type="tel" onChange={(e) => setForm((f) => ({ ...f, phone: normalisePhone(e.target.value, p.dialCode || '+91') }))} /></label>
                     </div>
                     <label className="cpm-ef-bio">Address<textarea rows={2} {...fld('address')} /></label>
 

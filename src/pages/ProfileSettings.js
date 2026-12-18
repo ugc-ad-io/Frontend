@@ -1,3 +1,4 @@
+import { typedPhone } from '../utils/inputValidators';
 import { useState, useEffect, useRef } from 'react';
 import LegalSections from '../components/LegalSections';
 import { LEGAL_CONTENT } from '../data/legalContent';
@@ -1108,7 +1109,7 @@ export default function ProfileSettings() {
               {renderBrandField('Brand Name', brandProfile.brand_name, value => setBrandProfile(current => ({ ...current, brand_name: value })))}
               {renderBrandField('Contact Person', brandProfile.contact_person, value => setBrandProfile(current => ({ ...current, contact_person: value })))}
               {renderBrandField('Work Email', brandProfile.work_email, value => setBrandProfile(current => ({ ...current, work_email: value })), { type: 'email' })}
-              {renderBrandField('Phone Number', brandProfile.phone_number, value => setBrandProfile(current => ({ ...current, phone_number: value })), { numeric: true, placeholder: '9876543210' })}
+              {renderBrandField('Phone Number', brandProfile.phone_number, value => setBrandProfile(current => ({ ...current, phone_number: typedPhone(value) })), { type: 'tel', placeholder: '9876543210' })}
               {renderBrandField('Website URL', brandProfile.website_url, value => setBrandProfile(current => ({ ...current, website_url: value })), { full: true, placeholder: 'https://yourbrand.com' })}
             </div>
           </div>

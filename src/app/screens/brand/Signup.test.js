@@ -42,7 +42,7 @@ test('brand details: required fields block submit; valid form PUTs /profile/busi
   });
   await submit();
   expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/profile/business'), expect.objectContaining({
-    business_name: 'Glow Labs', contact_person: 'Priya Shah', website: 'https://glowlabs.in', phone: '+91 98765 43210', country: 'India', business_description: '', product_type: '',
+    business_name: 'Glow Labs', contact_person: 'Priya Shah', website: 'https://glowlabs.in', phone: '+91 9876543210', country: 'India', business_description: '', product_type: '',
   }));
   expect(mockSetUser).toHaveBeenCalledWith(expect.objectContaining({ profile_completed: true, approval_status: 'pending' }));
   expect(container.querySelector('[data-testid="gate-pending"]')).not.toBeNull();

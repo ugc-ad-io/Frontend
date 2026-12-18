@@ -1,3 +1,4 @@
+import { normalisePhone, phoneMax, phoneValid, digitsOnly } from '../utils/inputValidators';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -31,21 +32,6 @@ const DIAL_CODES = [
 // Expected national-number length per dial code — caps the input AND validates it.
 // Same table the creator profile-setup form uses, so a number accepted here is
 // still valid when it prefills that step.
-const PHONE_LEN = { '+91': 10, '+1': 10, '+44': 10, '+61': 9 };
-const onlyDigits = (v) => String(v ?? '').replace(/\D/g, '');
-const phoneMax = (dial) => PHONE_LEN[dial] || 15;
-const phoneValid = (v, dial) => onlyDigits(v).length === phoneMax(dial);
-// Pasting a full international number ("+91 9406879532") would otherwise merge the
-// country code into the national part. Drop a leading dial code, but ONLY when the
-// result is too long — so a legitimate 10-digit number starting with "91" survives.
-const normalisePhone = (raw, dial) => {
-  const digits = onlyDigits(raw);
-  const cc = onlyDigits(dial);
-  const max = phoneMax(dial);
-  const national = digits.length > max && cc && digits.startsWith(cc) ? digits.slice(cc.length) : digits;
-  return national.slice(0, max);
-};
-
 // Load the Google Identity Services script once, shared across renders/mounts.
 let gisScriptPromise = null;
 function loadGoogleScript() {
@@ -261,7 +247,7 @@ export default function Auth() {
       const endpoint = isLogin ? '/auth/login' : '/auth/signup';
       const payload = isLogin
         ? { email, password }
-        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: onlyDigits(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
+        : { email, password, role, ...(role === 'business' && salesReferral ? { referral_code: salesReferral.trim().toUpperCase() } : {}), phone: digitsOnly(phone), dial_code: dialCode, ...(showConsent && agree ? { terms_accepted: true } : {}) };
 
       const { data } = await axios.post(`${API}${endpoint}`, payload);
 
@@ -598,7 +584,7 @@ export default function Auth() {
                     type="tel"
                     inputMode="numeric"
                     autoComplete="tel-national"
-                    maxLength={phoneMax(dialCode)}
+                    maxLength={20}
                     value={phone}
                     onChange={(e) => setPhone(normalisePhone(e.target.value, dialCode))}
                     className="ap-input"

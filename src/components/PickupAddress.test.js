@@ -45,3 +45,15 @@ test('no address opens the fields and keeps shipping unavailable', async () => {
   expect(onChange).toHaveBeenLastCalledWith(null);
   expect(host.querySelectorAll('input')).toHaveLength(7);
 });
+test('a leading 0 in the phone box does not cut off the last digit', async () => {
+  axios.get.mockResolvedValue({ data: { account_address: { ...address, phone: '+91 98765 43210' } } });
+  const onChange = jest.fn();
+  await act(async () => root.render(<PickupAddress campaignId="brief" onChange={onChange} />));
+  const phone = host.querySelectorAll('input')[1];
+  expect(phone.value).toBe('9876543210');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(phone, '08815791234');
+    phone.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(phone.value).toBe('8815791234');
+});

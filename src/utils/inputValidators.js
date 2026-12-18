@@ -4,6 +4,15 @@
 // Keep only digits (for price / age / days / quantity-type fields).
 export const digitsOnly = (value) => String(value ?? '').replace(/[^0-9]/g, '');
 
+// A 10-digit Indian mobile as it is typed, pasted or autofilled. Drops a leading 0 / +91
+// first, so it never costs the last digit. An unfinished +91 number stays at up to 12
+// digits (a real number can also start with 91) and turns into 10 once complete.
+export const indianPhone = (value) => {
+  const digits = digitsOnly(value).replace(/^0+/, '');
+  if (!digits.startsWith('91')) return digits.slice(0, 10);
+  return digits.length >= 12 ? digits.slice(2).replace(/^0+/, '').slice(0, 10) : digits;
+};
+
 // Digits + a single decimal point (for money that may have paise, etc.).
 export const decimalOnly = (value) => {
   let v = String(value ?? '').replace(/[^0-9.]/g, '');

@@ -1,3 +1,4 @@
+import { indianPhone } from '../../../utils/inputValidators';
 // Bottom sheets + the booking panel used by the creator Order room (design boards CMobilePopups2 / CMobileStates2).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -212,7 +213,7 @@ const EMPTY_ADDR = { full_name: '', phone: '', line1: '', line2: '', city: '', s
 const REQUIRED_ADDR = ['full_name', 'phone', 'line1', 'city', 'state', 'pincode'];
 const addrValid = (a) => REQUIRED_ADDR.every((k) => String(a?.[k] || '').trim())
   && /^\d{6}$/.test(String(a.pincode).trim())
-  && /^\d{10}$/.test(String(a.phone).replace(/\D/g, '').slice(-10));
+  && /^\d{10}$/.test(indianPhone(a.phone));
 const sameAddr = (a, b) => ['line1', 'city', 'pincode'].every((k) => String(a?.[k] || '').trim().toLowerCase() === String(b?.[k] || '').trim().toLowerCase());
 const oneLine = (a) => [a.line1, a.line2, a.city, `${a.state} ${a.pincode}`, a.country].filter(Boolean).join(', ');
 
@@ -246,7 +247,7 @@ function AddressBody({ campaignId, onClose, onSaved }) {
     if (!addrValid(addr)) { toast.error('Fill all fields - 10-digit phone and 6-digit pincode.'); return; }
     setSaving(true);
     try {
-      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY_ADDR, ...addr, campaign_id: campaignId });
+      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY_ADDR, ...addr, phone: indianPhone(addr.phone), campaign_id: campaignId });
       toast.success(data.both_ready ? 'Both addresses confirmed - the team will dispatch shortly.' : 'Saved. Waiting for the brand to confirm.');
       onSaved?.(!!data.both_ready);
       onClose();
@@ -326,7 +327,7 @@ function AddressBody({ campaignId, onClose, onSaved }) {
             <button type="button" className="ap-or-btn ap-or-btn--ghost full" onClick={() => setForm({ ...EMPTY_ADDR, ...account })}>Use the address from my account</button>
           )}
           <label>Full name<input className="ap-input" autoComplete="name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} placeholder="Recipient name" /></label>
-          <label>Phone<input className="ap-input" autoComplete="tel" inputMode="numeric" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" /></label>
+          <label>Phone<input className="ap-input" autoComplete="tel" inputMode="numeric" value={form.phone} onChange={(e) => set('phone', indianPhone(e.target.value))} placeholder="10-digit mobile" /></label>
           <label className="full">Address line 1<input className="ap-input" autoComplete="address-line1" value={form.line1} onChange={(e) => set('line1', e.target.value)} placeholder="House / building, street" /></label>
           <label className="full"><span>Address line 2 <em>(optional)</em></span><input className="ap-input" autoComplete="address-line2" value={form.line2} onChange={(e) => set('line2', e.target.value)} placeholder="Area, landmark" /></label>
           <label>City<input className="ap-input" autoComplete="address-level2" value={form.city} onChange={(e) => set('city', e.target.value)} /></label>

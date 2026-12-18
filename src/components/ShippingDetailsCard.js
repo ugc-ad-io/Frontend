@@ -1,3 +1,4 @@
+import { indianPhone } from '../utils/inputValidators';
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ const REQUIRED = ['full_name', 'phone', 'line1', 'city', 'state', 'pincode'];
 
 const isValid = (a) => REQUIRED.every((k) => String(a?.[k] || '').trim())
   && /^\d{6}$/.test(String(a.pincode).trim())
-  && /^\d{10}$/.test(String(a.phone).replace(/\D/g, '').slice(-10));
+  && /^\d{10}$/.test(indianPhone(a.phone));
 
 const sameAddress = (a, b) => ['line1', 'city', 'pincode'].every(
   (k) => String(a?.[k] || '').trim().toLowerCase() === String(b?.[k] || '').trim().toLowerCase());
@@ -90,7 +91,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
     if (!isValid(addr)) { toast.error('Fill all fields - 10-digit phone and 6-digit pincode.'); return; }
     setSaving(true);
     try {
-      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY, ...addr, campaign_id: campaignId, creator_id: creatorId });
+      const { data } = await axios.post(`${API}/shipping/address`, { ...EMPTY, ...addr, phone: indianPhone(addr.phone), campaign_id: campaignId, creator_id: creatorId });
       toast.success(data.both_ready
         ? 'Both shipping addresses confirmed.'
         : `Saved. Waiting for the ${otherLabel.toLowerCase()} to confirm.`);
@@ -219,7 +220,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
               </button>
             )}
             <label>Full name<input ref={firstFieldRef} value={form.full_name} onChange={(e) => set('full_name', e.target.value)} placeholder="Name for the courier" /></label>
-            <label>Phone<input value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" inputMode="numeric" /></label>
+            <label>Phone<input value={form.phone} onChange={(e) => set('phone', indianPhone(e.target.value))} placeholder="10-digit mobile" inputMode="numeric" /></label>
             <label className="sdc-full">Address line 1<input value={form.line1} onChange={(e) => set('line1', e.target.value)} placeholder="House / building, street" /></label>
             <label className="sdc-full"><span>Address line 2 <em>(optional)</em></span><input value={form.line2} onChange={(e) => set('line2', e.target.value)} placeholder="Area, landmark" /></label>
             <label>City<input value={form.city} onChange={(e) => set('city', e.target.value)} /></label>

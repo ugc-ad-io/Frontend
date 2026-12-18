@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { apiErrorMessage } from '../utils/apiError';
 import './PickupAddress.css';
+import { indianPhone } from '../utils/inputValidators';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api`;
 const EMPTY = { full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '', country: 'India' };
@@ -24,7 +25,7 @@ export default function PickupAddress({ campaignId, creatorId, onChange }) {
     axios.get(`${API}/shipping/address`, { params: { campaign_id: campaignId, creator_id: creatorId } }).then(({ data }) => {
       if (!alive) return;
       const savedAddress = valid(data.address) ? data.address : null;
-      const candidate = savedAddress || { ...EMPTY, ...data.account_address };
+      const candidate = savedAddress || { ...EMPTY, ...data.account_address, phone: indianPhone(data.account_address?.phone) };
       setAddress({ ...EMPTY, ...candidate });
       setEditing(!savedAddress);
     }).catch(e => { if (alive) setError(apiErrorMessage(e, 'Could not load pickup address.')); })
@@ -43,7 +44,7 @@ export default function PickupAddress({ campaignId, creatorId, onChange }) {
       : editing ? <div className="pickup-address-fields">
         {FIELDS.map(([key, label]) => <label key={key} className={key.startsWith('line') ? 'pickup-address-wide' : ''}>{label}
           <input required={key !== 'line2'} value={address[key]} inputMode={['phone', 'pincode'].includes(key) ? 'numeric' : undefined}
-            onChange={event => { const value = ['phone', 'pincode'].includes(key) ? event.target.value.replace(/\D/g, '').slice(0, key === 'phone' ? 10 : 6) : event.target.value; setAddress(current => ({ ...current, [key]: value })); }} />
+            onChange={event => { const value = key === 'phone' ? indianPhone(event.target.value) : key === 'pincode' ? event.target.value.replace(/\D/g, '').slice(0, 6) : event.target.value; setAddress(current => ({ ...current, [key]: value })); }} />
         </label>)}
         {valid(address) && <button type="button" onClick={() => setEditing(false)}>Done</button>}
       </div> : <p><strong>{address.full_name} · {address.phone}</strong><br />

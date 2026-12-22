@@ -407,6 +407,7 @@ export default function BrandCampaignDetail() {
   const [finishing, setFinishing] = useState(false); // closing hiring early
   const [myReview, setMyReview] = useState(null);    // this brand's review of the creator (or null)
   const [activeWork, setActiveWork] = useState(null); // multi-creator: active creator's own work submission
+  const workScope = `${user?.id || ''}:${id}:${activeCreatorId || ''}`;
   const [reviewOpen, setReviewOpen] = useState(false);
   // Mobile: the Campaign Progress card collapses to a start/end summary bar with
   // a position marker; tapping it reveals the full step-by-step timeline.
@@ -444,9 +445,9 @@ export default function BrandCampaignDetail() {
     let live = true;
     axios.get(`${API}/work/campaign/${id}?creator_id=${encodeURIComponent(activeCreatorId)}`)
       .then((r) => r.data).catch(() => null)
-      .then((w) => { if (live) setActiveWork(w && w.id ? w : null); });
+      .then((w) => { if (live) setActiveWork({ scope: workScope, submission: w && w.id ? w : null }); });
     return () => { live = false; };
-  }, [activeCreatorId, id, creators.length]);
+  }, [activeCreatorId, id, creators.length, workScope]);
 
   const steps = useMemo(() => {
     const idx = deal ? dealStateIndex(deal.current_state) : -1;
@@ -651,7 +652,10 @@ export default function BrandCampaignDetail() {
   const deliverList = campaignDeliver.length ? campaignDeliver : briefDeliver;
 
   // Multi-creator: the active creator's own submission drives the Work Review tab.
-  const ws = creators.length > 1 ? activeWork : campaign.work_submission;
+  // Never label the previous creator's work as the newly selected creator's while
+  // their request is pending. Scope also isolates campaign and account changes.
+  const workLoading = creators.length > 1 && activeWork?.scope !== workScope;
+  const ws = creators.length > 1 ? (workLoading ? null : activeWork?.submission) : campaign.work_submission;
   const wsStatus = !ws ? null
     : ws.status === 'awaiting_edit' ? 'awaiting_edit'
     : ws.status === 'approved' && ws.stage === 'raw' && editModeOf(campaign) === 'creator' ? 'awaiting_edited'
@@ -811,7 +815,7 @@ export default function BrandCampaignDetail() {
                 tab just showed whichever creator was last active on Overview, with
                 no way to tell (or change) whose work you were looking at. */}
             {creatorTabs}
-          {ws ? (
+          {workLoading ? <p role="status">Loading creator's work…</p> : ws ? (
             <div className="bwr-list">
               {(() => {
                 const st = WS_STATUS[wsStatus] || WS_STATUS.pending_review;

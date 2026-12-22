@@ -189,3 +189,36 @@ test('shipping shows the courier and ship-by date, and View work opens that crea
     expect(host.querySelector('[data-testid="creator-tab-c2"]').getAttribute('aria-selected')).toBe('true');
   } finally { await done(); }
 });
+
+test('switching creators hides the previous work while loading and ignores a superseded response', async () => {
+  const pending = [];
+  const campaign = { ...base, status: 'in_progress', selected_creators: ['c1', 'c2'],
+    hired_creators: [{ id: 'c1', name: 'Srishti' }, { id: 'c2', name: 'Soumya' }] };
+  const work = (creator) => ({ id: `work-${creator}`, status: 'pending_review', stage: 'raw', work_files: [`/${creator}.mp4`] });
+  axios.get.mockImplementation(url => {
+    if (url.includes('/work/campaign/')) return new Promise(resolve => pending.push({ url, resolve }));
+    return Promise.resolve({ data: url.includes('/campaigns/camp1') ? campaign : [] });
+  });
+  const Detail = require('./BrandCampaignDetail').default;
+  const { host, done } = await mount(<Detail />);
+  const choose = async creator => act(async () => host.querySelector(`[data-testid="creator-tab-${creator}"]`).click());
+  const finish = async (index, creator) => act(async () => pending[index].resolve({ data: work(creator) }));
+  const video = () => host.querySelector('.bwr-thumb video');
+  try {
+    await finish(0, 'c1');
+    await choose('c1');
+    expect(video().src).toContain('/c1.mp4');
+    await choose('c2');
+    expect(pending[1].url).toContain('creator_id=c2');
+    expect(video()).toBeNull();
+    await choose('c1');
+    await finish(1, 'c2');
+    expect(video()?.src || '').not.toContain('/c2.mp4');
+    await finish(2, 'c1');
+    expect(video().src).toContain('/c1.mp4');
+    await choose('c2');
+    await finish(3, 'c2');
+    expect(video().src).toContain('/c2.mp4');
+    expect(host.querySelector('[data-testid="creator-tab-c2"]').getAttribute('aria-selected')).toBe('true');
+  } finally { await done(); }
+});

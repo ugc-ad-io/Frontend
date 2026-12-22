@@ -47,6 +47,18 @@ test('second creator offers saved pickup and confirms the selected creator only'
   expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/shipping/address'), expect.objectContaining({ campaign_id: 'brief', creator_id: 'second', line1: address.line1 }));
 });
 
+test('a deal refresh updates the shipping note without reopening the address card', async () => {
+  axios.get.mockResolvedValue({ data: { ...pending, my_role: 'creator', brand_confirmed: true, creator_confirmed: true, both_ready: true, shipment_status: 'awaiting_pickup' } });
+  await render();
+  expect(host.textContent).toContain("you'll get tracking here");
+  await render({ shipmentStatus: 'in_transit' });
+  expect(host.textContent).toContain('shipped and is on its way');
+  expect(host.textContent).not.toContain("you'll get tracking here");
+  await render({ shipmentStatus: 'delivered' });
+  expect(host.textContent).toContain('has been delivered');
+  expect(axios.get).toHaveBeenCalledTimes(1);
+});
+
 test('shipping review requires confirmation again and changing an address revokes readiness', async () => {
   axios.get.mockResolvedValue({ data: { ...pending, brand_confirmed: true } });
   const onConfirmationChange = jest.fn();

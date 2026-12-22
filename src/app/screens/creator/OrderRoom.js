@@ -1,5 +1,5 @@
 import TrackOrderLink from '../../../components/TrackOrderLink';
-import { getShipmentTrackingUrl } from '../../../utils/shipmentTracking';
+import { getShipmentTrackingUrl, isShipmentDelivered, shipmentDeliveryText } from '../../../utils/shipmentTracking';
 import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
 import { creatorNetPayable } from '../../../utils/creatorPayment';
 import PrivateBriefResponse from '../../../components/PrivateBriefResponse';
@@ -680,7 +680,7 @@ export default function OrderRoom() {
                 <div><span>Courier</span><span>{shipment.courier_partner || shipment.courier_name || 'Not assigned'}</span></div>
                 <div><span>Tracking ID</span><span>{trackingUrl ? <a href={trackingUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)' }}>{shipment.tracking_id || shipment.tracking_number || 'Tracking link'} ↗</a> : (shipment.tracking_id || shipment.tracking_number || 'Pending')}</span></div>
                 <div><span>Status</span><span>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</span></div>
-                <div><span>Expected delivery</span><span>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received || shipment.courier_status === 'delivered' ? 'Delivered' : 'Awaiting courier update'}</span></div>
+                <div><span>{isShipmentDelivered(shipment, received) ? 'Delivered' : 'Expected delivery'}</span><span>{shipmentDeliveryText(shipment, received, formatDate)}</span></div>
               </div>
             ) : null}
             <div className="ap-or-stack">

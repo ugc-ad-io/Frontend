@@ -1,5 +1,5 @@
 import TrackOrderLink from '../components/TrackOrderLink';
-import { getShipmentTrackingUrl } from '../utils/shipmentTracking';
+import { getShipmentTrackingUrl, isShipmentDelivered, shipmentDeliveryText } from '../utils/shipmentTracking';
 import BrandProfileLink, { brandIdOf } from '../components/BrandProfileLink';
 import { creatorNetPayable, creatorOrderAmount } from '../utils/creatorPayment';
 import { loadCreatorDeal } from '../utils/creatorDeals';
@@ -1301,7 +1301,7 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
         {/* Creator confirms the delivery address before the team dispatches. The ref lets the
             "Confirm Delivery Address" button open + focus it. Uses the REAL campaign id, not
             deal.deal_id (a display id stored nowhere, which 404s). */}
-        <ShippingDetailsCard ref={addressRef} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} onReady={onRefresh} />
+        <ShippingDetailsCard ref={addressRef} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} shipmentStatus={shipment.courier_status} onReady={onRefresh} />
 
         <TrackOrderLink shipment={shipment} className="cui-o-btn soft sm" />
         {hasCourierDetails ? (
@@ -1311,7 +1311,7 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
             <div><small>Status</small><b>{shipment.courier_status ? String(shipment.courier_status).replace(/_/g, ' ') : 'Pending'}</b></div>
             {/* The courier date only exists once the team/courier records it, and "received"
                 only after the creator taps Mark Received — say that, not a bare "Not available". */}
-            <div><small>Expected delivery</small><b>{shipment.expected_delivery_at ? formatDate(shipment.expected_delivery_at) : received || shipment.courier_status === 'delivered' ? 'Delivered' : 'Awaiting courier update'}</b></div>
+            <div><small>{isShipmentDelivered(shipment, received) ? 'Delivered' : 'Expected delivery'}</small><b>{shipmentDeliveryText(shipment, received, formatDate)}</b></div>
           </div>
         ) : damaged ? (
           <div className="cui-r-note warn">Product issue has been reported. Shipping and content work is paused until admin resolution.</div>

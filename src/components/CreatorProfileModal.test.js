@@ -62,6 +62,17 @@ test('Change banner opens the picker and shows each newly uploaded banner', asyn
   }
 });
 
+test('banner input clicks do not bubble back into the picker opener', async () => {
+  await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
+  const input = host.querySelector('.cpm-banner input[type="file"]');
+  const click = jest.spyOn(input, 'click');
+  await act(async () => button('Change banner').click());
+  expect(click).toHaveBeenCalledTimes(1);
+  click.mockClear();
+  await act(async () => host.querySelector('.cpm-banner').click());
+  expect(click).toHaveBeenCalledTimes(1);
+});
+
 test('cancel discards draft edits when the editor is reopened', async () => {
   await act(async () => root.render(<CreatorProfileModal id="creator" editable asPage />));
   await act(async () => button('Edit Profile').click());

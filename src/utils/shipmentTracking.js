@@ -1,3 +1,15 @@
+export function isShipmentDelivered(shipment, received = false) {
+  return received || ['delivered', 'received'].includes(shipment?.courier_status || shipment?.status);
+}
+
+export function shipmentDeliveryText(shipment, received, formatDate) {
+  if (isShipmentDelivered(shipment, received)) {
+    return shipment?.delivered_at ? formatDate(shipment.delivered_at) : 'Delivered';
+  }
+  const expected = shipment?.expected_delivery_at || shipment?.expected_delivery;
+  return expected ? formatDate(expected) : 'Awaiting courier update';
+}
+
 export function getShipmentTrackingUrl(shipment) {
   if (!shipment) return '';
   for (const value of [shipment.courier_tracking_url, shipment.tracking_url]) {

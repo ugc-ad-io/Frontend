@@ -776,7 +776,7 @@ export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMess
           className={`cpm-banner ${editable ? 'is-editable' : ''}`}
           // Banner image over the plain tint: a missing or broken banner URL shows the tint, not white.
           style={banner ? { backgroundImage: `url(${banner})` } : undefined}
-          onClick={editable ? () => bannerRef.current?.click() : undefined}
+          onClick={editable && !busy ? () => bannerRef.current?.click() : undefined}
         >
           {(asPage || isMobile)
             ? <button type="button" className="cpm-banner-back" onClick={(e) => { e.stopPropagation(); handleClose(); }} aria-label="Back to settings"><ChevronLeft size={20} /></button>
@@ -792,7 +792,7 @@ export function CreatorProfileContent({ id, fallbackName, photo, onClose, onMess
               >
                 <Camera size={15} /> {busy === 'banner' ? 'Uploading…' : 'Change banner'}
               </button>
-              <input ref={bannerRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" style={{ display: 'none' }} onChange={onPickBanner} />
+              <input ref={bannerRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" style={{ display: 'none' }} onClick={(e) => e.stopPropagation()} onChange={onPickBanner} />
             </>
           )}
         </div>

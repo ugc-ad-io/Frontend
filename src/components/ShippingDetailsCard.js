@@ -33,12 +33,13 @@ const oneLine = (a) => [a.line1, a.line2, a.city, `${a.state} ${a.pincode}`, a.c
  * Exposes an imperative `open()` (via ref) so the deal room's "Confirm Delivery Address"
  * button scrolls here and focuses the form when it is showing.
  */
-const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId, creatorId, onReady, onConfirmationChange, confirmAgain = false }, ref) {
+const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId, creatorId, shipmentStatus, onReady, onConfirmationChange, confirmAgain = false }, ref) {
   const [confirmationRequired, setConfirmationRequired] = useState(confirmAgain);
   const confirmationCallback = useRef(onConfirmationChange);
   confirmationCallback.current = onConfirmationChange;
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState(null);   // { my_role, brand_confirmed, creator_confirmed, both_ready, shipment_status, requires_shipment, address, account_address, account_missing }
+  const currentShipmentStatus = shipmentStatus || status?.shipment_status;
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -79,7 +80,7 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const isCreator = status?.my_role === 'creator';
-  const addressLocked = status?.address_locked || ['label_generated', 'awaiting_pickup', 'shipped', 'in_transit', 'delivered', 'received'].includes(status?.shipment_status);
+  const addressLocked = status?.address_locked || ['label_generated', 'awaiting_pickup', 'shipped', 'in_transit', 'delivered', 'received'].includes(currentShipmentStatus);
   const mine = (!confirmationRequired || addressLocked) && (isCreator ? status?.creator_confirmed : status?.brand_confirmed);
   useEffect(() => {
     confirmationCallback.current?.(mine && !editing && !loading && !loadError ? status?.address : null);
@@ -120,8 +121,8 @@ const ShippingDetailsCard = forwardRef(function ShippingDetailsCard({ campaignId
   if (!status || !status.requires_shipment) return null;   // no physical product on this deal
   if (!['creator', 'brand'].includes(status.my_role)) return null;
 
-  const dispatched = ['shipped', 'in_transit', 'delivered', 'received'].includes(status.shipment_status);
-  const arrived = ['delivered', 'received'].includes(status.shipment_status);
+  const dispatched = ['shipped', 'in_transit', 'delivered', 'received'].includes(currentShipmentStatus);
+  const arrived = ['delivered', 'received'].includes(currentShipmentStatus);
   const addressLabel = isCreator ? 'delivery' : 'pickup';
   const saved = status.address;                      // last confirmed delivery address
   const account = status.account_address;            // address on the account (KYC / signup)

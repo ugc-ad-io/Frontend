@@ -29,6 +29,18 @@ async function mount() {
 }
 beforeEach(() => jest.clearAllMocks());
 
+test.each(['/creator-dashboard', null])('creator edited-file notice opens its deal from %s even if marking read fails', async link => {
+  mockUser = { id: 'creator', role: 'creator' };
+  axios.get.mockResolvedValue({ data: [{ id: 'edit', user_id: 'creator', title: 'Edited file required', link, campaign_id: 'brief-2', read: false, created_at: now }] });
+  axios.patch.mockRejectedValue({});
+  const { host, unmount } = await mount();
+  expect(host.textContent).toContain('Open');
+  await act(async () => { host.querySelector('.ap-nf-row').click(); });
+  expect(mockNavigate).toHaveBeenCalledWith('/my-deals?campaign=brief-2');
+  await unmount();
+  mockUser = { id: 'b1', role: 'business' };
+});
+
 test('groups under Today, opens a notification (marks read + navigates) and marks all read', async () => {
   axios.get.mockResolvedValue({ data: LIST });
   axios.patch.mockResolvedValue({});

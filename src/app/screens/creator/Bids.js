@@ -1,4 +1,5 @@
 import BrandProfileLink, { brandIdOf } from '../../../components/BrandProfileLink';
+import { creatorBriefText } from '../../../utils/creatorBrief';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -39,7 +40,7 @@ const GROUPS = [
 ];
 
 // Render a brief string as "Label: value" lines (budget visibility is brand-only, never shown).
-const BriefText = ({ text }) => String(text || '').split('\n').map((line, i) => {
+const BriefText = ({ text }) => creatorBriefText(text).split('\n').map((line, i) => {
   const t = line.trim();
   if (!t) return null;
   const idx = t.indexOf(':');

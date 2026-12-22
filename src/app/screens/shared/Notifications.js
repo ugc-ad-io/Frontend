@@ -86,7 +86,7 @@ export default function AppNotifications() {
   };
   const open = (n) => {
     if (!n.read) markRead(n.id);
-    const to = n.link ? resolveNotifLink(n.link, n) : null;
+    const to = resolveNotifLink(n.link, n, user?.role);
     if (to) navigate(to);
   };
 
@@ -150,7 +150,7 @@ export default function AppNotifications() {
                         </span>
                         {n.message ? <span className="ap-nf-text">{n.message}</span> : null}
                         <span className="ap-nf-when">{timeAgo(n.created_at)}</span>
-                        {n.link ? <span className={`ap-nf-cta${!n.read ? ' is-primary' : ''}`}>{notificationAction(n)}</span> : null}
+                        {resolveNotifLink(n.link, n, user?.role) ? <span className={`ap-nf-cta${!n.read ? ' is-primary' : ''}`}>{notificationAction(n)}</span> : null}
                       </span>
                       {!n.read && <span className="ap-nf-dot" aria-label="Unread" />}
                     </button>

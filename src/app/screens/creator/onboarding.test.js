@@ -83,3 +83,41 @@ test('setup: the first step needs a photo, name and Instagram link before moving
   expect(host.textContent).toContain('Step 1 of 3');
   await unmount();
 });
+
+test.each([
+  ['found', () => Promise.resolve({ data: { city: 'Thane', state: 'Maharashtra' } }), 'filled automatically'],
+  ['unknown', () => Promise.reject({ response: { status: 404 } }), 'Pincode not found'],
+  ['outage', () => Promise.reject({ response: { status: 502 } }), 'lookup is unavailable'],
+])('app address pincode 400701: %s', async (_, reply, hint) => {
+  axios.get.mockImplementation(url => url.includes('/pincode/') ? reply() : Promise.resolve({ data: { status: 'not_submitted' } }));
+  axios.post.mockResolvedValue({ data: { file_url: '/uploads/test-pan.png' } });
+  const { host, unmount } = await mount(Kyc);
+  const scroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = jest.fn();
+  try {
+    await setValue(host.querySelector('#k-name'), 'Priya Das');
+    await setValue(host.querySelector('#k-dob'), '1995-01-01');
+    await act(async () => {
+      const gender = host.querySelector('#k-gender');
+      gender.value = 'female';
+      gender.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => btn(/^Next/, host).click());
+    await setValue(host.querySelector('#k-pan'), 'ABCPD1234F');
+    await act(async () => {
+      const file = host.querySelector('input[type="file"]');
+      Object.defineProperty(file, 'files', { value: [new File(['pan'], 'pan.png', { type: 'image/png' })] });
+      file.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => btn(/^Next/, host).click());
+    await setValue(host.querySelector('#k-pin'), '400701');
+    expect(host.textContent).toContain(hint);
+    if (hint === 'filled automatically') {
+      expect([...host.querySelectorAll('input')].some(input => input.value === 'Thane')).toBe(true);
+      expect([...host.querySelectorAll('input, select')].some(input => input.value === 'Maharashtra')).toBe(true);
+    }
+  } finally {
+    await unmount();
+    HTMLElement.prototype.scrollIntoView = scroll;
+  }
+});

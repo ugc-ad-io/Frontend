@@ -1,4 +1,5 @@
 import BrandProfileLink, { brandIdOf } from './BrandProfileLink';
+import { creatorBriefText } from '../utils/creatorBrief';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, X, Download, Play, Bookmark } from 'lucide-react';
@@ -45,7 +46,7 @@ const downloadFile = async (url, suggestedName) => {
 // Render the newline-separated brief into readable lines.
 const renderBrief = (text) => {
   const out = [];
-  String(text || '').split('\n').forEach((line, i) => {
+  creatorBriefText(text).split('\n').forEach((line, i) => {
     const t = line.trim();
     if (!t) return;
     const idx = t.indexOf(':');

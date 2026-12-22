@@ -84,7 +84,7 @@ export default function NotificationsPage() {
   const markAll = async () => {
     try { await axios.post(`${API}/notifications/mark-all-read`); load(); publishLiveUpdate(); } catch (e) { toast.error(failMsg(e)); }
   };
-  const open = (n) => { if (!n.read) markRead(n.id); if (n.link) navigate(resolveNotifLink(n.link, n)); };
+  const open = (n) => { if (!n.read) markRead(n.id); const target = resolveNotifLink(n.link, n, user?.role); if (target) navigate(target); };
 
   const unread = items.filter((n) => !n.read).length;
   const isBrand = user?.role === 'business';
@@ -146,7 +146,7 @@ export default function NotificationsPage() {
                           <span className="bui-nf-text" style={{ display: 'block' }}>{n.message}</span>
                           <span className="bui-nf-when" style={{ display: 'block' }}>{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</span>
                         </span>
-                        {n.link && <span className="bui-nf-cta">{notificationAction(n)}</span>}
+                        {resolveNotifLink(n.link, n) && <span className="bui-nf-cta">{notificationAction(n)}</span>}
                         <span className="bui-nf-dot" aria-hidden="true" />
                       </button>
                     ))}
@@ -214,7 +214,7 @@ export default function NotificationsPage() {
                         </span>
                         {n.message ? <span className="cui-n-text">{n.message}</span> : null}
                         <span className="cui-n-when">{n.created_at ? timeAgo(n.created_at) : ''}</span>
-                        {n.link && <span className="cui-n-cta">{notificationAction(n)}</span>}
+                        {resolveNotifLink(n.link, n, user?.role) && <span className="cui-n-cta">{notificationAction(n)}</span>}
                       </span>
                       <span className="cui-n-dot" aria-hidden="true" />
                     </button>

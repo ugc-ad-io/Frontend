@@ -87,8 +87,8 @@ const NotificationBell = () => {
         seenIdsRef.current.add(n.id);
         toast(n.title || 'New notification', {
           description: n.message,
-          action: n.link
-            ? { label: 'Open', onClick: () => navigate(resolveNotifLink(n.link, n)) }
+          action: resolveNotifLink(n.link, n, user?.role)
+            ? { label: 'Open', onClick: () => navigate(resolveNotifLink(n.link, n, user?.role)) }
             : undefined,
         });
       });
@@ -132,7 +132,7 @@ const NotificationBell = () => {
 
   const handleNotificationClick = (notification) => {
     if (!notification.read) handleMarkAsRead(notification.id);
-    const target = resolveNotifLink(notification.link, notification);
+    const target = resolveNotifLink(notification.link, notification, user?.role);
     if (target) {
       navigate(target);
       setShowDropdown(false);
@@ -227,7 +227,7 @@ const NotificationBell = () => {
                       {new Date(notification.created_at).toLocaleString()}
                     </span>
                   </div>
-                  {notification.link && <span className="notification-cta">{notificationAction(notification)}</span>}
+                  {resolveNotifLink(notification.link, notification, user?.role) && <span className="notification-cta">{notificationAction(notification)}</span>}
                   {!notification.read && (
                     <button
                       className="mark-read-btn"

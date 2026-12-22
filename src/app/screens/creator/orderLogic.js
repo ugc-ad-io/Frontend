@@ -1,4 +1,5 @@
 import { getShipmentTrackingUrl } from '../../../utils/shipmentTracking';
+import { creatorBriefText } from '../../../utils/creatorBrief';
 import { campaignRequiresShipment } from '../../../utils/campaignStage';
 import { creatorOrderAmount } from '../../../utils/creatorPayment';
 // Pure order/deal helpers shared by the phone Orders list and Order room.
@@ -174,7 +175,7 @@ export function briefGroups(content) {
   const groups = {};
   let last = null;
   const add = (title, item) => { (groups[title] = groups[title] || []).push(item); last = item; };
-  String(content || '').split(/\r?\n/).forEach((raw) => {
+  creatorBriefText(content).split(/\r?\n/).forEach((raw) => {
     const t = raw.trim();
     if (!t || /^budget visibility\s*:/i.test(t)) return; // budget visibility is brand-only
     const m = t.match(/^([A-Z][^:]{0,40}):\s*(.*)$/);

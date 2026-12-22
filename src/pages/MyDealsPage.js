@@ -843,7 +843,6 @@ export default function MyDealsPage() {
     ['Gender preference', fb.gender_preference],
     ['Creator location', fb.city_filter || 'Any location'],
     ['Niche', Array.isArray(fb.creator_niche_tags) ? fb.creator_niche_tags.join(', ') : fb.creator_niche_tags],
-    ['Budget', (fb.budget_min || fb.budget_max) ? inr(fb.budget_max || fb.budget_min) : null],
   ].filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([label, value]) => ({ label, value: String(value) }));
 
   // A deal only shows the Product step if a physical product is being sent.

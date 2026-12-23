@@ -195,3 +195,10 @@ test('outside profile preview uses the banner card and opens the brief or full p
   expect(mockNavigate).toHaveBeenCalledWith('/dashboard/business/creator/c1');
   await done();
 });
+
+test('card meta line (rating / New on UGCad + delivery days) stays on one line', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../styles/brand-ui.css'), 'utf8');
+  const rule = css.match(/\.bui-reel-meta\{[^}]*\}/)[0];
+  expect(rule).toContain('flex-wrap:nowrap');
+  expect(rule).toContain('white-space:nowrap');
+});

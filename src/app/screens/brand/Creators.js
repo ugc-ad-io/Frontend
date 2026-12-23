@@ -11,6 +11,7 @@ import withBrandGate from '../../brandkit/withBrandGate';
 import BottomSheet from '../../shell/BottomSheet';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { matchesCreatorSearch } from '../../../utils/creatorSearch';
+import { orderCreators } from '../../../utils/creatorOrder';
 import { toggleSavedCreator, useSavedCreatorIds } from '../../../utils/savedCreators';
 import CreatorPhoto from '../../../components/CreatorPhoto';
 import { contentStyleKey, contentStyleLabel } from '../../../constants/contentCategories';
@@ -94,6 +95,7 @@ function BrandAppCreators() {
   const urlQ = searchParams.get('q') || '';
 
   const [creators, setCreators] = useState([]);
+  const [orderSeed] = useState(() => Math.floor(Math.random() * 2 ** 32));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -149,7 +151,7 @@ function BrandAppCreators() {
     { id: 'language', label: 'Language', options: langOptions, value: fLang, set: setFLang },
   ];
 
-  const filtered = useMemo(() => creators.filter((c) => {
+  const filtered = useMemo(() => orderCreators(creators.filter((c) => {
     if (approvedMode && !c.ugcad_approved) return false;
     const cats = catsOf(c);
     if (!approvedMode && categoryLabel && !matchesCategory(cats, categoryLabel)) return false;
@@ -162,7 +164,7 @@ function BrandAppCreators() {
     if (fVerified && !c.kyc_verified) return false;
     if (fFast && !(deliveryDaysOf(c) > 0 && deliveryDaysOf(c) <= 3)) return false;
     return true;
-  }), [creators, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fElite, fVerified, fFast]);
+  }), orderSeed), [creators, orderSeed, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fElite, fVerified, fFast]);
 
   useEffect(() => { setLimit(PAGE); }, [categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fElite, fVerified, fFast]);
 

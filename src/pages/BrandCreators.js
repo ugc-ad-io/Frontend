@@ -13,6 +13,7 @@ import BrandTopNavLayout from '../components/BrandTopNavLayout';
 import BrandPageHead, { CATEGORIES } from '../components/BrandPageHead';
 import ChatPopup from '../components/ChatPopup';
 import { matchesCreatorSearch } from '../utils/creatorSearch';
+import { orderCreators } from '../utils/creatorOrder';
 import '../styles/creator-marketplace.css';
 import '../styles/brand-mobile.css';
 import '../styles/brand-ui.css';
@@ -550,6 +551,7 @@ export default function BrandCreators() {
     return s ? `?${s}` : '';
   };
   const [creators, setCreators] = useState([]);
+  const [orderSeed] = useState(() => Math.floor(Math.random() * 2 ** 32));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -638,7 +640,7 @@ export default function BrandCreators() {
     ...Array.from(new Set(creators.flatMap((c) => c.languages || []).filter(Boolean))).map((l) => ({ key: l, label: titleCase(l) })),
   ], [creators]);
 
-  const filtered = useMemo(() => creators.filter((c) => {
+  const filtered = useMemo(() => orderCreators(creators.filter((c) => {
     if (approvedMode && !c.ugcad_approved) return false;
     const cats = catsOf(c);
     if (categoryLabel && !matchesCategory(cats, categoryLabel)) return false;
@@ -649,7 +651,7 @@ export default function BrandCreators() {
     if (!DETAIL_OPTIONS.find((o) => o.key === fDetails).test(c)) return false;
     if (fFast && !(deliveryDaysOf(c) > 0 && deliveryDaysOf(c) <= 3)) return false;
     return true;
-  }), [creators, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fFast]);
+  }), orderSeed), [creators, orderSeed, categoryLabel, q, approvedMode, fStyle, fLang, fBudget, fDetails, fFast]);
 
   // No-results helpers (board 30): the most common real categories + a few popular creators.
   const noResultCats = useMemo(() => {

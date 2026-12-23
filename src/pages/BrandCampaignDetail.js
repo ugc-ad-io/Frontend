@@ -714,14 +714,10 @@ export default function BrandCampaignDetail() {
         const nm = creatorFirstName(c) || 'Creator';
         const on = String(c.id) === String(activeCreatorId);
         return (
-          <div
-            key={c.id}
-            className={`bcd-cre-tab${on ? ' is-active' : ''}`}
-          >
-            <CreatorProfileLink creatorId={c.id} name={nm} avatar><span className="bcd-cre-tab-ava"><CreatorPhoto creator={c} name={nm} /></span></CreatorProfileLink>
-            <CreatorProfileLink creatorId={c.id}>{nm.replace(/^@+/, '')}</CreatorProfileLink>
-            <button type="button" role="tab" aria-selected={on} className="bui-linkbtn" aria-label={`View work with ${nm}`} onClick={() => { setActiveCreatorId(c.id); setTab('work'); }} data-testid={`creator-tab-${c.id}`}>View work</button>
-          </div>
+          <button key={c.id} type="button" role="tab" aria-selected={on} className={`bcd-cre-tab${on ? ' is-active' : ''}`} aria-label={`Show ${nm}`} onClick={() => setActiveCreatorId(c.id)} data-testid={`creator-tab-${c.id}`}>
+            <span className="bcd-cre-tab-ava"><CreatorPhoto creator={c} name={nm} /></span>
+            {nm.replace(/^@+/, '')}
+          </button>
         );
       })}
     </div>
@@ -1327,7 +1323,7 @@ export default function BrandCampaignDetail() {
         .bcd-creator-card .bcd-creator{margin-bottom:4px}
         .bcd-creator-card .bcd-cre-actions{margin-top:auto}
         .bcd-cre-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
-        .bcd-cre-tab{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border:1px solid #e2e6ff;background:#fff;color:#4a4f78;font-size:13px;font-weight:600;border-radius:999px;cursor:pointer}
+        .bcd-cre-tab{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border:1px solid #e2e6ff;background:#fff;color:#4a4f78;font:inherit;font-size:13px;font-weight:600;border-radius:999px;cursor:pointer}
         .bcd-cre-tab:hover{border-color:#c3caff;background:#f6f7ff}
         .bcd-cre-tab.is-active{border-color:#4452f0;background:#eef0ff;color:#2a34b8}
         .bcd-cre-tab-ava{width:26px;height:26px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#5b6bff,#23236a);color:#fff;font-weight:800;font-size:12px}

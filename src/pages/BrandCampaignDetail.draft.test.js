@@ -172,7 +172,7 @@ describe('Campaign detail for a draft', () => {
   });
 });
 
-test('shipping shows the courier and ship-by date, and View work opens that creator\'s work', async () => {
+test('shipping shows the courier and ship-by date, and picking a creator pill stays on Overview', async () => {
   const campaign = { ...base, status: 'in_progress', requires_shipment: true, product_shipping_by: '2026-12-17',
     selected_creator: 'c1', selected_creators: ['c1', 'c2'], hired_creators: [{ id: 'c1', name: 'Srishti' }, { id: 'c2', name: 'Soumya' }] };
   const deal = (id) => ({ deal_id: id, campaign: { id: 'camp1' }, creator: { id }, can_use_shipping: true,
@@ -185,7 +185,7 @@ test('shipping shows the courier and ship-by date, and View work opens that crea
     expect(host.textContent).toContain('CourierDelhivery');
     expect(host.textContent).toContain('Ship byDec 17, 2026');
     await act(async () => host.querySelector('[data-testid="creator-tab-c2"]').click());
-    expect(host.querySelector('[aria-label="Campaign sections"] [aria-selected="true"]').textContent).toContain('Work review');
+    expect(host.querySelector('[aria-label="Campaign sections"] [aria-selected="true"]').textContent).toContain('Overview');
     expect(host.querySelector('[data-testid="creator-tab-c2"]').getAttribute('aria-selected')).toBe('true');
   } finally { await done(); }
 });
@@ -202,9 +202,11 @@ test('switching creators hides the previous work while loading and ignores a sup
   const Detail = require('./BrandCampaignDetail').default;
   const { host, done } = await mount(<Detail />);
   const choose = async creator => act(async () => host.querySelector(`[data-testid="creator-tab-${creator}"]`).click());
+  const openWork = async () => act(async () => [...host.querySelectorAll('[aria-label="Campaign sections"] button')].find(b => b.textContent.includes('Work review')).click());
   const finish = async (index, creator) => act(async () => pending[index].resolve({ data: work(creator) }));
   const video = () => host.querySelector('.bwr-thumb video');
   try {
+    await openWork();
     await finish(0, 'c1');
     await choose('c1');
     expect(video().src).toContain('/c1.mp4');

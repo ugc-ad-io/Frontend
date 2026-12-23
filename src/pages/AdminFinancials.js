@@ -750,7 +750,7 @@ export default function AdminFinancials() {
                 <tbody>
                   {withdrawals.map((w) => (
                     <tr key={w.id} data-testid={`fin-withdrawal-${w.id}`}>
-                      <td className="afn-strong">{w.user_id}</td>
+                      <td className="afn-strong">{w.creator_name || w.user_nickname || w.user_email || w.user_id}</td>
                       <td className="afn-strong">{inr(w.amount)}</td>
                       <td>{w.payment_method || '-'}</td>
                       <td>{w.requested_at ? new Date(w.requested_at).toLocaleDateString() : '-'}</td>

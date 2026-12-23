@@ -12,7 +12,7 @@ export const maskedAccount = (w) => {
   const a = w?.account_details?.upi_id || w?.account_details?.account_number;
   return a ? `••••${String(a).replace(/\s/g, '').slice(-4)}` : '';
 };
-const withdrawalName = (w) => w.user_nickname || w.user_email || w.user_id || '-';
+const withdrawalName = (w) => w.creator_name || w.user_nickname || w.user_email || w.user_id || '-';
 
 // Bottom sheet for a money decision. `reasonLabel` makes a reason mandatory.
 // Confirm is disabled while the request runs, so a payout can't be sent twice.

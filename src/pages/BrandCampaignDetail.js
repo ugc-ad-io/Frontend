@@ -1,4 +1,5 @@
 import { brandShipmentStatus } from '../utils/brandShipmentStatus';
+import BrandReturnPanel from '../components/BrandReturnPanel';
 import TrackOrderLink from '../components/TrackOrderLink';
 import useBrandCampaignDetail from '../utils/useBrandCampaignDetail';
 import SubmissionHistory from '../components/SubmissionHistory';
@@ -1025,6 +1026,8 @@ export default function BrandCampaignDetail() {
                 <p className="bui-note">We create a pre-paid label for you. The creator&rsquo;s address stays private.</p>
               </section>
             )}
+
+            {shippingAllowed && requiresShipHere && !isDraft && <BrandReturnPanel deal={deal} onChanged={load} />}
 
             <section className="bui-panel">
               <h2 className="bui-panel-t bui-panel-t--mb">Deliverables</h2>

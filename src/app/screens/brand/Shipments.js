@@ -18,6 +18,8 @@ import { ownsCampaign } from '../../../utils/brandWorkspace';
 import { selectedCreators } from '../../../utils/campaignCreators';
 import { canUseShipping } from '../creator/orderLogic';
 import ShipmentLabel, { isTestShipment } from '../shared/ShipmentLabel';
+import BrandReturnPanel from '../../../components/BrandReturnPanel';
+import { findCreatorDeal } from '../../../utils/dealMessages';
 import { campaignRequiresShipment } from '../../../utils/campaignStage';
 import { shipmentStartDate, filterShipmentRows, shipmentWorkMatches } from '../../../utils/shipmentFilters';
 import ShippingChargeSummary, { useShippingQuote, shippingMoney } from '../../../components/ShippingChargeSummary';
@@ -118,6 +120,19 @@ function ShipSheet({ row, onClose, onDone }) {
   );
 }
 
+// Loads this creator's deal so the brand can see a damage report and run the return.
+function TrackReturn({ row }) {
+  const [deal, setDeal] = useState(null);
+  const load = async () => {
+    try {
+      const { data } = await axios.get(`${API}/deals/business`, { params: { campaign_id: row.c.id } });
+      setDeal(findCreatorDeal(Array.isArray(data) ? data : [], row.c.id, row.creatorId));
+    } catch { /* the panel just stays hidden */ }
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [row.key]);
+  return <BrandReturnPanel app deal={deal} onChanged={load} />;
+}
+
 function TrackSheet({ row, ship, loading, onClose, onShip }) {
   const labelState = shipmentLabelState(ship);
   const real = hasRealShipment(ship);
@@ -155,6 +170,7 @@ function TrackSheet({ row, ship, loading, onClose, onShip }) {
               <video src={assetUrl(ship.unboxing_video)} controls playsInline preload="metadata" style={{ width: '100%', maxHeight: 280, borderRadius: 14, background: '#000' }} />
             </div>
           ) : null}
+          <TrackReturn row={row} />
           {ship.dispute ? (
             <div className="ap-wk-warn" role="alert"><AlertTriangle size={16} /><span><strong>Dispute reported.</strong> {ship.dispute.reason}</span></div>
           ) : null}

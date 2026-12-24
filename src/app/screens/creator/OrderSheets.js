@@ -11,6 +11,7 @@ import { apiErrorMessage } from '../../../utils/apiError';
 import { MAX_UPLOAD_MB } from '../../../utils/upload';
 import { inr } from '../../../utils/orderUi';
 import BottomSheet from '../../shell/BottomSheet';
+import { DAMAGE_VIDEO_HINT, UNBOXING_PROOF_LINE } from '../../../utils/dealReturn';
 import {
   API, getRequiredAssets, uploadStage, canSubmitUploadedAssets, missingAssets,
 } from './orderLogic';
@@ -157,7 +158,7 @@ export function DeliverSheet({ open, onClose, deal, brandName, uploads, names, u
 // ---------------------------------------------------------------------------------------------
 // "Product arrived?" (website: ShippingBlock receipt + damage report)
 // ---------------------------------------------------------------------------------------------
-export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, videoUrl, videoName, uploadPct, onPick, onClear, onConfirm, onReport, busy }) {
+export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, videoUrl, videoName, uploadPct, onPick, onClear, onConfirm, onReport, busy, damageUrl, damageName, damagePct, onPickDamage, onClearDamage }) {
   const [choice, setChoice] = useState('ok');
   const [text, setText] = useState('');
   useEffect(() => { if (open) { setChoice(initial); setText(''); } }, [open, initial]);
@@ -173,7 +174,7 @@ export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, v
       {busy ? 'Confirming…' : 'Confirm - start filming'}
     </button>
   ) : (
-    <button type="button" className="ap-or-btn ap-or-btn--lg ap-or-btn--block ap-or-btn--danger" disabled={busy} onClick={() => onReport(text.trim())}>
+    <button type="button" className="ap-or-btn ap-or-btn--lg ap-or-btn--block ap-or-btn--danger" disabled={busy || !damageUrl || damagePct != null} onClick={() => onReport(text.trim())}>
       {busy ? 'Sending…' : 'Report this problem'}
     </button>
   );
@@ -192,6 +193,7 @@ export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, v
         <div style={{ marginTop: 14 }}>
           <Slot icon={Paperclip} title="Unboxing video" hint={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB} MB`} accept="video/mp4,video/quicktime" name={videoName} done={hasVideo} pct={uploadPct} disabled={busy || !canMark} onPick={onPick} onClear={onClear} testId="pick-unboxing" />
           {hint && <div className="ap-or-sheet-note">{hint}</div>}
+          <div className="ap-or-sheet-note">{UNBOXING_PROOF_LINE}</div>
         </div>
       ) : (
         <div style={{ marginTop: 14 }}>
@@ -199,7 +201,11 @@ export function ReceiptSheet({ open, initial = 'ok', onClose, deal, brandName, v
             What is wrong? (optional)
             <textarea className="ap-input" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Damaged, wrong size, missing items…" />
           </label>
-          <div className="ap-or-sheet-note ap-or-sheet-note--warn" style={{ marginTop: 10 }}>Your work on this order pauses until UGCad reviews it. Payment stays held. You can add photos or video as evidence afterwards.</div>
+          <div style={{ marginTop: 10 }}>
+            <Slot icon={Film} title="Damage video (required)" hint={`MP4/MOV · max ${MAX_UPLOAD_MB} MB`} accept="video/mp4,video/quicktime" name={damageName} done={Boolean(damageUrl)} pct={damagePct} disabled={busy} onPick={onPickDamage} onClear={onClearDamage} testId="pick-damage" />
+            <div className="ap-or-sheet-note">{DAMAGE_VIDEO_HINT}</div>
+          </div>
+          <div className="ap-or-sheet-note ap-or-sheet-note--warn" style={{ marginTop: 10 }}>Your work on this order pauses until UGCad reviews it. Payment stays held. You can add more photos or video as evidence afterwards.</div>
         </div>
       )}
     </BottomSheet>

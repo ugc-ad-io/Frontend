@@ -19,6 +19,7 @@ import { useLiveEffect } from '../../../lib/liveUpdates';
 import { loadCreatorDeal } from '../../../utils/creatorDeals';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { uploadMedia, MAX_UPLOAD_MB } from '../../../utils/upload';
+import { returnCard, dealReturnCall } from '../../../utils/dealReturn';
 import { getDealMessages } from '../../../utils/dealMessages';
 import { inr, brandTile, orderStatus, dueLabel, shortDate, isOfferPending } from '../../../utils/orderUi';
 import AppShell from '../../shell/AppShell';
@@ -242,10 +243,12 @@ export default function OrderRoom() {
 
   const reportDamage = async (text) => {
     if (!deal?.deal_id || receiptBusy) return;
+    if (!uploads.damageVideoUrl) { toast.error('Upload a video of the damaged or wrong product first'); return; }
     setReceiptBusy(true);
     try {
-      await axios.post(`${API}/deals/${deal.deal_id}/damage-report`, { message: text || 'Damaged or wrong product reported by creator', attachment_urls: unboxing() });
+      await axios.post(`${API}/deals/${deal.deal_id}/damage-report`, { message: text || 'Damaged or wrong product reported by creator', attachment_urls: [uploads.damageVideoUrl, ...unboxing()] });
       toast.success('Damage reported');
+      clearFile('damageVideoUrl');
       setSheet(null);
       fetchDeal();
     } catch (err) {
@@ -688,6 +691,7 @@ export default function OrderRoom() {
                 <>
                   <div className="ap-or-sheet-note ap-or-sheet-note--warn" style={{ margin: 0 }}>A product issue has been reported. Shipping and content work is paused until admin resolution.</div>
                   <button type="button" className="ap-or-btn ap-or-btn--soft" disabled={evidenceBusy} onClick={() => evidenceRef.current?.click()}>Add evidence</button>
+                  <ReturnPanel deal={deal} onDone={fetchDeal} />
                 </>
               ) : received ? (
                 <div className="ap-or-ok" style={{ margin: 0 }}><CheckCircle size={18} /><span>Product received on {formatDate(receipt.received_at)}. Receipt confirmed.{receipt.unboxing_video_url && <> <a href={assetUrl(receipt.unboxing_video_url)} target="_blank" rel="noreferrer" style={{ color: 'var(--ap-link)', fontWeight: 600 }}>View unboxing video</a></>}</span></div>
@@ -812,6 +816,11 @@ export default function OrderRoom() {
         onConfirm={submitReceipt}
         onReport={reportDamage}
         busy={receiptBusy}
+        damageUrl={uploads.damageVideoUrl}
+        damageName={names.damageVideoUrl}
+        damagePct={uploading?.key === 'damageVideoUrl' ? uploading.percent : null}
+        onPickDamage={(f) => pickFile('damageVideoUrl', f)}
+        onClearDamage={() => clearFile('damageVideoUrl')}
       />
       <AddressSheet open={canUseShipping(deal) && sheet === 'address'} onClose={() => setSheet(null)} campaignId={deal.campaign?.id || deal.campaign_id || deal.deal_id} onSaved={() => fetchDeal()} />
       <ChangesVideoSheet open={sheet === 'video'} onClose={() => setSheet(null)} info={revVideo} />
@@ -826,6 +835,39 @@ export default function OrderRoom() {
         busy={problemBusy}
       />
     </AppShell>
+  );
+}
+
+// Return of a damaged product: the brand asks, the creator ships it back and enters the
+// tracking, the brand confirms. POST /deals/{deal_id}/return/ship.
+function ReturnPanel({ deal, onDone }) {
+  const card = returnCard(deal);
+  const [courier, setCourier] = useState('');
+  const [tracking, setTracking] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!card) return <p className="ap-or-note" style={{ margin: 0 }}>If the brand needs the product back, the return steps appear here.</p>;
+  if (card.status !== 'requested') {
+    return (
+      <div className="ap-or-sheet-note" style={{ margin: 0 }}>
+        {card.status === 'shipped'
+          ? `You shipped the product back via ${card.courier_name}, tracking ${card.tracking_id}. Waiting for the brand to confirm it arrived.`
+          : 'The brand confirmed the returned product arrived. They are choosing a replacement or a refund.'}
+      </div>
+    );
+  }
+  const ship = async () => {
+    setBusy(true);
+    if (await dealReturnCall(API, deal.deal_id, 'ship', { courier_name: courier.trim(), tracking_id: tracking.trim() }, 'Marked as shipped back')) onDone?.();
+    setBusy(false);
+  };
+  return (
+    <div className="ap-or-sheet-note ap-or-sheet-note--warn" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b>The brand asked you to send the product back</b>
+      <span>{card.message}</span>
+      <input className="ap-input" value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier name" aria-label="Return courier name" maxLength={60} />
+      <input className="ap-input" value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Tracking ID" aria-label="Return tracking ID" maxLength={60} />
+      <button type="button" className="ap-or-btn" disabled={busy || !courier.trim() || !tracking.trim()} onClick={ship}>{busy ? 'Saving…' : 'Mark as shipped back'}</button>
+    </div>
   );
 }
 

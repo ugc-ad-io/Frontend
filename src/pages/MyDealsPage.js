@@ -34,6 +34,7 @@ import {
 import { EmptyPanel, getInitial } from '../components/CreatorComponents';
 import CreatorTopNavLayout from '../components/CreatorTopNavLayout';
 import { openSupportTicket } from '../utils/supportEvents';
+import { returnCard, dealReturnCall, DAMAGE_VIDEO_HINT, UNBOXING_PROOF_LINE } from '../utils/dealReturn';
 import VideoReviewModal from '../components/VideoReviewModal';
 // Shared with the app's creator Orders screen: reads the brand's pinned timestamps.
 import { toChangeItems, parseChange, tsToSeconds, briefGroups, hasShipping as dealHasShipping, canUseShipping } from '../app/screens/creator/orderLogic';
@@ -355,6 +356,7 @@ export default function MyDealsPage() {
   const [thumbnailUrl, setThumbnailUrl] = useState(null);
   const [rawFootageUrl, setRawFootageUrl] = useState(null);
   const [unboxingVideoUrl, setUnboxingVideoUrl] = useState(null);
+  const [damageVideoUrl, setDamageVideoUrl] = useState(null);
   const [uploadingFile, setUploadingFile] = useState(null);
   const [uploadPercent, setUploadPercent] = useState(null);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
@@ -632,8 +634,25 @@ export default function MyDealsPage() {
   const handleActionCardRequest = (label) => {
     if (label === 'Message Support') return openSupportTicket({ dealId: selectedDeal?.deal_id, subject: `Help with ${selectedDeal?.campaign?.title || 'my order'}` });
     if (label === 'Add Evidence') return handleAddEvidenceClick();
-    if (label === 'Damage Report' && !window.confirm('Report this product as damaged or wrong? Your work on this order pauses until UGCad reviews it.')) return null;
     return handleCreateActionCard(label);
+  };
+
+  // Reporting a damaged / wrong product needs a video of it: the backend refuses without one.
+  const handleReportDamage = async (text) => {
+    if (!selectedDeal?.deal_id || !damageVideoUrl) return false;
+    try {
+      await axios.post(`${API}/deals/${selectedDeal.deal_id}/damage-report`, {
+        message: text || 'Damaged or wrong product reported by creator',
+        attachment_urls: [damageVideoUrl, selectedDeal?.receipt?.unboxing_video_url].filter(Boolean)
+      });
+      toast.success('Damage reported');
+      setDamageVideoUrl(null);
+      fetchDeals();
+      return true;
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Action failed'));
+      return false;
+    }
   };
 
   // The backend upserts the response record but appends the system message on EVERY
@@ -1017,6 +1036,11 @@ export default function MyDealsPage() {
                 onSubmitReceipt={handleSubmitReceipt}
                 uploading={uploadingFile === 'unboxing'}
                 uploadPercent={uploadingFile === 'unboxing' ? uploadPercent : null}
+                damageVideoUrl={damageVideoUrl}
+                onDamageUpload={(file) => handleFileUpload(file, setDamageVideoUrl, 'damage')}
+                damageUploading={uploadingFile === 'damage'}
+                damagePercent={uploadingFile === 'damage' ? uploadPercent : null}
+                onReportDamage={handleReportDamage}
                 onActionCard={handleActionCardRequest}
                 onRefresh={() => fetchDeals()}
               />
@@ -1276,7 +1300,10 @@ export function ShippingBlock(props) {
   return canUseShipping(props.deal) ? <ShippingBlockContent {...props} /> : null;
 }
 
-function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, onActionCard, onRefresh }) {
+function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, onSubmitReceipt, uploading, uploadPercent = null, damageVideoUrl, onDamageUpload, damageUploading, damagePercent = null, onReportDamage, onActionCard, onRefresh }) {
+  const [reporting, setReporting] = useState(false);
+  const [reportText, setReportText] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
   const shipment = deal?.shipment || {};
   const receipt = deal?.receipt || {};
   const damaged = isDamageState(deal);
@@ -1349,6 +1376,7 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
                 )}
                 <input type="file" id="unboxing-upload" hidden disabled={uploading || !deal?.can_mark_received} accept="video/mp4,video/quicktime" onChange={(event) => onUpload(event.target.files?.[0])} />
                 <UploadZone icon={Paperclip} label="Upload unboxing video" accept={`Show the package, opening and product · MP4/MOV · max ${MAX_UPLOAD_MB}MB`} uploaded={hasVideo} previewUrl={unboxingVideoUrl || receipt.unboxing_video_url} previewType="video" onClick={() => document.getElementById('unboxing-upload').click()} onFile={onUpload} disabled={uploading || !deal?.can_mark_received} progress={uploading ? uploadPercent : null} />
+                <p className="cui-r-hint" style={{ margin: 0 }}>{UNBOXING_PROOF_LINE}</p>
               </>
             ) : (
               <p className="cui-r-hint" style={{ margin: 0 }}>Available once the brand adds shipment tracking.</p>
@@ -1356,11 +1384,62 @@ function ShippingBlockContent({ deal, addressRef, unboxingVideoUrl, onUpload, on
           </>
         )}
 
-        {deal?.can_report_damage && !damaged && (received || shipment.courier_status === 'delivered') && (
-          <button type="button" className="cui-o-link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => onActionCard('Damage Report')}>Report a problem with the product</button>
+        {damaged && <CreatorReturn deal={deal} onRefresh={onRefresh} />}
+
+        {deal?.can_report_damage && !damaged && !reporting && (received || shipment.courier_status === 'delivered') && (
+          <button type="button" className="cui-o-link" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setReporting(true)}>Report a problem with the product</button>
+        )}
+        {deal?.can_report_damage && !damaged && reporting && (
+          <div className="cui-r-note warn" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <b>Report a damaged or wrong product</b>
+            <textarea rows={3} maxLength={500} value={reportText} onChange={(e) => setReportText(e.target.value)} placeholder="What is wrong? Damaged, wrong item, missing items…" aria-label="What is wrong with the product" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 10, border: '1px solid #c9c9e2', font: 'inherit' }} />
+            <input type="file" id="damage-upload" hidden disabled={damageUploading} accept="video/mp4,video/quicktime" onChange={(event) => { onDamageUpload(event.target.files?.[0]); event.target.value = ''; }} />
+            <UploadZone icon={Paperclip} label="Upload damage video (required)" accept={`MP4/MOV · max ${MAX_UPLOAD_MB}MB`} uploaded={Boolean(damageVideoUrl)} previewUrl={damageVideoUrl} previewType="video" onClick={() => document.getElementById('damage-upload').click()} onFile={onDamageUpload} disabled={damageUploading} progress={damageUploading ? damagePercent : null} />
+            <p className="cui-r-hint" style={{ margin: 0 }}>{DAMAGE_VIDEO_HINT} Your work on this order pauses until UGCad reviews it.</p>
+            <div className="cui-r-acts" style={{ marginTop: 0 }}>
+              <button type="button" className="cui-o-btn" disabled={!damageVideoUrl || damageUploading || reportBusy} onClick={async () => { setReportBusy(true); await onReportDamage(reportText.trim()); setReportBusy(false); }}>{reportBusy ? 'Sending…' : 'Report problem'}</button>
+              <button type="button" className="cui-o-btn ghost sm" onClick={() => setReporting(false)}>Cancel</button>
+            </div>
+          </div>
         )}
       </div>
     </section>
+  );
+}
+
+// Return of a damaged product: the brand asks, the creator ships it back and enters the
+// tracking, the brand confirms. POST /deals/{deal_id}/return/ship.
+function CreatorReturn({ deal, onRefresh }) {
+  const card = returnCard(deal);
+  const [courier, setCourier] = useState('');
+  const [tracking, setTracking] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!card) return <p className="cui-r-hint" style={{ margin: 0 }}>If the brand needs the product back, the return steps appear here.</p>;
+  if (card.status !== 'requested') {
+    return (
+      <div className="cui-r-note">
+        {card.status === 'shipped'
+          ? `You shipped the product back via ${card.courier_name}, tracking ${card.tracking_id}. Waiting for the brand to confirm it arrived.`
+          : 'The brand confirmed the returned product arrived. They are choosing a replacement or a refund.'}
+      </div>
+    );
+  }
+  const field = { padding: 10, borderRadius: 10, border: '1px solid #c9c9e2', font: 'inherit', minWidth: 0, flex: 1 };
+  const ship = async () => {
+    setBusy(true);
+    if (await dealReturnCall(API, deal.deal_id, 'ship', { courier_name: courier.trim(), tracking_id: tracking.trim() }, 'Marked as shipped back')) onRefresh?.();
+    setBusy(false);
+  };
+  return (
+    <div className="cui-r-note warn" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b>The brand asked you to send the product back</b>
+      <span>{card.message}</span>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <input value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier name" aria-label="Return courier name" maxLength={60} style={field} />
+        <input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Tracking ID" aria-label="Return tracking ID" maxLength={60} style={field} />
+      </div>
+      <button type="button" className="cui-o-btn" style={{ alignSelf: 'flex-start' }} disabled={busy || !courier.trim() || !tracking.trim()} onClick={ship}>{busy ? 'Saving…' : 'Mark as shipped back'}</button>
+    </div>
   );
 }
 

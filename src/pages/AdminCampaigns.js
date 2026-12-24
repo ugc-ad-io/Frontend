@@ -36,10 +36,20 @@ const briefSections = (text) => {
 };
 const budgetText = (c) => `₹${c.budget_min} - ₹${c.budget_max}`;
 const statusText = (s) => String(s || '').replace(/_/g, ' ');
+// "Approved" = an admin let it through at some point: anything past the approval queue that
+// was not rejected. Older briefs may lack approved_at, so a live status counts too.
+const isApproved = (c) => !['draft', 'pending_approval', 'rejected'].includes(c.status)
+  && (!!c.approved_at || ['active', 'in_progress', 'work_submitted', 'completed'].includes(c.status));
 
 export default function AdminCampaigns() {
   const [pendingCampaigns, setPendingCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState('pending'); // 'pending' queue | 'approved' read-only list
+  const [approvedCampaigns, setApprovedCampaigns] = useState([]);
+  const [approvedLoading, setApprovedLoading] = useState(false);
+  const approvedView = view === 'approved';
+  const rows = approvedView ? approvedCampaigns : pendingCampaigns;
+  const rowsLoading = approvedView ? approvedLoading : loading;
   const [selected, setSelected] = useState(null);
   // Draft of the script an admin is writing for a "UGC.ad writes it" brief —
   // separate from `selected.script_text` so typing doesn't need a round-trip.
@@ -64,6 +74,32 @@ export default function AdminCampaigns() {
       setLoading(false);
     }
   };
+
+  const fetchApprovedCampaigns = async () => {
+    setApprovedLoading(true);
+    try {
+      const response = await axios.get(`${API}/campaigns`);
+      setApprovedCampaigns((Array.isArray(response.data) ? response.data : []).filter(isApproved));
+    } catch (error) {
+      toast.error('Failed to load approved campaigns');
+    } finally {
+      setApprovedLoading(false);
+    }
+  };
+
+  const showView = (next) => {
+    setView(next);
+    setSelected(null);
+    if (next === 'approved') fetchApprovedCampaigns();
+  };
+
+  const viewTabs = (cls) => (
+    <div className={cls} role="group" aria-label="Brief list">
+      {[['pending', `Pending (${pendingCampaigns.length})`], ['approved', approvedView || approvedCampaigns.length ? `Approved (${approvedCampaigns.length})` : 'Approved']].map(([k, label]) => (
+        <button key={k} type="button" className={`${cls === 'am-chips' ? 'am-chip' : 'ac-viewtab'}${view === k ? ' is-active' : ''}`} aria-pressed={view === k} onClick={() => showView(k)} data-testid={`briefs-view-${k}`}>{label}</button>
+      ))}
+    </div>
+  );
 
   const handleApprove = async (id, scriptText) => {
     try {
@@ -95,7 +131,7 @@ export default function AdminCampaigns() {
 
   // ===================== Phone (PWA) layout =====================
   if (isPhone) {
-    const ugcScript = selected?.script_provider === 'ugc';
+    const ugcScript = selected?.script_provider === 'ugc' && !approvedView;
     const closeDetail = () => { if (!busy) { setRejectOpen(false); setSelected(null); } };
     // Close the brief only once the decision saved, so a failure keeps the admin's place.
     const decide = async (run) => {
@@ -118,15 +154,16 @@ export default function AdminCampaigns() {
     return (
       <AdminLayout>
         <div className="am" data-testid="briefs-phone">
-          {!loading && <p className="am-muted">{pendingCampaigns.length} {pendingCampaigns.length === 1 ? 'brief' : 'briefs'} awaiting approval</p>}
+          {viewTabs('am-chips')}
+          {!rowsLoading && <p className="am-muted">{rows.length} {rows.length === 1 ? 'brief' : 'briefs'} {approvedView ? 'approved' : 'awaiting approval'}</p>}
 
-          {loading && !pendingCampaigns.length ? (
+          {rowsLoading && !rows.length ? (
             <div className="am-empty">Loading briefs…</div>
-          ) : !pendingCampaigns.length ? (
-            <div className="am-empty">No pending campaign approvals. New submissions will appear here.</div>
+          ) : !rows.length ? (
+            <div className="am-empty">{approvedView ? 'No approved briefs yet.' : 'No pending campaign approvals. New submissions will appear here.'}</div>
           ) : (
             <div className="am-list">
-              {pendingCampaigns.map((c, i) => (
+              {rows.map((c, i) => (
                 <button key={c.id || c._id || `campaign-${i}`} type="button" className="am-card" onClick={() => openModal(c)} data-testid={`brief-card-${c.id}`}>
                   <span className="am-card-head">
                     <span className="am-thumb amo-thumb" aria-hidden="true"><Briefcase size={24} /></span>
@@ -134,8 +171,8 @@ export default function AdminCampaigns() {
                       <span className="am-card-title">{c.title}</span>
                       <span className="am-card-sub">{brandName(c)}</span>
                       <span className="am-badges">
-                        <span className="am-badge am-badge--wait">{statusText(c.status)}</span>
-                        {needsScript(c) && <span className="am-badge am-badge--bad">Needs script</span>}
+                        <span className={`am-badge am-badge--${approvedView ? 'ok' : 'wait'}`}>{statusText(c.status)}</span>
+                        {!approvedView && needsScript(c) && <span className="am-badge am-badge--bad">Needs script</span>}
                       </span>
                     </span>
                   </span>
@@ -149,7 +186,7 @@ export default function AdminCampaigns() {
                       <span className="am-amount-label">Budget</span>
                       <span className="am-amount">{budgetText(c)}</span>
                     </span>
-                    <span className="amo-go">Review <ChevronRight size={18} /></span>
+                    <span className="amo-go">{approvedView ? 'View' : 'Review'} <ChevronRight size={18} /></span>
                   </span>
                 </button>
               ))}
@@ -160,7 +197,7 @@ export default function AdminCampaigns() {
             <div className="am-detail" role="dialog" aria-modal="true" aria-labelledby="amo-brief-title" data-testid="brief-detail">
               <header className="am-detail-head">
                 <button type="button" className="am-icon-btn" onClick={closeDetail} aria-label="Back to briefs"><ArrowLeft size={22} /></button>
-                <h1 id="amo-brief-title">Brief review</h1>
+                <h1 id="amo-brief-title">{approvedView ? 'Approved brief' : 'Brief review'}</h1>
               </header>
 
               <div className="am-detail-body">
@@ -228,7 +265,7 @@ export default function AdminCampaigns() {
                 })}
               </div>
 
-              <div className="am-actionbar">
+              {!approvedView && <div className="am-actionbar">
                 {ugcScript && !scriptDraft.trim() && <p className="amo-hint">Add the script above to approve.</p>}
                 <div className="am-actionbar-row">
                   <button type="button" className="am-btn am-btn--danger" disabled={busy} onClick={() => setRejectOpen(true)}>
@@ -244,7 +281,7 @@ export default function AdminCampaigns() {
                     <CheckCircle size={18} /> {busy && !rejectOpen ? 'Approving…' : 'Approve'}
                   </button>
                 </div>
-              </div>
+              </div>}
             </div>
           )}
 
@@ -280,8 +317,8 @@ export default function AdminCampaigns() {
       <div className="ac-container">
         <div className="ac-header">
           <div>
-            <h1><Briefcase size={26} /> Pending Campaign Approvals</h1>
-            <p>Review and approve new brand campaigns before they go live</p>
+            <h1><Briefcase size={26} /> {approvedView ? 'Approved Campaigns' : 'Pending Campaign Approvals'}</h1>
+            <p>{approvedView ? 'Briefs you have already approved (read-only). Use All campaigns to pause or ban.' : 'Review and approve new brand campaigns before they go live'}</p>
           </div>
           <div className="ac-stat">
             <span>Pending</span>
@@ -289,9 +326,16 @@ export default function AdminCampaigns() {
           </div>
         </div>
 
-        {loading ? (
+        {viewTabs('ac-viewtabs')}
+
+        {rowsLoading ? (
           <div className="ac-empty">Loading campaigns...</div>
-        ) : pendingCampaigns.length === 0 ? (
+        ) : rows.length === 0 && approvedView ? (
+          <div className="ac-empty">
+            <p>No approved briefs yet</p>
+            <span>Briefs you approve will be listed here.</span>
+          </div>
+        ) : rows.length === 0 ? (
           <div className="ac-empty">
             <CheckCircle size={64} color="#22c55e" />
             <p>No pending campaign approvals</p>
@@ -312,8 +356,9 @@ export default function AdminCampaigns() {
                 </tr>
               </thead>
               <tbody>
-                {pendingCampaigns.map((campaign, i) => (
+                {rows.map((campaign, i) => (
                   <tr
+                    className={approvedView ? 'ac-row-ok' : undefined}
                     key={campaign.id || campaign._id || `campaign-${i}`}
                     data-testid={`campaign-${campaign.id}`}
                     onClick={() => openModal(campaign)}
@@ -323,7 +368,7 @@ export default function AdminCampaigns() {
                     <td className="ac-td-title" data-label="Campaign">
                       <strong>{campaign.title}</strong>
                       <small>{brandName(campaign)}</small>
-                      {campaign.script_provider === 'ugc' && !campaign.script_text && (
+                      {!approvedView && campaign.script_provider === 'ugc' && !campaign.script_text && (
                         <em className="ac-needs-script">Needs script - open to add</em>
                       )}
                     </td>
@@ -331,12 +376,12 @@ export default function AdminCampaigns() {
                     <td data-label="Category">{campaign.product_category || campaign.category || '-'}</td>
                     <td data-label="Objective">{campaign.objectives?.join(', ') || '-'}</td>
                     <td data-label="Shipment">{campaign.requires_shipment ? 'Required' : 'Not required'}</td>
-                    <td data-label="Status"><span className="ac-badge">{String(campaign.status || '').replace('_', ' ')}</span></td>
+                    <td data-label="Status"><span className={`ac-badge${approvedView ? ' ac-badge--ok' : ''}`}>{String(campaign.status || '').replace('_', ' ')}</span></td>
                     <td className="ac-td-actions">
                       <button type="button" className="ac-btn-view" title="View full brief" aria-label="View full brief" onClick={(e) => { e.stopPropagation(); openModal(campaign); }}>
                         <Eye size={18} />
                       </button>
-                      <button
+                      {!approvedView && <button
                         className="ac-btn ac-btn-approve"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -346,10 +391,10 @@ export default function AdminCampaigns() {
                         data-testid={`approve-campaign-${campaign.id}`}
                       >
                         <CheckCircle size={18} /> Approve
-                      </button>
-                      <button className="ac-btn ac-btn-reject" onClick={(e) => { e.stopPropagation(); handleReject(campaign.id); }} data-testid={`reject-campaign-${campaign.id}`}>
+                      </button>}
+                      {!approvedView && <button className="ac-btn ac-btn-reject" onClick={(e) => { e.stopPropagation(); handleReject(campaign.id); }} data-testid={`reject-campaign-${campaign.id}`}>
                         <XCircle size={18} /> Reject
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
@@ -365,7 +410,7 @@ export default function AdminCampaigns() {
             <button type="button" className="ac-modal-x" aria-label="Close" onClick={() => setSelected(null)}><X size={20} /></button>
             <div className="ac-modal-head">
               <h2>{selected.title}</h2>
-              <span className="ac-badge">{String(selected.status || '').replace('_', ' ')}</span>
+              <span className={`ac-badge${approvedView ? ' ac-badge--ok' : ''}`}>{String(selected.status || '').replace('_', ' ')}</span>
             </div>
             <div className="ac-modal-body">
               <div className="ac-row"><label>Business</label><span>{brandName(selected)}</span></div>
@@ -379,7 +424,7 @@ export default function AdminCampaigns() {
               {Array.isArray(selected.deliverable_items) && selected.deliverable_items.length > 0 && (
                 <div className="ac-row"><label>Deliverables</label><span>{selected.deliverable_items.map((d) => `${d.quantity || 1} × ${d.type || '-'}${d.edited_required ? ` (edited by ${d.edited_by === 'ugc' ? 'UGC.ad' : 'creator'})` : ''}`).join(', ')}</span></div>
               )}
-              {selected.script_provider === 'ugc' ? (
+              {selected.script_provider === 'ugc' && !approvedView ? (
                 <div className="ac-row">
                   <label>Script *</label>
                   <div>
@@ -414,7 +459,7 @@ export default function AdminCampaigns() {
                 </div>
               )}
             </div>
-            <div className="ac-modal-actions">
+            {!approvedView && <div className="ac-modal-actions">
               <button
                 className="ac-btn ac-btn-approve"
                 disabled={selected.script_provider === 'ugc' && !scriptDraft.trim()}
@@ -423,7 +468,7 @@ export default function AdminCampaigns() {
                 <CheckCircle size={18} /> Approve
               </button>
               <button className="ac-btn ac-btn-reject" onClick={() => { handleReject(selected.id); setSelected(null); }}><XCircle size={18} /> Reject</button>
-            </div>
+            </div>}
           </div>
         </div>
       )}
@@ -449,6 +494,12 @@ export default function AdminCampaigns() {
         .ac-table tbody tr:last-child td { border-bottom: 0; }
         .ac-td-title strong { display: block; font-size: 0.95rem; font-weight: 700; color: #07074e; }
         .ac-td-title small { display: block; margin-top: 3px; color: #718096; font-size: 0.75rem; }
+        .ac-viewtabs { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+        .ac-viewtab { padding: 8px 16px; border: 1px solid #dfe3f3; border-radius: 999px; background: #fff; color: #4a4f78; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+        .ac-viewtab:hover { border-color: #c3caff; background: #f6f7ff; }
+        .ac-viewtab.is-active { border-color: #07074e; background: #07074e; color: #fff; }
+        .ac-table tbody tr.ac-row-ok { border-left-color: #22c55e; }
+        .ac-badge--ok { background: #dcfce7; color: #166534; }
         .ac-needs-script { display: inline-block; margin-top: 6px; font-style: normal; font-size: 0.7rem; font-weight: 700; color: #92400e; background: #fef3c7; padding: 2px 8px; border-radius: 6px; }
         .ac-th-actions { text-align: right; }
         .ac-td-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }

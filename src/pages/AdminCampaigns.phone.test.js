@@ -105,3 +105,23 @@ test('phone all campaigns: status chips, detail, ban needs a reason and posts on
     expect(container.querySelector('[data-testid="allcampaign-detail"]')).toBeNull();
   } finally { await done(); }
 });
+
+test('phone briefs: Approved tab lists approved briefs read-only, with no approve/reject', async () => {
+  const approved = { ...brief, id: 'a1', title: 'Spring Kurta', status: 'active', approved_at: '2026-12-01T10:00:00Z' };
+  const rejected = { ...brief, id: 'r1', title: 'Rejected One', status: 'rejected', approved_at: '2026-12-01T10:00:00Z' };
+  axios.get.mockImplementation((url) => Promise.resolve({ data: url.includes('/admin/pending-campaigns') ? [brief] : [brief, approved, rejected] }));
+  const { container, done } = await mount(<AdminCampaigns />);
+  try {
+    expect(container.textContent).toContain('Summer Serum');
+    await click(container.querySelector('[data-testid="briefs-view-approved"]'));
+    expect(container.textContent).toContain('Spring Kurta');
+    expect(container.textContent).not.toContain('Summer Serum'); // still pending, not approved
+    expect(container.textContent).not.toContain('Rejected One');
+    await click(container.querySelector('[data-testid="brief-card-a1"]'));
+    expect(container.querySelector('[data-testid="brief-detail"]').textContent).toContain('Approved brief');
+    expect(container.querySelector('[data-testid="brief-approve"]')).toBeNull();
+    await click(container.querySelector('[aria-label="Back to briefs"]'));
+    await click(container.querySelector('[data-testid="briefs-view-pending"]'));
+    expect(container.textContent).toContain('Summer Serum');
+  } finally { await done(); }
+});

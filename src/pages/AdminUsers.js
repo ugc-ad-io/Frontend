@@ -256,11 +256,11 @@ export default function AdminUsers({
   const ensureActivity = useCallback(async () => {
     if (deals === null) {
       try { const r = await axios.get(`${API}/admin/deals`); setDeals(r.data || []); }
-      catch { setDeals([]); }
+      catch (e) { setDeals([]); if (e?.response?.status !== 403) toast.error('Failed to load deals'); }
     }
     if (disputes === null) {
       try { const r = await axios.get(`${API}/admin/disputes`); setDisputes(r.data?.disputes || []); }
-      catch { setDisputes([]); }
+      catch (e) { setDisputes([]); if (e?.response?.status !== 403) toast.error('Failed to load disputes'); }
     }
   }, [deals, disputes]);
 
@@ -417,8 +417,8 @@ export default function AdminUsers({
   // ---- per-user activity (filtered from the global lists) ----------------------
   const userDeals = useCallback((u) => {
     if (!deals) return [];
-    const handles = [u.username, u.public_creator_id, u.nickname].filter(Boolean).map((h) => String(h).toLowerCase());
-    return deals.filter((d) => handles.includes(String(d.creator_handle || '').toLowerCase()) || handles.includes(String(d.brand_handle || '').toLowerCase()));
+    const id = String(u.id);
+    return deals.filter((d) => String(d.creator_id) === id || String(d.business_id) === id);
   }, [deals]);
   const userDisputes = useCallback((u) => {
     if (!disputes) return [];
@@ -1190,7 +1190,7 @@ function ProfileDetail({ u, onClose, tab, setTab, revealBank, setRevealBank, dea
   const admin = isAdmin(u);
   const adminRoleLabel = ROLE_LABELS[normalizeRole(u.admin_role)] || 'Admin';
   const { kyc, kycAddr, acct, ifsc, bankHolder, bankName, upiId, pan, aadhaar, docs } = payoutInfo(u);
-  const earned = deals.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+  const earned = deals.reduce((s, d) => s + (d.payment_completed ? Number(d.creator_amount) || 0 : 0), 0);
   // Brand campaigns come from /admin/business/:id/campaigns (live + completed).
   // null means the request is still in flight; [] means loaded-but-empty.
   const campaigns = brandCampaigns || [];
@@ -1315,7 +1315,7 @@ function ProfileDetail({ u, onClose, tab, setTab, revealBank, setRevealBank, dea
               render={(d) => (
                 <li key={d.id}>
                   <span><strong>{d.title || d.campaign_title || 'Deal'}</strong><br /><small style={{ color: '#94a3b8' }}>{(d.current_state || '').replace(/_/g, ' ')}</small></span>
-                  <strong>{money(d.amount)}</strong>
+                  <strong>{money(d.escrow)}</strong>
                 </li>
               )} />
           )}
@@ -1389,7 +1389,7 @@ function ProfileDetail({ u, onClose, tab, setTab, revealBank, setRevealBank, dea
                 {deals.length === 0 ? <p className="aud-empty">No transactions yet.</p> : (
                   <ul className="aud-list">
                     {deals.slice(0, 8).map((d) => (
-                      <li key={d.id}><span>{d.title || 'Deal'}</span><strong>{money(d.amount)}</strong></li>
+                      <li key={d.id}><span>{d.campaign_title || 'Deal'}</span><strong>{money(d.escrow)}</strong></li>
                     ))}
                   </ul>
                 )}
@@ -1461,7 +1461,7 @@ function PhoneUserDetail({
   const brand = isBrand(u);
   const admin = isAdmin(u);
   const { kyc, kycAddr, acct, ifsc, bankHolder, bankName, upiId, pan, aadhaar, docs } = payoutInfo(u);
-  const earned = deals.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+  const earned = deals.reduce((s, d) => s + (d.payment_completed ? Number(d.creator_amount) || 0 : 0), 0);
   const campaigns = brandCampaigns || [];
   const campaignsLoading = brand && brandCampaigns === null;
   const list = (loading, items, empty, render) => (
@@ -1591,7 +1591,7 @@ function PhoneUserDetail({
                       <strong>{d.title || d.campaign_title || 'Deal'}</strong>
                       <small>{(d.current_state || '').replace(/_/g, ' ')}</small>
                     </span>
-                    <strong>{money(d.amount)}</strong>
+                    <strong>{money(d.escrow)}</strong>
                   </li>
                 ))}
               </section>
@@ -1627,7 +1627,7 @@ function PhoneUserDetail({
               {brand && <KV label="Commission rate" value={u.commission_rate != null ? `${u.commission_rate}%` : (p(u, 'commission_rate') ? `${p(u, 'commission_rate')}%` : 'platform default')} />}
               <h4 className="amu-sub">Transaction history</h4>
               {list(false, deals.slice(0, 8), 'No transactions yet.', (d) => (
-                <li key={d.id} className="amu-item"><span className="am-card-main">{d.title || 'Deal'}</span><strong>{money(d.amount)}</strong></li>
+                <li key={d.id} className="amu-item"><span className="am-card-main">{d.campaign_title || 'Deal'}</span><strong>{money(d.escrow)}</strong></li>
               ))}
             </section>
           </>

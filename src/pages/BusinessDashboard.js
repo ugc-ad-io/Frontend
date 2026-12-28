@@ -30,6 +30,7 @@ import WorkReview from './WorkReview';
 import ShipmentTracking from './ShipmentTracking';
 import CreatorProfileModal from '../components/CreatorProfileModal';
 import { payWithRazorpay, isPaymentCancelled } from '../utils/razorpay';
+import { withGst, rupeesExact } from '../utils/gst';
 import { hireUnfunded, showUnfundedHire, escrowHeldText } from '../utils/hireFunding';
 import '../styles/creator-marketplace.css';
 import '../styles/brand-mobile.css';
@@ -574,6 +575,7 @@ function normalizeWalletData(data = {}) {
     plan_name: data.plan_name || 'Brand Starter',
     recharge_bonus: data.recharge_bonus || {},
     bonus_tiers: data.bonus_tiers || [],
+    gst_percent: Number(data.gst_percent || 0),
     transactions: data.transactions || [],
   };
 }
@@ -2137,6 +2139,7 @@ export default function BusinessDashboard({ page = 'overview' }) {
             const typed = Number(walletAmount || 0);
             const bonusPct = walletBonusTiers.reduce((best, tier) => (typed >= Number(tier.amount) ? Math.max(best, Number(tier.bonus_percent || 0)) : best), 0);
             const youGet = typed + Math.round((typed * bonusPct) / 100);
+            const { gst, total: payable } = withGst(typed, walletData.gst_percent);
             const counts = {
               all: tx.length,
               credits: tx.filter((t) => t.direction === 'credit').length,
@@ -2192,11 +2195,14 @@ export default function BusinessDashboard({ page = 'overview' }) {
                     />
                     <em>or type any amount</em>
                   </label>
+                  {typed > 0 && gst > 0 && (
+                    <div className="bui-youget"><span>GST ({walletData.gst_percent}%)</span><b>+ {rupeesExact(gst)}</b></div>
+                  )}
                   {typed > 0 && (
                     <div className="bui-youget"><span>You&rsquo;ll get in your wallet</span><b>{formatMoney(youGet)}</b></div>
                   )}
                   <button type="button" className="bui-btn bui-btn--tall bui-btn--block" onClick={() => handleWalletRecharge()} disabled={rechargingWallet}>
-                    {rechargingWallet ? 'Creating order…' : typed > 0 ? `Add ${formatMoney(typed)}` : 'Add funds'}
+                    {rechargingWallet ? 'Creating order…' : typed > 0 ? `Pay ${rupeesExact(payable)}` : 'Add funds'}
                   </button>
                   <small className="bui-addfunds-f">Minimum {formatMoney(walletData.minimum_chat_balance || 2500)} &middot; instant credit after payment</small>
                 </div>

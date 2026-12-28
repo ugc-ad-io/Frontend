@@ -11,6 +11,7 @@ import { useAuth } from '../../../App';
 import { useLiveEffect } from '../../../lib/liveUpdates';
 import { apiErrorMessage } from '../../../utils/apiError';
 import { payWithRazorpay, isPaymentCancelled } from '../../../utils/razorpay';
+import { withGst, rupeesExact } from '../../../utils/gst';
 import { downloadWalletStatement } from '../../../utils/walletStatement';
 import { brandName } from '../../../utils/displayName';
 import './wallet.css';
@@ -34,6 +35,7 @@ export function normalizeWallet(data = {}) {
     minimum_chat_balance: Number(data.minimum_chat_balance || 2500),
     chat_unlocked: Boolean(data.chat_unlocked),
     bonus_tiers: Array.isArray(data.bonus_tiers) ? data.bonus_tiers : [],
+    gst_percent: Number(data.gst_percent || 0),
     transactions: Array.isArray(data.transactions) ? data.transactions : [],
   };
 }
@@ -95,6 +97,7 @@ export default function BrandWallet() {
   const typed = Number(amount || 0);
   const bonusPct = data.bonus_tiers.reduce((best, tier) => (typed >= Number(tier.amount) ? Math.max(best, Number(tier.bonus_percent || 0)) : best), 0);
   const youGet = typed + Math.round((typed * bonusPct) / 100);
+  const { gst, total: payable } = withGst(typed, data.gst_percent);
   const tiers = (data.bonus_tiers.length ? data.bonus_tiers : PRESETS.map((a) => ({ amount: a, bonus_percent: 0 }))).slice(0, 3);
 
   const recharge = async () => {
@@ -221,7 +224,7 @@ export default function BrandWallet() {
         subtitle="Secured by Razorpay · instant credit after payment"
         footer={(
           <button type="button" className="ap-btn ap-btn--block" onClick={recharge} disabled={paying}>
-            {paying ? 'Creating order…' : typed > 0 ? `Pay ${money(typed)}` : 'Add funds'}
+            {paying ? 'Creating order…' : typed > 0 ? `Pay ${rupeesExact(payable)}` : 'Add funds'}
           </button>
         )}
       >
@@ -239,6 +242,7 @@ export default function BrandWallet() {
             <input id="ap-wl-amount" type="number" inputMode="numeric" min={min} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount" />
           </span>
         </label>
+        {typed > 0 && gst > 0 && <div className="ap-wl-youget"><span>GST ({data.gst_percent}%)</span><b>+ {rupeesExact(gst)}</b></div>}
         {typed > 0 && <div className="ap-wl-youget"><span>You’ll get in your wallet</span><b>{money(youGet)}</b></div>}
         <p className="ap-wl-note">Minimum {money(min)}. Bigger top-ups earn a bonus.</p>
       </BottomSheet>

@@ -6,6 +6,7 @@ import { uploadMedia } from '../utils/upload';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../utils/apiError';
 import { payWithRazorpay, isPaymentCancelled } from '../utils/razorpay';
+import { withGst } from '../utils/gst';
 import { X, Check, Info, Plus, Minus, UploadCloud, FileText, ChevronDown, Wallet } from 'lucide-react';
 import '../styles/brand-ui-privbrief.css';
 import BackButton from '../components/BackButton';
@@ -204,6 +205,7 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
   const [topupAmount, setTopupAmount] = useState('');
   const [recharging, setRecharging] = useState(false);
   const [minTopup, setMinTopup] = useState(0); // server's minimum recharge, if it sends one
+  const [gstPercent, setGstPercent] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -218,6 +220,7 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
         if (!active) return;
         setWallet(Number(res.data?.available_balance) || 0);
         setMinTopup(Number(res.data?.minimum_chat_balance) || 0);
+        setGstPercent(Number(res.data?.gst_percent) || 0);
       })
       .catch(() => { if (active) setWallet(0); });
     return () => { active = false; };
@@ -787,9 +790,12 @@ export default function PlanBrief({ creatorId, creatorName = 'Creator', onClose,
               </div>
 
               {minTopup > 0 && <p className="bui-pv-fine">Minimum recharge is {inr(minTopup)}.</p>}
+              {gstPercent > 0 && Number(topupAmount) > 0 && (
+                <p className="bui-pv-fine">+ {gstPercent}% GST {inr(withGst(topupAmount, gstPercent).gst)}. You pay {inr(withGst(topupAmount, gstPercent).total)}.</p>
+              )}
 
               <button type="button" className="bui-pv-send" onClick={doTopup} disabled={recharging}>
-                {recharging ? 'Creating payment order…' : `Add ${inr(Number(topupAmount) || 0)}`}
+                {recharging ? 'Creating payment order…' : `Pay ${inr(withGst(topupAmount, gstPercent).total)}`}
               </button>
               <button type="button" className="bui-pv-top-alt" onClick={() => navigate('/dashboard/business/wallet')} disabled={recharging}>
                 Open full wallet instead

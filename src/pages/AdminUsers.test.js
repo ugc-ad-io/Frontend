@@ -19,3 +19,32 @@ test.each([
   try { await act(async () => root.render(<AdminUsers />)); expect(container.textContent).toContain('Arushi'); }
   finally { await act(async () => root.unmount()); container.remove(); }
 });
+
+test('creator drawer lists their deals, matched by id', async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  axios.get.mockImplementation((url) => {
+    if (url.endsWith('/admin/deals')) {
+      return Promise.resolve({ data: [
+        { id: 'd1', creator_id: 'creator', business_id: 'b', campaign_title: 'Serum reel', current_state: 'in_progress', escrow: 1500 },
+        { id: 'd2', creator_id: 'other', business_id: 'b', campaign_title: 'Not theirs', escrow: 900 },
+      ] });
+    }
+    if (url.endsWith('/admin/disputes')) return Promise.resolve({ data: { disputes: [] } });
+    return Promise.resolve({ data: [{ id: 'creator', role: 'creator', nickname: 'Arushi', email: 'creator@example.com', profile: {} }] });
+  });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const click = async (match) => {
+    const el = [...container.querySelectorAll('button, tr')].find(match);
+    await act(async () => { el.click(); });
+  };
+  try {
+    await act(async () => root.render(<AdminUsers />));
+    await click((el) => (el.getAttribute('title') || el.getAttribute('aria-label') || el.textContent).trim().startsWith('View'));
+    await click((el) => el.textContent.trim() === 'Deals');
+    expect(container.textContent).toContain('Serum reel');
+    expect(container.textContent).toContain('1,500');
+    expect(container.textContent).not.toContain('Not theirs');
+  } finally { await act(async () => root.unmount()); container.remove(); }
+});

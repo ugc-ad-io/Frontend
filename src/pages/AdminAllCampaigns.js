@@ -1,5 +1,6 @@
 import { useLiveEffect } from '../lib/liveUpdates';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Briefcase, PauseCircle, PlayCircle, Ban, Trash2, X, Search, ArrowLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
@@ -14,6 +15,9 @@ const ACTION_ICON = { pause: PauseCircle, resume: PlayCircle, ban: Ban, delete: 
 // Phone status badge tones; anything unlisted reads neutral.
 const STATUS_TONE = { active: 'ok', pending_approval: 'wait', completed: 'info', rejected: 'bad', paused: 'wait', banned: 'bad' };
 const statusText = (s) => String(s || 'unknown').replace(/_/g, ' ');
+// "resume_requested" is not a status: it is an on-hold brief whose brand asked to resume it.
+const matchesStatus = (c, s) => s === 'all'
+  || (s === 'resume_requested' ? c.status === 'paused' && !!c.resume_requested_at : c.status === s);
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -58,9 +62,14 @@ export default function AdminAllCampaigns() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const isPhone = useIsPhone();
-  const [phoneStatus, setPhoneStatus] = useState('all'); // phone: status chip
+  const [statusFilter, setStatusFilter] = useState('all');
   const [detailId, setDetailId] = useState(null);        // phone: campaign open full-screen
   const [moreOpen, setMoreOpen] = useState(false);       // phone: overflow actions sheet
+  // ?campaign=<id> comes from a notification: show that one campaign.
+  const [params, setParams] = useSearchParams();
+  const linkedId = params.get('campaign');
+  const clearLinked = () => { if (linkedId) setParams({}, { replace: true }); };
+  useEffect(() => { if (linkedId) setDetailId(linkedId); }, [linkedId]);
 
   // Hold/resume/ban need review_applications; delete needs ban_users AND the founder
   // role (the backend enforces both - see admin_delete_campaign). Gating here keeps an
@@ -144,6 +153,22 @@ export default function AdminAllCampaigns() {
         c.status?.toLowerCase().includes(filter.toLowerCase())
       )
     : allCampaigns;
+  // A linked campaign that no longer exists falls back to the normal list.
+  const linked = allCampaigns.find(c => c.id === linkedId);
+  const shownList = linked ? [linked] : filtered.filter(c => matchesStatus(c, statusFilter));
+  // The desktop's three stat statuses always show; any other status present joins them.
+  const statuses = Array.from(new Set(['active', 'pending_approval', 'completed', ...allCampaigns.map(c => c.status).filter(Boolean)]));
+  if (allCampaigns.some(c => matchesStatus(c, 'resume_requested'))) statuses.unshift('resume_requested');
+  const countOf = (s) => allCampaigns.filter(c => matchesStatus(c, s)).length;
+  const statusChips = (wrap, chip, count) => (
+    <div className={wrap} role="group" aria-label="Campaign status">
+      {['all', ...statuses].map(s => (
+        <button key={s} type="button" className={`${chip}${statusFilter === s && !linked ? ' is-active' : ''}`} aria-pressed={statusFilter === s && !linked} onClick={() => { clearLinked(); setStatusFilter(s); }} data-testid={`campaign-filter-${s}`}>
+          {s === 'all' ? 'All' : statusText(s)} <span className={count}>{countOf(s)}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   const statusCounts = {
     active: allCampaigns.filter(c => c.status === 'active').length,
@@ -153,10 +178,6 @@ export default function AdminAllCampaigns() {
 
   // ===================== Phone (PWA) layout =====================
   if (isPhone) {
-    // The desktop's three stat statuses always show; any other status present joins them.
-    const statuses = Array.from(new Set(['active', 'pending_approval', 'completed', ...allCampaigns.map((c) => c.status).filter(Boolean)]));
-    const countOf = (s) => allCampaigns.filter((c) => c.status === s).length;
-    const shownList = phoneStatus === 'all' ? filtered : filtered.filter((c) => c.status === phoneStatus);
     // Looked up live, so it refreshes after an action and closes itself once deleted.
     const open = allCampaigns.find((c) => c.id === detailId);
     const acts = open ? actionsFor(open) : [];
@@ -179,16 +200,7 @@ export default function AdminAllCampaigns() {
             {filter && <button type="button" className="am-search-clear" onClick={() => setFilter('')} aria-label="Clear search"><X size={18} /></button>}
           </label>
 
-          <div className="am-chips" role="group" aria-label="Campaign status">
-            <button type="button" className={`am-chip${phoneStatus === 'all' ? ' is-active' : ''}`} aria-pressed={phoneStatus === 'all'} onClick={() => setPhoneStatus('all')}>
-              All <span className="am-chip-count">{allCampaigns.length}</span>
-            </button>
-            {statuses.map((s) => (
-              <button key={s} type="button" className={`am-chip${phoneStatus === s ? ' is-active' : ''}`} aria-pressed={phoneStatus === s} onClick={() => setPhoneStatus(s)}>
-                {statusText(s)} <span className="am-chip-count">{countOf(s)}</span>
-              </button>
-            ))}
-          </div>
+          {statusChips('am-chips', 'am-chip', 'am-chip-count')}
 
           {loading && !allCampaigns.length ? (
             <div className="am-empty">Loading campaigns…</div>
@@ -225,7 +237,7 @@ export default function AdminAllCampaigns() {
           {open && (
             <div className="am-detail" role="dialog" aria-modal="true" aria-labelledby="amo-camp-title" data-testid="allcampaign-detail">
               <header className="am-detail-head">
-                <button type="button" className="am-icon-btn" onClick={() => { setMoreOpen(false); setDetailId(null); }} aria-label="Back to campaigns"><ArrowLeft size={22} /></button>
+                <button type="button" className="am-icon-btn" onClick={() => { setMoreOpen(false); setDetailId(null); clearLinked(); }} aria-label="Back to campaigns"><ArrowLeft size={22} /></button>
                 <h1 id="amo-camp-title">Campaign</h1>
               </header>
               <div className="am-detail-body">
@@ -357,16 +369,21 @@ export default function AdminAllCampaigns() {
           onChange={(e) => setFilter(e.target.value)}
         />
 
-        {loading ? (
+        {statusChips('aac-chips', 'aac-chip', 'aac-chip-count')}
+        {linked && (
+          <button type="button" className="aac-chip aac-showall" onClick={clearLinked}>Showing one campaign from a notification · Show all</button>
+        )}
+
+        {loading && !allCampaigns.length ? (
           <div className="aac-empty">Loading campaigns...</div>
-        ) : filtered.length === 0 ? (
+        ) : shownList.length === 0 ? (
           <div className="aac-empty">
             <Briefcase size={64} color="#94a3b8" />
             <p>{filter ? `No campaigns match "${filter}"` : 'No campaigns found'}</p>
           </div>
         ) : (
           <div className="aac-grid">
-            {filtered.map(c => (
+            {shownList.map(c => (
               <article key={c.id} className="aac-card" data-testid={`allcampaign-${c.id}`}>
                 <div className="aac-card-head">
                   <h3>{c.title}</h3>
@@ -377,6 +394,9 @@ export default function AdminAllCampaigns() {
                   <p><strong>Budget:</strong> ₹{c.budget_min} - ₹{c.budget_max}</p>
                   <p><strong>Brief:</strong> {c.brief_text?.substring(0, 150)}{c.brief_text?.length > 150 ? '...' : ''}</p>
                   <p><strong>Created:</strong> {new Date(c.created_at).toLocaleDateString()}</p>
+                  {matchesStatus(c, 'resume_requested') && (
+                    <p className="aac-reason"><strong>Resume requested</strong> by the brand</p>
+                  )}
                   {c.status === 'paused' && c.pause_reason && (
                     <p className="aac-reason"><strong>On hold:</strong> {c.pause_reason}</p>
                   )}
@@ -460,6 +480,11 @@ export default function AdminAllCampaigns() {
         .aac-stat strong { font-size: 1.3rem; color: #07074e; margin-top: 4px; }
         .aac-search { width: 100%; padding: 12px 18px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 0.95rem; margin-bottom: 24px; }
         .aac-search:focus { outline: none; border-color: #5b6bff; box-shadow: 0 0 0 3px rgba(91,107,255,0.16); }
+        .aac-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -10px 0 20px; }
+        .aac-chip { padding: 7px 14px; border: 1px solid #dfe3f3; border-radius: 999px; background: #fff; color: #4a4f78; font: inherit; font-size: 0.82rem; font-weight: 700; text-transform: capitalize; cursor: pointer; }
+        .aac-chip.is-active { border-color: #07074e; background: #07074e; color: #fff; }
+        .aac-chip-count { opacity: 0.65; margin-left: 4px; }
+        .aac-showall { margin-bottom: 18px; text-transform: none; border-color: #5b6bff; color: #4452f0; }
         .aac-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 80px 24px; background: white; border-radius: 16px; color: #4a5568; text-align: center; }
         .aac-empty p { margin: 0; font-size: 1.05rem; font-weight: 600; color: #1a202c; }
         .aac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }

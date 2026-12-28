@@ -48,7 +48,16 @@ export default function AdminCampaigns() {
   const [approvedCampaigns, setApprovedCampaigns] = useState([]);
   const [approvedLoading, setApprovedLoading] = useState(false);
   const approvedView = view === 'approved';
-  const rows = approvedView ? approvedCampaigns : pendingCampaigns;
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const allRows = approvedView ? approvedCampaigns : pendingCampaigns;
+  const categoryOf = (c) => String(c.product_category || c.category || '');
+  // Keyed by lower case: the data holds both "Fashion" and "fashion".
+  const categories = Array.from(new Map(allRows.map(categoryOf).filter(Boolean).map((v) => [v.toLowerCase(), v]))).sort();
+  const needle = search.trim().toLowerCase();
+  const rows = allRows.filter((c) => (!category || categoryOf(c).toLowerCase() === category)
+    && (!needle || `${c.title || ''} ${brandName(c)}`.toLowerCase().includes(needle)));
+  const filtering = !!(needle || category);
   const rowsLoading = approvedView ? approvedLoading : loading;
   const [selected, setSelected] = useState(null);
   // Draft of the script an admin is writing for a "UGC.ad writes it" brief —
@@ -89,6 +98,7 @@ export default function AdminCampaigns() {
 
   const showView = (next) => {
     setView(next);
+    setCategory('');
     setSelected(null);
     if (next === 'approved') fetchApprovedCampaigns();
   };
@@ -98,6 +108,16 @@ export default function AdminCampaigns() {
       {[['pending', `Pending (${pendingCampaigns.length})`], ['approved', approvedView || approvedCampaigns.length ? `Approved (${approvedCampaigns.length})` : 'Approved']].map(([k, label]) => (
         <button key={k} type="button" className={`${cls === 'am-chips' ? 'am-chip' : 'ac-viewtab'}${view === k ? ' is-active' : ''}`} aria-pressed={view === k} onClick={() => showView(k)} data-testid={`briefs-view-${k}`}>{label}</button>
       ))}
+    </div>
+  );
+
+  const filters = (
+    <div className="ac-filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+      <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or business" aria-label="Search briefs" style={{ flex: '1 1 220px', padding: '10px 14px', border: '1px solid #dfe3f3', borderRadius: 10 }} />
+      <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category" style={{ padding: '10px 14px', border: '1px solid #dfe3f3', borderRadius: 10, background: '#fff' }}>
+        <option value="">All categories</option>
+        {categories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
     </div>
   );
 
@@ -155,10 +175,13 @@ export default function AdminCampaigns() {
       <AdminLayout>
         <div className="am" data-testid="briefs-phone">
           {viewTabs('am-chips')}
+          {filters}
           {!rowsLoading && <p className="am-muted">{rows.length} {rows.length === 1 ? 'brief' : 'briefs'} {approvedView ? 'approved' : 'awaiting approval'}</p>}
 
           {rowsLoading && !rows.length ? (
             <div className="am-empty">Loading briefs…</div>
+          ) : !rows.length && filtering ? (
+            <div className="am-empty">No briefs match these filters.</div>
           ) : !rows.length ? (
             <div className="am-empty">{approvedView ? 'No approved briefs yet.' : 'No pending campaign approvals. New submissions will appear here.'}</div>
           ) : (
@@ -327,9 +350,12 @@ export default function AdminCampaigns() {
         </div>
 
         {viewTabs('ac-viewtabs')}
+        {filters}
 
         {rowsLoading ? (
           <div className="ac-empty">Loading campaigns...</div>
+        ) : rows.length === 0 && filtering ? (
+          <div className="ac-empty"><p>No briefs match these filters</p></div>
         ) : rows.length === 0 && approvedView ? (
           <div className="ac-empty">
             <p>No approved briefs yet</p>

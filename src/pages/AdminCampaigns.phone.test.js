@@ -5,7 +5,7 @@ import AdminCampaigns from './AdminCampaigns';
 import AdminAllCampaigns from './AdminAllCampaigns';
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn(), delete: jest.fn() }));
 jest.mock('../App', () => ({ useAuth: () => ({ user: { id: 'admin', role: 'admin', admin_role: 'founder' } }) }));
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }));
+jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), useSearchParams: () => [new URLSearchParams(), jest.fn()] }));
 jest.mock('../components/AdminLayout', () => ({ children }) => <div>{children}</div>);
 jest.mock('../lib/useIsPhone', () => () => true);
 jest.mock('../lib/liveUpdates', () => ({ useLiveEffect: (...args) => require('react').useEffect(...args) }));

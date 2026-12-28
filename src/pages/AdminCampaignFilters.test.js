@@ -56,3 +56,16 @@ test('briefs can be filtered by category', async () => {
   });
   expect(shown()).toEqual(['Beta']);
 });
+
+test('briefs has an All campaigns tab with a status filter and no approve buttons', async () => {
+  await render(<AdminCampaigns />, '');
+  await click(host.querySelector('[data-testid="briefs-view-all"]'));
+  expect(shown()).toEqual(['Alpha', 'Beta']);
+  expect(host.querySelector('[data-testid="approve-campaign-a"]')).toBeNull();
+  const select = host.querySelector('[aria-label="Filter by status"]');
+  await act(async () => {
+    select.value = 'paused';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(shown()).toEqual(['Beta']);
+});

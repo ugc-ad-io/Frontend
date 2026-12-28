@@ -45,20 +45,27 @@ export default function AdminCampaigns() {
   const [pendingCampaigns, setPendingCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('pending'); // 'pending' queue | 'approved' read-only list
-  const [approvedCampaigns, setApprovedCampaigns] = useState([]);
-  const [approvedLoading, setApprovedLoading] = useState(false);
+  const [everyCampaign, setEveryCampaign] = useState([]);
+  const [everyLoading, setEveryLoading] = useState(false);
+  const [status, setStatus] = useState(''); // "All campaigns" tab only
   const approvedView = view === 'approved';
+  const allView = view === 'all';
+  const readOnly = view !== 'pending'; // decisions are made in the Pending tab only
+  const approvedCampaigns = everyCampaign.filter(isApproved);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
-  const allRows = approvedView ? approvedCampaigns : pendingCampaigns;
+  const allRows = allView ? everyCampaign : approvedView ? approvedCampaigns : pendingCampaigns;
   const categoryOf = (c) => String(c.product_category || c.category || '');
   // Keyed by lower case: the data holds both "Fashion" and "fashion".
   const categories = Array.from(new Map(allRows.map(categoryOf).filter(Boolean).map((v) => [v.toLowerCase(), v]))).sort();
   const needle = search.trim().toLowerCase();
   const rows = allRows.filter((c) => (!category || categoryOf(c).toLowerCase() === category)
+    && (!allView || !status || c.status === status)
     && (!needle || `${c.title || ''} ${brandName(c)}`.toLowerCase().includes(needle)));
-  const filtering = !!(needle || category);
-  const rowsLoading = approvedView ? approvedLoading : loading;
+  const filtering = !!(needle || category || (allView && status));
+  const statuses = Array.from(new Set(everyCampaign.map((c) => c.status).filter(Boolean))).sort();
+  const isOk = (c) => readOnly && isApproved(c);
+  const rowsLoading = readOnly ? everyLoading : loading;
   const [selected, setSelected] = useState(null);
   // Draft of the script an admin is writing for a "UGC.ad writes it" brief —
   // separate from `selected.script_text` so typing doesn't need a round-trip.
@@ -84,28 +91,29 @@ export default function AdminCampaigns() {
     }
   };
 
-  const fetchApprovedCampaigns = async () => {
-    setApprovedLoading(true);
+  const fetchEveryCampaign = async () => {
+    setEveryLoading(true);
     try {
       const response = await axios.get(`${API}/campaigns`);
-      setApprovedCampaigns((Array.isArray(response.data) ? response.data : []).filter(isApproved));
+      setEveryCampaign(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
-      toast.error('Failed to load approved campaigns');
+      toast.error('Failed to load campaigns');
     } finally {
-      setApprovedLoading(false);
+      setEveryLoading(false);
     }
   };
 
   const showView = (next) => {
     setView(next);
-    setCategory('');
     setSelected(null);
-    if (next === 'approved') fetchApprovedCampaigns();
+    setCategory('');
+    setStatus('');
+    if (next !== 'pending') fetchEveryCampaign();
   };
 
   const viewTabs = (cls) => (
     <div className={cls} role="group" aria-label="Brief list">
-      {[['pending', `Pending (${pendingCampaigns.length})`], ['approved', approvedView || approvedCampaigns.length ? `Approved (${approvedCampaigns.length})` : 'Approved']].map(([k, label]) => (
+      {[['pending', `Pending (${pendingCampaigns.length})`], ['approved', readOnly || everyCampaign.length ? `Approved (${approvedCampaigns.length})` : 'Approved'], ['all', readOnly || everyCampaign.length ? `All campaigns (${everyCampaign.length})` : 'All campaigns']].map(([k, label]) => (
         <button key={k} type="button" className={`${cls === 'am-chips' ? 'am-chip' : 'ac-viewtab'}${view === k ? ' is-active' : ''}`} aria-pressed={view === k} onClick={() => showView(k)} data-testid={`briefs-view-${k}`}>{label}</button>
       ))}
     </div>
@@ -118,6 +126,12 @@ export default function AdminCampaigns() {
         <option value="">All categories</option>
         {categories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
+      {allView && (
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" style={{ padding: '10px 14px', border: '1px solid #dfe3f3', borderRadius: 10, background: '#fff', textTransform: 'capitalize' }}>
+          <option value="">All statuses</option>
+          {statuses.map((v) => <option key={v} value={v}>{statusText(v)}</option>)}
+        </select>
+      )}
     </div>
   );
 
@@ -151,7 +165,7 @@ export default function AdminCampaigns() {
 
   // ===================== Phone (PWA) layout =====================
   if (isPhone) {
-    const ugcScript = selected?.script_provider === 'ugc' && !approvedView;
+    const ugcScript = selected?.script_provider === 'ugc' && !readOnly;
     const closeDetail = () => { if (!busy) { setRejectOpen(false); setSelected(null); } };
     // Close the brief only once the decision saved, so a failure keeps the admin's place.
     const decide = async (run) => {
@@ -176,14 +190,14 @@ export default function AdminCampaigns() {
         <div className="am" data-testid="briefs-phone">
           {viewTabs('am-chips')}
           {filters}
-          {!rowsLoading && <p className="am-muted">{rows.length} {rows.length === 1 ? 'brief' : 'briefs'} {approvedView ? 'approved' : 'awaiting approval'}</p>}
+          {!rowsLoading && <p className="am-muted">{rows.length} {rows.length === 1 ? 'brief' : 'briefs'} {allView ? 'in total' : approvedView ? 'approved' : 'awaiting approval'}</p>}
 
           {rowsLoading && !rows.length ? (
             <div className="am-empty">Loading briefs…</div>
           ) : !rows.length && filtering ? (
             <div className="am-empty">No briefs match these filters.</div>
           ) : !rows.length ? (
-            <div className="am-empty">{approvedView ? 'No approved briefs yet.' : 'No pending campaign approvals. New submissions will appear here.'}</div>
+            <div className="am-empty">{allView ? 'No campaigns yet.' : approvedView ? 'No approved briefs yet.' : 'No pending campaign approvals. New submissions will appear here.'}</div>
           ) : (
             <div className="am-list">
               {rows.map((c, i) => (
@@ -194,8 +208,8 @@ export default function AdminCampaigns() {
                       <span className="am-card-title">{c.title}</span>
                       <span className="am-card-sub">{brandName(c)}</span>
                       <span className="am-badges">
-                        <span className={`am-badge am-badge--${approvedView ? 'ok' : 'wait'}`}>{statusText(c.status)}</span>
-                        {!approvedView && needsScript(c) && <span className="am-badge am-badge--bad">Needs script</span>}
+                        <span className={`am-badge am-badge--${isOk(c) ? 'ok' : 'wait'}`}>{statusText(c.status)}</span>
+                        {!readOnly && needsScript(c) && <span className="am-badge am-badge--bad">Needs script</span>}
                       </span>
                     </span>
                   </span>
@@ -209,7 +223,7 @@ export default function AdminCampaigns() {
                       <span className="am-amount-label">Budget</span>
                       <span className="am-amount">{budgetText(c)}</span>
                     </span>
-                    <span className="amo-go">{approvedView ? 'View' : 'Review'} <ChevronRight size={18} /></span>
+                    <span className="amo-go">{readOnly ? 'View' : 'Review'} <ChevronRight size={18} /></span>
                   </span>
                 </button>
               ))}
@@ -220,7 +234,7 @@ export default function AdminCampaigns() {
             <div className="am-detail" role="dialog" aria-modal="true" aria-labelledby="amo-brief-title" data-testid="brief-detail">
               <header className="am-detail-head">
                 <button type="button" className="am-icon-btn" onClick={closeDetail} aria-label="Back to briefs"><ArrowLeft size={22} /></button>
-                <h1 id="amo-brief-title">{approvedView ? 'Approved brief' : 'Brief review'}</h1>
+                <h1 id="amo-brief-title">{allView ? 'Campaign' : approvedView ? 'Approved brief' : 'Brief review'}</h1>
               </header>
 
               <div className="am-detail-body">
@@ -288,7 +302,7 @@ export default function AdminCampaigns() {
                 })}
               </div>
 
-              {!approvedView && <div className="am-actionbar">
+              {!readOnly && <div className="am-actionbar">
                 {ugcScript && !scriptDraft.trim() && <p className="amo-hint">Add the script above to approve.</p>}
                 <div className="am-actionbar-row">
                   <button type="button" className="am-btn am-btn--danger" disabled={busy} onClick={() => setRejectOpen(true)}>
@@ -340,8 +354,8 @@ export default function AdminCampaigns() {
       <div className="ac-container">
         <div className="ac-header">
           <div>
-            <h1><Briefcase size={26} /> {approvedView ? 'Approved Campaigns' : 'Pending Campaign Approvals'}</h1>
-            <p>{approvedView ? 'Briefs you have already approved (read-only). Use All campaigns to pause or ban.' : 'Review and approve new brand campaigns before they go live'}</p>
+            <h1><Briefcase size={26} /> {allView ? 'All Campaigns' : approvedView ? 'Approved Campaigns' : 'Pending Campaign Approvals'}</h1>
+            <p>{allView ? 'Every campaign on the platform (read-only)' : approvedView ? 'Briefs you have already approved (read-only). Use All campaigns to pause or ban.' : 'Review and approve new brand campaigns before they go live'}</p>
           </div>
           <div className="ac-stat">
             <span>Pending</span>
@@ -356,10 +370,10 @@ export default function AdminCampaigns() {
           <div className="ac-empty">Loading campaigns...</div>
         ) : rows.length === 0 && filtering ? (
           <div className="ac-empty"><p>No briefs match these filters</p></div>
-        ) : rows.length === 0 && approvedView ? (
+        ) : rows.length === 0 && readOnly ? (
           <div className="ac-empty">
-            <p>No approved briefs yet</p>
-            <span>Briefs you approve will be listed here.</span>
+            <p>{allView ? 'No campaigns yet' : 'No approved briefs yet'}</p>
+            <span>{allView ? 'New campaigns will appear here.' : 'Briefs you approve will be listed here.'}</span>
           </div>
         ) : rows.length === 0 ? (
           <div className="ac-empty">
@@ -384,7 +398,7 @@ export default function AdminCampaigns() {
               <tbody>
                 {rows.map((campaign, i) => (
                   <tr
-                    className={approvedView ? 'ac-row-ok' : undefined}
+                    className={isOk(campaign) ? 'ac-row-ok' : undefined}
                     key={campaign.id || campaign._id || `campaign-${i}`}
                     data-testid={`campaign-${campaign.id}`}
                     onClick={() => openModal(campaign)}
@@ -394,7 +408,7 @@ export default function AdminCampaigns() {
                     <td className="ac-td-title" data-label="Campaign">
                       <strong>{campaign.title}</strong>
                       <small>{brandName(campaign)}</small>
-                      {!approvedView && campaign.script_provider === 'ugc' && !campaign.script_text && (
+                      {!readOnly && campaign.script_provider === 'ugc' && !campaign.script_text && (
                         <em className="ac-needs-script">Needs script - open to add</em>
                       )}
                     </td>
@@ -402,12 +416,12 @@ export default function AdminCampaigns() {
                     <td data-label="Category">{campaign.product_category || campaign.category || '-'}</td>
                     <td data-label="Objective">{campaign.objectives?.join(', ') || '-'}</td>
                     <td data-label="Shipment">{campaign.requires_shipment ? 'Required' : 'Not required'}</td>
-                    <td data-label="Status"><span className={`ac-badge${approvedView ? ' ac-badge--ok' : ''}`}>{String(campaign.status || '').replace('_', ' ')}</span></td>
+                    <td data-label="Status"><span className={`ac-badge${isOk(campaign) ? ' ac-badge--ok' : ''}`}>{String(campaign.status || '').replace('_', ' ')}</span></td>
                     <td className="ac-td-actions">
                       <button type="button" className="ac-btn-view" title="View full brief" aria-label="View full brief" onClick={(e) => { e.stopPropagation(); openModal(campaign); }}>
                         <Eye size={18} />
                       </button>
-                      {!approvedView && <button
+                      {!readOnly && <button
                         className="ac-btn ac-btn-approve"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -418,7 +432,7 @@ export default function AdminCampaigns() {
                       >
                         <CheckCircle size={18} /> Approve
                       </button>}
-                      {!approvedView && <button className="ac-btn ac-btn-reject" onClick={(e) => { e.stopPropagation(); handleReject(campaign.id); }} data-testid={`reject-campaign-${campaign.id}`}>
+                      {!readOnly && <button className="ac-btn ac-btn-reject" onClick={(e) => { e.stopPropagation(); handleReject(campaign.id); }} data-testid={`reject-campaign-${campaign.id}`}>
                         <XCircle size={18} /> Reject
                       </button>}
                     </td>
@@ -436,7 +450,7 @@ export default function AdminCampaigns() {
             <button type="button" className="ac-modal-x" aria-label="Close" onClick={() => setSelected(null)}><X size={20} /></button>
             <div className="ac-modal-head">
               <h2>{selected.title}</h2>
-              <span className={`ac-badge${approvedView ? ' ac-badge--ok' : ''}`}>{String(selected.status || '').replace('_', ' ')}</span>
+              <span className={`ac-badge${isOk(selected) ? ' ac-badge--ok' : ''}`}>{String(selected.status || '').replace('_', ' ')}</span>
             </div>
             <div className="ac-modal-body">
               <div className="ac-row"><label>Business</label><span>{brandName(selected)}</span></div>
@@ -450,7 +464,7 @@ export default function AdminCampaigns() {
               {Array.isArray(selected.deliverable_items) && selected.deliverable_items.length > 0 && (
                 <div className="ac-row"><label>Deliverables</label><span>{selected.deliverable_items.map((d) => `${d.quantity || 1} × ${d.type || '-'}${d.edited_required ? ` (edited by ${d.edited_by === 'ugc' ? 'UGC.ad' : 'creator'})` : ''}`).join(', ')}</span></div>
               )}
-              {selected.script_provider === 'ugc' && !approvedView ? (
+              {selected.script_provider === 'ugc' && !readOnly ? (
                 <div className="ac-row">
                   <label>Script *</label>
                   <div>
@@ -485,7 +499,7 @@ export default function AdminCampaigns() {
                 </div>
               )}
             </div>
-            {!approvedView && <div className="ac-modal-actions">
+            {!readOnly && <div className="ac-modal-actions">
               <button
                 className="ac-btn ac-btn-approve"
                 disabled={selected.script_provider === 'ugc' && !scriptDraft.trim()}

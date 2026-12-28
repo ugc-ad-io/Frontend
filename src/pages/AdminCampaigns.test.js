@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import AdminCampaigns from './AdminCampaigns';
+jest.mock('../App', () => ({ useAuth: () => ({ user: { role: 'admin' } }) }));
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
 jest.mock('../components/AdminLayout', () => ({ children }) => <div>{children}</div>);
 jest.mock('../lib/useIsPhone', () => () => false);
@@ -26,6 +27,6 @@ test('desktop briefs: Approved tab shows approved briefs without Approve/Reject'
     expect(container.querySelector('[data-testid^="approve-campaign-"]')).toBeNull();
     expect(container.querySelector('[data-testid^="reject-campaign-"]')).toBeNull();
     await click(container.querySelector('[data-testid="campaign-a1"]'));
-    expect(container.querySelector('.ac-modal-actions')).toBeNull();
+    expect(container.querySelector('.ac-btn-approve, .ac-btn-reject')).toBeNull();
   } finally { await act(async () => root.unmount()); container.remove(); }
 });

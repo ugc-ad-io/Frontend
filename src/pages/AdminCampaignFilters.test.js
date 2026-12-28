@@ -62,6 +62,12 @@ test('briefs has an All campaigns tab with a status filter and no approve button
   await click(host.querySelector('[data-testid="briefs-view-all"]'));
   expect(shown()).toEqual(['Alpha', 'Beta']);
   expect(host.querySelector('[data-testid="approve-campaign-a"]')).toBeNull();
+  // Active briefs can be held, paused ones resumed; both can be banned or deleted.
+  ['pause-a', 'resume-b', 'ban-a', 'delete-b'].forEach((id) => expect(host.querySelector(`[data-testid="campaign-${id}"]`)).not.toBeNull());
+  axios.post.mockResolvedValue({ data: {} });
+  await click(host.querySelector('[data-testid="campaign-pause-a"]'));
+  await click(host.querySelector('[data-testid="confirm-moderation"]'));
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/admin/campaigns/a/pause'), { reason: '' });
   const select = host.querySelector('[aria-label="Filter by status"]');
   await act(async () => {
     select.value = 'paused';

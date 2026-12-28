@@ -4,6 +4,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { CheckCircle, XCircle, Briefcase, X, Eye, ArrowLeft, ChevronRight, Tag, Target, Package } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
+import useCampaignModeration, { ModerationButtons } from '../components/CampaignModeration';
 import { apiErrorMessage } from '../utils/apiError';
 import useIsPhone from '../lib/useIsPhone';
 import '../styles/admin-mobile-ops.css';
@@ -110,6 +111,9 @@ export default function AdminCampaigns() {
     setStatus('');
     if (next !== 'pending') fetchEveryCampaign();
   };
+
+  // A held, banned or deleted campaign changes both lists; the open detail is stale, so close it.
+  const mod = useCampaignModeration(() => { setSelected(null); fetchEveryCampaign(); fetchPendingCampaigns(); }, isPhone);
 
   const viewTabs = (cls) => (
     <div className={cls} role="group" aria-label="Brief list">
@@ -302,6 +306,9 @@ export default function AdminCampaigns() {
                 })}
               </div>
 
+              {readOnly && mod.actionsFor(selected).length > 0 && (
+                <div className="am-actionbar"><div className="am-actionbar-row"><ModerationButtons campaign={selected} mod={mod} /></div></div>
+              )}
               {!readOnly && <div className="am-actionbar">
                 {ugcScript && !scriptDraft.trim() && <p className="amo-hint">Add the script above to approve.</p>}
                 <div className="am-actionbar-row">
@@ -321,6 +328,8 @@ export default function AdminCampaigns() {
               </div>}
             </div>
           )}
+
+          {mod.dialog}
 
           {selected && rejectOpen && (
             <>
@@ -355,7 +364,7 @@ export default function AdminCampaigns() {
         <div className="ac-header">
           <div>
             <h1><Briefcase size={26} /> {allView ? 'All Campaigns' : approvedView ? 'Approved Campaigns' : 'Pending Campaign Approvals'}</h1>
-            <p>{allView ? 'Every campaign on the platform (read-only)' : approvedView ? 'Briefs you have already approved (read-only). Use All campaigns to pause or ban.' : 'Review and approve new brand campaigns before they go live'}</p>
+            <p>{allView ? 'Every campaign on the platform' : approvedView ? 'Briefs you have already approved' : 'Review and approve new brand campaigns before they go live'}</p>
           </div>
           <div className="ac-stat">
             <span>Pending</span>
@@ -421,6 +430,7 @@ export default function AdminCampaigns() {
                       <button type="button" className="ac-btn-view" title="View full brief" aria-label="View full brief" onClick={(e) => { e.stopPropagation(); openModal(campaign); }}>
                         <Eye size={18} />
                       </button>
+                      {readOnly && <ModerationButtons campaign={campaign} mod={mod} />}
                       {!readOnly && <button
                         className="ac-btn ac-btn-approve"
                         onClick={(e) => {
@@ -499,6 +509,7 @@ export default function AdminCampaigns() {
                 </div>
               )}
             </div>
+            {readOnly && <div className="ac-modal-actions"><ModerationButtons campaign={selected} mod={mod} /></div>}
             {!readOnly && <div className="ac-modal-actions">
               <button
                 className="ac-btn ac-btn-approve"
@@ -512,6 +523,8 @@ export default function AdminCampaigns() {
           </div>
         </div>
       )}
+
+      {mod.dialog}
 
       <style>{`
         .ac-container { padding: 20px 24px 32px; max-width: 1540px; margin: 0 auto; }
@@ -542,7 +555,7 @@ export default function AdminCampaigns() {
         .ac-badge--ok { background: #dcfce7; color: #166534; }
         .ac-needs-script { display: inline-block; margin-top: 6px; font-style: normal; font-size: 0.7rem; font-weight: 700; color: #92400e; background: #fef3c7; padding: 2px 8px; border-radius: 6px; }
         .ac-th-actions { text-align: right; }
-        .ac-td-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+        .ac-td-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
         .ac-td-actions .ac-btn { flex: 0 0 auto; padding: 9px 13px; }
         .ac-badge { font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
         .ac-script-input { width: 100%; border: 1px solid #dfe3f3; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 0.9rem; color: #1a202c; resize: vertical; }

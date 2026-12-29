@@ -48,3 +48,20 @@ test('creator drawer lists their deals, matched by id', async () => {
     expect(container.textContent).not.toContain('Not theirs');
   } finally { await act(async () => root.unmount()); container.remove(); }
 });
+
+test('users table shows each creator activity tag', async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  axios.get.mockResolvedValue({ data: [
+    { id: 's', role: 'creator', nickname: 'Sia', email: 's@example.com', activity_tag: 'super_active', profile: {} },
+    { id: 'i', role: 'creator', nickname: 'Ira', email: 'i@example.com', activity_tag: 'inactive', profile: {} },
+  ] });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<AdminUsers />));
+    expect(container.textContent).toContain('Activity');
+    expect(container.textContent).toContain('Super active');
+    expect(container.textContent).toContain('Inactive');
+  } finally { await act(async () => root.unmount()); container.remove(); }
+});

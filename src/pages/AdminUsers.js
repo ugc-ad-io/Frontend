@@ -64,6 +64,12 @@ const money = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFract
 const dateShort = (v) => (v ? String(v).slice(0, 10) : '-');
 
 const STATE_LABELS = { active: 'Active', suspended: 'Suspended', banned: 'Banned' };
+// Creator activity, set by the server from last_active_at: [label, desktop class, phone tone]
+const ACTIVITY = {
+  super_active: ['Super active', 'au-state-active', 'ok'],
+  active: ['Active', 'au-state-suspended', 'info'],
+  inactive: ['Inactive', 'au-state-inactive', 'neutral'],
+};
 const PAYOUT_SCHEDULES = ['weekly', 'biweekly', 'monthly', 'on_request'];
 
 const mask4 = (v) => (v ? `•••• ${String(v).slice(-4)}` : '-');
@@ -153,6 +159,7 @@ function UserBadges({ u }) {
         </span>
       )}
       <span className={`am-badge am-badge--${STATE_TONE[st]}`}>{STATE_LABELS[st]}</span>
+      {ACTIVITY[u.activity_tag] && <span className={`am-badge am-badge--${ACTIVITY[u.activity_tag][2]}`}>{ACTIVITY[u.activity_tag][0]}</span>}
       {isFlagged(u) && <span className="am-badge am-badge--bad"><Flag size={12} /> {strikes(u).length} strike{strikes(u).length === 1 ? '' : 's'}</span>}
     </span>
   );
@@ -881,6 +888,7 @@ export default function AdminUsers({
                 <th>Email</th>
                 <th>Mobile</th>
                 <th>Role</th>
+                {tab !== 'brands' && <th>Activity</th>}
                 <th>Balance</th>
                 <th>Actions</th>
               </tr>
@@ -889,13 +897,13 @@ export default function AdminUsers({
               {loading ? (
                 Array.from({ length: 7 }).map((_, r) => (
                   <tr key={`sk-${r}`}>
-                    {Array.from({ length: 7 }).map((_, c) => (
+                    {Array.from({ length: tab === 'brands' ? 7 : 8 }).map((_, c) => (
                       <td key={c}><Skeleton height={13} width={c === 0 ? '75%' : '55%'} /></td>
                     ))}
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="au-empty-row">{searchTerm ? `No users match "${searchTerm}"` : 'No users found'}</td></tr>
+                <tr><td colSpan={tab === 'brands' ? 7 : 8} className="au-empty-row">{searchTerm ? `No users match "${searchTerm}"` : 'No users found'}</td></tr>
               ) : (
                 filtered.map((u) => {
                   const st = userState(u);
@@ -926,6 +934,9 @@ export default function AdminUsers({
                           </span>
                         )}
                       </td>
+                      {tab !== 'brands' && (
+                        <td>{ACTIVITY[u.activity_tag] ? <span className={`au-badge ${ACTIVITY[u.activity_tag][1]}`}>{ACTIVITY[u.activity_tag][0]}</span> : '-'}</td>
+                      )}
                       <td>{money(u.balance)}</td>
                       <td>
                         <div className="au-actions">
@@ -1072,6 +1083,7 @@ export default function AdminUsers({
         .au-state-active { background: #dcfce7; color: #166534; }
         .au-state-suspended { background: #fef3c7; color: #92400e; }
         .au-state-banned { background: #fee2e2; color: #991b1b; }
+        .au-state-inactive { background: #f1f5f9; color: #475569; }
         .au-strike-pill { display: inline-block; min-width: 22px; text-align: center; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; background: #fff1f0; color: #b42318; border: 1px solid #fecaca; border-radius: 999px; }
         .au-empty-row { text-align: center; padding: 40px !important; color: #94a3b8; font-style: italic; }
         .au-actions { display: flex; gap: 6px; }

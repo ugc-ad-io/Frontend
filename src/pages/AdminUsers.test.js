@@ -60,8 +60,7 @@ test('users table shows each creator activity tag', async () => {
   const root = createRoot(container);
   try {
     await act(async () => root.render(<AdminUsers />));
-    expect(container.textContent).toContain('Activity');
-    expect(container.textContent).toContain('Super active');
-    expect(container.textContent).toContain('Inactive');
+    expect(container.querySelector('[data-testid="user-row-s"] td:nth-child(2)').textContent).toBe('SiaSuper active');
+    expect(container.querySelector('[data-testid="user-row-i"] td:nth-child(2)').textContent).toBe('IraInactive');
   } finally { await act(async () => root.unmount()); container.remove(); }
 });

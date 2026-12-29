@@ -888,7 +888,6 @@ export default function AdminUsers({
                 <th>Email</th>
                 <th>Mobile</th>
                 <th>Role</th>
-                {tab !== 'brands' && <th>Activity</th>}
                 <th>Balance</th>
                 <th>Actions</th>
               </tr>
@@ -897,13 +896,13 @@ export default function AdminUsers({
               {loading ? (
                 Array.from({ length: 7 }).map((_, r) => (
                   <tr key={`sk-${r}`}>
-                    {Array.from({ length: tab === 'brands' ? 7 : 8 }).map((_, c) => (
+                    {Array.from({ length: 7 }).map((_, c) => (
                       <td key={c}><Skeleton height={13} width={c === 0 ? '75%' : '55%'} /></td>
                     ))}
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={tab === 'brands' ? 7 : 8} className="au-empty-row">{searchTerm ? `No users match "${searchTerm}"` : 'No users found'}</td></tr>
+                <tr><td colSpan={7} className="au-empty-row">{searchTerm ? `No users match "${searchTerm}"` : 'No users found'}</td></tr>
               ) : (
                 filtered.map((u) => {
                   const st = userState(u);
@@ -914,6 +913,7 @@ export default function AdminUsers({
                         <button type="button" className="au-primary au-link" onClick={() => openDetail(u)}>
                           {isBrand(u) ? businessName(u) : displayName(u)}
                         </button>
+                        {ACTIVITY[u.activity_tag] && <span className={`au-badge ${ACTIVITY[u.activity_tag][1]}`} style={{ marginLeft: 8 }}>{ACTIVITY[u.activity_tag][0]}</span>}
                         {st === 'banned' && <span className="au-ban-badge">BANNED</span>}
                       </td>
                       <td>{u.email}</td>
@@ -934,9 +934,6 @@ export default function AdminUsers({
                           </span>
                         )}
                       </td>
-                      {tab !== 'brands' && (
-                        <td>{ACTIVITY[u.activity_tag] ? <span className={`au-badge ${ACTIVITY[u.activity_tag][1]}`}>{ACTIVITY[u.activity_tag][0]}</span> : '-'}</td>
-                      )}
                       <td>{money(u.balance)}</td>
                       <td>
                         <div className="au-actions">

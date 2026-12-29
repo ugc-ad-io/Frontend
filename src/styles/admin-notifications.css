@@ -23,3 +23,13 @@
 .admin-notifications-error { padding:16px 24px; background:#fff3f3; color:#a12632; }
 .admin-notifications-error button { background:transparent; border:0; text-decoration:underline; margin-left:12px; }
 @media(max-width:600px) { .admin-notifications-toolbar { padding:16px; } .admin-notifications-row { padding:18px 16px; gap:12px; } .admin-notifications-actions { width:100%; } .admin-notifications-actions button { flex:1; } }
+.admin-notifications-new { display:flex; flex-direction:column; gap:14px; padding:20px 24px; border-bottom:1px solid #e9ecf3; background:#fafbff; }
+.admin-notifications-new fieldset { display:flex; flex-wrap:wrap; gap:18px; margin:0; padding:0; border:0; }
+.admin-notifications-new legend { margin-bottom:6px; }
+.admin-notifications-new legend,.admin-notifications-new>label { font-size:13px; font-weight:600; color:#344460; }
+.admin-notifications-new>label { display:flex; flex-direction:column; gap:6px; }
+.admin-notifications-new input:not([type=radio]),.admin-notifications-new textarea { width:100%; box-sizing:border-box; border:1px solid #e1e5ee; border-radius:9px; padding:10px 12px; font:inherit; font-weight:400; font-size:16px; background:#fff; }
+.admin-notifications-new p { margin:0; color:#92400e; font-size:14px; }
+.admin-notifications-new>div { display:flex; justify-content:flex-end; gap:8px; }
+.admin-notifications-new button { border:1px solid #e1e5ee; border-radius:9px; background:#fff; padding:10px 18px; color:#344460; }
+.admin-notifications-new button.is-primary { background:#07074e; border-color:#07074e; color:#fff; }

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, Plus, RefreshCw } from 'lucide-react';
 import axios from 'axios';
 import AdminLayout from '../components/AdminLayout';
 import { publishLiveUpdate } from '../lib/liveUpdates';
+import AdminNewNotification from '../components/AdminNewNotification';
+import { useAuth } from '../App';
+import { can } from '../utils/adminRoles';
 import '../styles/admin-notifications.css';
 
 const API = `${process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000'}/api/notifications`;
@@ -11,6 +14,8 @@ const PAGE_SIZE = 50;
 
 export default function AdminNotifications() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [composing, setComposing] = useState(false);
   const [items, setItems] = useState([]);
   const [tab, setTab] = useState('all');
   const [page, setPage] = useState(0);
@@ -65,10 +70,12 @@ export default function AdminNotifications() {
         {['all', 'unread'].map(value => <button key={value} aria-pressed={tab === value} disabled={busy} onClick={() => { setTab(value); setPage(0); }}>{value === 'all' ? 'All notifications' : 'Unread'}</button>)}
       </div>
       <div className="admin-notifications-actions">
+        {can(user, 'user_management') && <button aria-expanded={composing} onClick={() => setComposing(v => !v)}><Plus size={16} />New notification</button>}
         <button disabled={loading || busy} onClick={() => setRevision(r => r + 1)}><RefreshCw size={16} />Refresh</button>
         <button disabled={loading || busy || !items.length} onClick={markAll}><CheckCheck size={17} />Mark all read</button>
       </div>
     </div>
+    {composing && <AdminNewNotification onClose={() => setComposing(false)} />}
     {error && <div className="admin-notifications-error" role="alert">{error}<button onClick={() => setRevision(r => r + 1)}>Retry</button></div>}
     {loading ? <p className="admin-notifications-empty" role="status">Loading notifications…</p> : <>
       {!items.length && !error && <div className="admin-notifications-empty"><Bell size={30} /><h2>{tab === 'unread' ? 'You’re all caught up' : 'No notifications here'}</h2><p>{page ? 'Go back to see earlier pages.' : 'New updates will appear here.'}</p></div>}

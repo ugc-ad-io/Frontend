@@ -7,6 +7,8 @@ jest.mock('axios', () => ({ get: jest.fn(), patch: jest.fn(), post: jest.fn() })
 jest.mock('../components/AdminLayout', () => ({ children }) => <main>{children}</main>);
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
+jest.mock('../App', () => ({ useAuth: () => ({ user: { role: 'admin' } }) }));
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('../lib/liveUpdates', () => ({ publishLiveUpdate: jest.fn() }));
 
 let root, container;
@@ -52,4 +54,25 @@ test('failed loading offers a retry without claiming the inbox is empty', async 
   axios.get.mockResolvedValueOnce({ data: [item(1)] });
   await act(async () => button('Retry').click());
   expect(container.textContent).toContain('Update 1');
+});
+
+test('a new notification is confirmed once, then sent with the chosen channel and audience', async () => {
+  axios.get.mockResolvedValue({ data: [] });
+  axios.post.mockResolvedValue({ data: { message: 'Sent' } });
+  await act(async () => root.render(<AdminNotifications />));
+  await act(async () => button('New notification').click());
+  const type = (el, proto, value) => act(async () => {
+    Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => container.querySelector('input[name="channel"][value="both"]').click());
+  await act(async () => container.querySelector('input[name="audience"][value="both"]').click());
+  await type(container.querySelector('input[maxlength="120"]'), HTMLInputElement, 'Holiday');
+  await type(container.querySelector('textarea'), HTMLTextAreaElement, 'We are closed Friday');
+  await act(async () => button('Send').click());
+  expect(axios.post).not.toHaveBeenCalled();
+  await act(async () => button('Confirm send').click());
+  expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/admin/broadcast-notification'), {
+    channel: 'both', target_roles: ['business', 'creator'], title: 'Holiday', message: 'We are closed Friday', link: null,
+  });
 });

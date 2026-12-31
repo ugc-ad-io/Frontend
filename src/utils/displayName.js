@@ -4,9 +4,9 @@
 // a plain NAME. Prefer the real name; fall back to the handle text WITHOUT the
 // "@" (so an account that only ever had a handle still reads as a name, not a
 // username), then the email local-part, then a generic role label.
-// The server hands every new account a random first name + 2 digits ("Zoya92", see generate_nickname in
+// The server hands every new account a random first name ("Zoya"; older ones "Zoya92", see generate_nickname in
 // server.py) until the person sets a real name. That is not their name: never show it.
-const PLACEHOLDER_NICK = /^(Aarav|Vivaan|Aditya|Arjun|Reyansh|Rohan|Kabir|Ishaan|Dev|Krishna|Ananya|Diya|Aadhya|Saanvi|Priya|Ira|Myra|Riya|Kiara|Meera|Neha|Kunal|Nikhil|Sara|Aisha|Tara|Karan|Sana|Yash|Zoya)\d{2}$/;
+const PLACEHOLDER_NICK = /^(Aarav|Vivaan|Aditya|Arjun|Reyansh|Rohan|Kabir|Ishaan|Dev|Krishna|Ananya|Diya|Aadhya|Saanvi|Priya|Ira|Myra|Riya|Kiara|Meera|Neha|Kunal|Nikhil|Sara|Aisha|Tara|Karan|Sana|Yash|Zoya)(\d{2})?$/;
 
 export function displayName(user, fallback = 'User') {
   if (!user) return fallback;

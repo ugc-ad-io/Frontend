@@ -4,6 +4,9 @@ import { toast } from 'sonner';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import useIsPhone from '../lib/useIsPhone';
+import AdminNewNotification from '../components/AdminNewNotification';
+import { useAuth } from '../App';
+import { can } from '../utils/adminRoles';
 import '../styles/admin-mobile-platform.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -258,6 +261,8 @@ export default function AdminNotificationTemplates() {
   const [audience, setAudience] = useState('All');
   const [q, setQ] = useState('');
   const isPhone = useIsPhone();
+  const { user } = useAuth();
+  const [composing, setComposing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -300,10 +305,15 @@ export default function AdminNotificationTemplates() {
     (audience === 'All' || ev.to === audience) &&
     (!q || `${ev.label} ${ev.title} ${ev.message}`.toLowerCase().includes(q.toLowerCase())));
 
+  const compose = can(user, 'user_management') && (composing
+    ? <AdminNewNotification onClose={() => setComposing(false)} />
+    : <button type="button" className="admin-new-notification" onClick={() => setComposing(true)}>+ New notification</button>);
+
   if (isPhone) {
     return (
       <AdminLayout>
         <div className="am amp" data-testid="templates-phone">
+          {compose}
           <p className="am-muted">
             Every automatic message the platform sends, with its default wording. Words in {'{curly brackets}'} are
             filled in automatically. &quot;Reset to default&quot; goes back to the original text.
@@ -332,6 +342,7 @@ export default function AdminNotificationTemplates() {
   return (
     <AdminLayout>
     <div className="fade-in">
+      {compose}
       <p style={{ color: '#64748b', maxWidth: 760 }}>
         Every automatic message the platform sends is listed here with its default wording already filled in.
         Edit any of it: the bell notification and the email. Words in {'{curly brackets}'} are filled in

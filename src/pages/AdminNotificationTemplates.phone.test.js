@@ -6,6 +6,7 @@ jest.mock('axios', () => ({ get: jest.fn(), put: jest.fn(), delete: jest.fn() })
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('../components/AdminLayout', () => ({ children }) => <div>{children}</div>);
 jest.mock('../lib/useIsPhone', () => () => true);
+jest.mock('../App', () => ({ useAuth: () => ({ user: { role: 'admin' } }) }));
 
 const data = {
   samples: { amount: '₹500' },
@@ -31,6 +32,9 @@ test('phone templates: list with channel badges, audience filter, editor saves o
   try {
     const mountUi = (ui) => root.render(ui); // createRoot, not Testing Library
     await act(async () => mountUi(<AdminNotificationTemplates />));
+    const create = [...container.querySelectorAll('button')].find((b) => b.textContent === '+ New notification');
+    await click(create);
+    expect(container.querySelector('[aria-label="New notification"]')).not.toBeNull();
     const card = $('template-deal_paid');
     expect(card.textContent).toContain('Deal paid');
     expect(card.textContent).toContain('To: Creator');
